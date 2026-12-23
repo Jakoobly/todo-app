@@ -155,6 +155,11 @@ export const tasks = sqliteTable(
     priority: text({ enum: ['none', 'low', 'medium', 'high'] })
       .notNull()
       .default('none'),
+    status: text({ enum: ['open', 'in_progress', 'waiting', 'done'] })
+      .notNull()
+      .default('open'),
+    /** Set exactly while the status is "done". */
+    completedAt: instant(),
     /** Free text for information only, never looked up anywhere. */
     place: text().notNull().default(''),
     /** Order inside the list, smallest first. */

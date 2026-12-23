@@ -1,7 +1,7 @@
-import { and, asc, eq, getTableColumns, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, ne, type SQL, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Due } from '../../shared/due.ts';
-import type { createTaskSchema, Task, updateTaskSchema } from '../../shared/tasks.ts';
+import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../shared/tasks.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
@@ -35,7 +35,7 @@ const dueColumns = (due: Due | null) => ({
 });
 
 export function toTask(row: Row): Task {
-  const { id, listId, title, notes, priority, place } = row;
+  const { id, listId, title, notes, priority, place, status, completedAt } = row;
   const due = dueOf(row);
   const dueAt = due && dueInstant(due);
   const overdueAt = due && (endInstant(due) ?? dueAt);
@@ -46,6 +46,8 @@ export function toTask(row: Row): Task {
     notes,
     priority,
     place,
+    status,
+    completedAt: completedAt?.toISOString() ?? null,
     due,
     dueAt: dueAt?.toISOString() ?? null,
     overdueAt: overdueAt?.toISOString() ?? null,
@@ -58,16 +60,22 @@ export const selectTasks = (db: Connection, userId: string, condition?: SQL) =>
     .select(getTableColumns(tasks))
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
-    .where(and(accessibleTo(userId), isNull(tasks.deletedAt), condition))
-    .orderBy(asc(tasks.position), asc(tasks.createdAt), asc(tasks.id));
+    .where(and(accessibleTo(userId), isNull(tasks.deletedAt), condition));
+
+const chosenOrder = [asc(tasks.position), asc(tasks.createdAt), asc(tasks.id)];
 
 const findRow = (db: Connection, userId: string, taskId: string) =>
   selectTasks(db, userId, eq(tasks.id, taskId)).get();
 
+const openIn = (listId: string) => and(eq(tasks.listId, listId), ne(tasks.status, 'done'));
+
 /** Undefined if the list does not exist for this person. */
 export const listTasks = (db: Connection, userId: string, listId: string): Task[] | undefined =>
   findList(db, userId, listId) &&
-  selectTasks(db, userId, eq(tasks.listId, listId)).all().map(toTask);
+  selectTasks(db, userId, openIn(listId))
+    .orderBy(...chosenOrder)
+    .all()
+    .map(toTask);
 
 const endOfList = (listId: string) =>
   sql<number>`(select coalesce(max(position), 0) + 1 from tasks where list_id = ${listId})`;
@@ -93,13 +101,19 @@ export function createTask(
   );
 }
 
+/** Completing twice keeps the first time, for example after a double tap. */
+const statusColumns = (row: Row, status: Status) => ({
+  status,
+  completedAt: status === 'done' ? (row.completedAt ?? new Date()) : null,
+});
+
 export function updateTask(
   db: Database,
   userId: string,
   taskId: string,
   change: z.output<typeof updateTaskSchema>,
 ): Task | undefined {
-  const { due, listId, ...values } = change;
+  const { due, listId, status, ...values } = change;
   checkDue(due);
   return db.transaction((tx) => {
     const row = findRow(tx, userId, taskId);
@@ -111,6 +125,7 @@ export function updateTask(
         // Always present, so that an empty change is still a valid statement.
         updatedAt: new Date(),
         ...values,
+        ...(status === undefined ? {} : statusColumns(row, status)),
         ...(due === undefined ? {} : dueColumns(due)),
         ...(moves ? { listId, position: endOfList(listId) } : {}),
       })
@@ -132,7 +147,8 @@ export function trashTask(db: Database, userId: string, taskId: string): boolean
 /** Same rules as for lists: unknown ids are refused, missing ones follow at the end. */
 export function orderTasks(db: Database, userId: string, listId: string, ids: string[]): boolean {
   return db.transaction((tx) => {
-    const current = selectTasks(tx, userId, eq(tasks.listId, listId))
+    const current = selectTasks(tx, userId, openIn(listId))
+      .orderBy(...chosenOrder)
       .all()
       .map(({ id }) => id);
     const known = new Set(current);

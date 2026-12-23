@@ -3,9 +3,11 @@ import type { List } from '../../shared/lists.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { lists } from '../db/schema.ts';
 
+/** Includes lists in the trash. */
+export const ownedBy = (userId: string) => eq(lists.ownerId, userId);
+
 /** The one rule for who may see a list. Everything that touches lists or tasks builds on it. */
-export const accessibleTo = (userId: string) =>
-  and(eq(lists.ownerId, userId), isNull(lists.deletedAt));
+export const accessibleTo = (userId: string) => and(ownedBy(userId), isNull(lists.deletedAt));
 
 const columns = { id: lists.id, name: lists.name };
 

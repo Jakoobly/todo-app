@@ -11,6 +11,7 @@ import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './
 import type { BackupJob } from './backup/job.ts';
 import type { Database } from './db/database.ts';
 import { createListRoutes } from './lists/routes.ts';
+import { createArchiveRoutes } from './tasks/archive-routes.ts';
 import { createTaskRoutes } from './tasks/routes.ts';
 import { createAdminRoutes } from './people/admin-routes.ts';
 import { createLinkRoutes } from './people/link-routes.ts';
@@ -65,6 +66,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api/admin', createAdminRoutes({ db, backup, appUrl, logEvent }));
   app.route('/api/lists', createListRoutes({ db }));
   app.route('/api', createTaskRoutes({ db }));
+  app.route('/api', createArchiveRoutes({ db }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
 

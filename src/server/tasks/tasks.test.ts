@@ -1,33 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { listsSchema } from '../../shared/lists.ts';
-import { type NewTask, type TaskChange, taskSchema, tasksSchema } from '../../shared/tasks.ts';
-import { createTestApp } from '../testing/app.ts';
+import { setupPeople as setup } from '../testing/people.ts';
 
 const timeZone = 'Europe/Berlin';
-
-async function setup() {
-  const app = createTestApp();
-  async function person(name: string) {
-    const { cookie } = await app.member(name);
-    const send = (method: string, path: string, body?: unknown) =>
-      app.request(`/api${path}`, { method, cookie, body });
-    const lists = listsSchema.parse(await (await send('GET', '/lists')).json());
-    const listId = lists[0]?.id ?? '';
-    return {
-      send,
-      listId,
-      add: async (task: Omit<NewTask, 'listId'> & { listId?: string }) => {
-        const response = await send('POST', '/tasks', { listId, ...task });
-        expect(response.status).toBe(201);
-        return taskSchema.parse(await response.json());
-      },
-      change: (id: string, change: TaskChange) => send('PATCH', `/tasks/${id}`, change),
-      tasks: async (id = listId) =>
-        tasksSchema.parse(await (await send('GET', `/lists/${id}/tasks`)).json()),
-    };
-  }
-  return { ...app, alex: await person('Alex'), bea: await person('Bea') };
-}
 
 const titles = (all: { title: string }[]) => all.map(({ title }) => title);
 

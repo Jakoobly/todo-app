@@ -2,8 +2,7 @@ import { and, asc, eq, gt, isNull, lte } from 'drizzle-orm';
 import type { Invitation, Person } from '../../shared/people.ts';
 import type { Database } from '../db/database.ts';
 import { accounts, links, sessions, twoFactors, users } from '../db/schema.ts';
-
-const keepFor = 30 * 24 * 60 * 60_000;
+import { keptUntil } from '../retention.ts';
 
 const isActive = isNull(users.removedAt);
 
@@ -57,12 +56,12 @@ export function removePerson(db: Database, id: string) {
 export const deleteRemovedPeople = (db: Database, now = new Date()): number =>
   db
     .delete(users)
-    .where(lte(users.removedAt, new Date(now.getTime() - keepFor)))
+    .where(lte(users.removedAt, keptUntil(now)))
     .run().changes;
 
 /** Used and expired links are kept for 30 days to explain why they no longer work. */
 export const deleteOldLinks = (db: Database, now = new Date()): number =>
   db
     .delete(links)
-    .where(lte(links.expiresAt, new Date(now.getTime() - keepFor)))
+    .where(lte(links.expiresAt, keptUntil(now)))
     .run().changes;
