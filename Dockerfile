@@ -14,8 +14,9 @@ RUN npm ci --omit=dev --ignore-scripts
 
 FROM node:26.15.1-slim
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/todo.db
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/todo.db BACKUP_DIR=/backups
 COPY --chown=node:node docker/data /data
+COPY --chown=node:node docker/data /backups
 COPY package.json LICENSE ./
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
@@ -23,7 +24,7 @@ COPY drizzle ./drizzle
 COPY src/server ./src/server
 COPY src/shared ./src/shared
 USER node
-VOLUME /data
+VOLUME /data /backups
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --start-interval=1s \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

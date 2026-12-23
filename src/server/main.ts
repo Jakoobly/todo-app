@@ -1,9 +1,11 @@
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { createAuth } from './auth/auth.ts';
 import type { LogEvent } from './auth/routes.ts';
 import { loadAuthSecret } from './auth/secret.ts';
+import { createBackupJob } from './backup/job.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';
 import { runDaily } from './daily.ts';
@@ -61,10 +63,22 @@ runDaily(() => {
   deleteOldLinks(db);
 }, logError);
 
+const backup = createBackupJob({
+  db,
+  databasePath: config.DATABASE_PATH,
+  directory: config.BACKUP_DIR ?? join(dirname(config.DATABASE_PATH), 'backups'),
+  recipient: config.BACKUP_RECIPIENT,
+  logEvent,
+  logError,
+});
+void backup.runIfDue();
+setInterval(() => void backup.runIfDue(), 60 * 60_000).unref();
+
 const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
   auth,
   db,
+  backup,
   appUrl,
   allowedOrigins,
   logEvent,

@@ -1,13 +1,14 @@
 import { Hono } from 'hono';
 import { createInvitationSchema } from '../../shared/people.ts';
 import type { AppEnv, LogEvent } from '../auth/routes.ts';
+import type { BackupJob } from '../backup/job.ts';
 import type { Database } from '../db/database.ts';
 import { createLink, createResetLink, revokeInvitation } from './links.ts';
 import { findPerson, listOpenInvitations, listPeople, removePerson } from './people.ts';
 
-type Options = { db: Database; appUrl: string; logEvent: LogEvent };
+type Options = { db: Database; backup: BackupJob; appUrl: string; logEvent: LogEvent };
 
-export function createAdminRoutes({ db, appUrl, logEvent }: Options) {
+export function createAdminRoutes({ db, backup, appUrl, logEvent }: Options) {
   const app = new Hono<AppEnv>();
   const notFound = { error: 'Nicht gefunden' };
 
@@ -51,6 +52,13 @@ export function createAdminRoutes({ db, appUrl, logEvent }: Options) {
     removePerson(db, person.id);
     logEvent('person.removed', { userId: person.id });
     return c.json({ ok: true });
+  });
+
+  app.get('/backup', async (c) => c.json(await backup.status()));
+
+  app.post('/backup', async (c) => {
+    await backup.run();
+    return c.json(await backup.status());
   });
 
   return app;

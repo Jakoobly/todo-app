@@ -8,6 +8,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Health } from '../shared/health.ts';
 import type { Auth } from './auth/auth.ts';
 import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './auth/routes.ts';
+import type { BackupJob } from './backup/job.ts';
 import type { Database } from './db/database.ts';
 import { createAdminRoutes } from './people/admin-routes.ts';
 import { createLinkRoutes } from './people/link-routes.ts';
@@ -17,6 +18,7 @@ type AppOptions = {
   webRoot: string;
   auth: Auth;
   db: Database;
+  backup: BackupJob;
   /** Public address of the app, used in links. */
   appUrl: string;
   /** Addresses that may send changes, against cross-site request forgery. */
@@ -28,7 +30,8 @@ type AppOptions = {
 };
 
 export function createApp(options: AppOptions): Hono<AppEnv> {
-  const { webRoot, auth, db, appUrl, allowedOrigins, logEvent, logError, pushProbe } = options;
+  const { webRoot, auth, db, backup, appUrl, allowedOrigins, logEvent, logError, pushProbe } =
+    options;
   const app = new Hono<AppEnv>();
 
   app.use(
@@ -57,7 +60,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
   app.route('/api', createAccountRoutes({ auth, db, logEvent }));
   app.route('/api', createLinkRoutes({ auth, db, logEvent }));
-  app.route('/api/admin', createAdminRoutes({ db, appUrl, logEvent }));
+  app.route('/api/admin', createAdminRoutes({ db, backup, appUrl, logEvent }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
 

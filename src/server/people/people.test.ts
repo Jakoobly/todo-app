@@ -165,6 +165,12 @@ describe('removal', () => {
   });
 });
 
+it('tells the administrator that backups are off', async () => {
+  const { admin, request } = await setup();
+  const response = await request('/api/admin/backup', { cookie: admin.cookie });
+  expect(await response.json()).toEqual({ state: 'off', lastBackupAt: null });
+});
+
 it('keeps members out of every administration endpoint', async () => {
   const { app, db, request, member } = await setup();
   const alex = await member('Alex');

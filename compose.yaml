@@ -13,12 +13,18 @@ services:
     # Only this machine can reach the port. The tunnel provides access from outside.
     env_file: [{ path: .env, required: false }]
     # These belong to the container and must not come from a local .env.
-    environment: { NODE_ENV: production, HOST: 0.0.0.0, PORT: 3000, DATABASE_PATH: /data/todo.db }
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_PATH: /data/todo.db
+      BACKUP_DIR: /backups
     ports: ['127.0.0.1:3000:3000']
-    volumes: ['data:/data']
+    volumes: ['data:/data', '${BACKUP_DIR:-backups}:/backups']
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
 
 volumes:
   data:
+  backups:

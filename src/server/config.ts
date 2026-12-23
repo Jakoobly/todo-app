@@ -1,8 +1,18 @@
+import { Encrypter } from 'age-encryption';
 import { z } from 'zod';
 
 /** An empty line in .env means "not set". */
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+const isRecipient = (value: string) => {
+  try {
+    new Encrypter().addRecipient(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const flag = z.stringbool().default(false);
 
@@ -15,6 +25,9 @@ const configSchema = z
     APP_URL: optional(z.url({ protocol: /^https?$/ })),
     AUTH_SECRET: optional(z.string().min(32)),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    BACKUP_DIR: optional(z.string().min(1)),
+    /** Public key from "npm run backup:key". Without it there are no backups. */
+    BACKUP_RECIPIENT: optional(z.string().refine(isRecipient)),
     PUSH_PROBE: flag,
     VAPID_SUBJECT: optional(z.string().regex(/^(mailto:|https:)/)),
     VAPID_PUBLIC_KEY: optional(z.base64url()),

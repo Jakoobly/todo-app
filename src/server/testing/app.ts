@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createOTP } from '@better-auth/utils/otp';
 import { vi } from 'vitest';
@@ -5,6 +6,7 @@ import { createApp } from '../app.ts';
 import { createAccount } from '../auth/accounts.ts';
 import { createAuth } from '../auth/auth.ts';
 import type { LogEvent } from '../auth/routes.ts';
+import { createBackupJob } from '../backup/job.ts';
 import { createTestDatabase } from './database.ts';
 
 export const appUrl = 'http://localhost:3000';
@@ -21,7 +23,15 @@ export function createTestApp() {
   const logEvent = vi.fn<LogEvent>();
   const logError = vi.fn();
   const webRoot = fileURLToPath(new URL('./web', import.meta.url));
+  const backup = createBackupJob({
+    db,
+    databasePath: db.$client.name,
+    directory: join(dirname(db.$client.name), 'backups'),
+    logEvent,
+    logError,
+  });
   const app = createApp({
+    backup,
     webRoot,
     logError,
     logEvent,

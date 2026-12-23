@@ -23,7 +23,35 @@ Danach in der App anmelden und den zweiten Faktor einrichten. Dafür brauchst du
 - **Neue Version:** Code aktualisieren, dann den ersten Befehl erneut ausführen
 - **Stoppen:** `docker compose down`
 
-Datenbank, Schlüsseldatei `auth-secret` und später Anhänge liegen im Docker-Volume `todo-app_data`. Es übersteht `down` und ein Neubauen. **`docker compose down --volumes` löscht alle Daten.**
+Datenbank, Schlüsseldatei `auth-secret` und später Anhänge liegen im Docker-Volume `todo-app_data`. Es übersteht `down` und ein Neubauen. **`docker compose down --volumes` löscht alle Daten**, auch die Sicherungen, solange `BACKUP_DIR` nicht gesetzt ist.
+
+## Sicherung
+
+Die App sichert einmal am Tag Datenbank und Schlüsseldatei, verschlüsselt im offenen Format [age](https://age-encryption.org/). Es bleiben die letzten 14 Tagesstände und je ein Stand der letzten 6 Monate. Eine verpasste oder fehlgeschlagene Sicherung holt die App innerhalb einer Stunde nach.
+
+Einrichten:
+
+1. Schlüssel erzeugen: `docker compose exec app node src/server/cli/create-backup-key.ts` (ohne Docker `npm run backup:key`)
+2. Die Zeile `BACKUP_RECIPIENT=…` in `.env` eintragen.
+3. **Den geheimen Schlüssel getrennt vom Gerät aufbewahren**, zum Beispiel im Passwortmanager und auf Papier. Ohne ihn lässt sich keine Sicherung öffnen.
+4. `BACKUP_DIR` in `.env` auf einen Ordner setzen, am besten auf einem anderen Laufwerk. Unter Linux muss er dem Benutzer mit der Nummer 1000 gehören.
+5. Neu starten: `docker compose up --detach`
+
+Den Stand zeigt die App dem Verwalterkonto unter „Einstellungen“ bei „Sicherung“. Dort geht auch „Jetzt sichern“.
+
+Zurückspielen auf einem leeren System:
+
+```sh
+docker compose run --rm app ls /backups
+docker compose run --rm app node src/server/cli/restore-backup.ts /backups/todo-2026-12-23.tar.gz.age
+docker compose up --detach
+```
+
+Der zweite Befehl fragt nach dem geheimen Schlüssel. Er überschreibt nie vorhandene Daten, sondern bricht dann ab. Hast du `AUTH_SECRET` selbst in `.env` gesetzt, hebe es zusätzlich auf, es ist nicht in der Sicherung.
+
+Ohne Docker: `npm run backup:restore -- <Datei>`. Ohne diese App geht es mit [age](https://github.com/FiloSottile/age): `age --decrypt --identity schluessel.txt <Datei> | tar -xz`
+
+> Liegen Sicherung und App auf demselben Gerät, schützt das nicht vor dessen Ausfall. Den zweiten Speicherort legen wir in S3-01 fest.
 
 ## Testadresse für Handys (Tailscale Funnel)
 

@@ -82,8 +82,16 @@ test('lets the administrator set up the second factor, invite and remove', async
   await page.getByRole('button', { name: 'Bestätigen' }).click();
   await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
 
-  // Goes on as the administrator: invite someone, let them join, remove them again.
+  // Goes on as the administrator: a missing backup must stand out.
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('button', { name: 'Sicherung Nicht eingerichtet' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sicherung' })).toContainText(
+    'noch keine Sicherung',
+  );
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Fertig' }).click();
+
+  // Invite someone, let them join, remove them again.
   await page.getByRole('link', { name: 'Personen und Einladungen' }).click();
   await page.getByRole('button', { name: 'Person einladen' }).click();
   await page.getByLabel('Für wen?').fill('Für Cleo');

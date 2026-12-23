@@ -19,6 +19,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ VAPID_SUBJECT: '', VAPID_PUBLIC_KEY: '' })).not.toThrow();
   });
 
+  it('rejects a damaged backup key instead of failing every night', () => {
+    expect(() => loadConfig({ BACKUP_RECIPIENT: 'age1falsch' })).toThrow('BACKUP_RECIPIENT');
+    expect(() => loadConfig({ BACKUP_RECIPIENT: '' })).not.toThrow();
+  });
+
   it('names the invalid variable without printing its value', () => {
     expect(() => loadConfig({ PORT: 'not-a-port' })).toThrow('Invalid environment variables: PORT');
     expect(() => loadConfig({ PORT: 'not-a-port' })).not.toThrow('not-a-port');
