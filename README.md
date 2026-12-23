@@ -27,14 +27,15 @@ Mit Docker und für Tests am Handy: [docs/betrieb.md](docs/betrieb.md)
 
 ## Prüfen
 
-| Zweck                   | Befehl                |
-| ----------------------- | --------------------- |
-| Lint und Format         | `npm run lint`        |
-| Typen                   | `npm run typecheck`   |
-| Tests                   | `npm test`            |
-| Browser-Tests           | `npm run test:e2e`    |
-| Docker-Image `todo-app` | `npm run test:docker` |
-| Lücken in Paketen       | `npm run check:deps`  |
+| Zweck                   | Befehl                   |
+| ----------------------- | ------------------------ |
+| Lint und Format         | `npm run lint`           |
+| Typen                   | `npm run typecheck`      |
+| Tests                   | `npm test`               |
+| Browser-Tests           | `npm run test:e2e`       |
+| Docker-Image `todo-app` | `npm run test:docker`    |
+| Lizenzen der Pakete     | `npm run check:licenses` |
+| Lücken in Paketen       | `npm run check:deps`     |
 
 Vor dem ersten Browser-Test einmal `npx playwright install chromium` ausführen. Alternativ zeigt `PLAYWRIGHT_CHROMIUM_PATH` auf ein vorhandenes Chromium.
 
@@ -53,3 +54,9 @@ Schema ändern: `src/server/db/schema.ts` bearbeiten, `npm run db:generate -- --
 - `src/shared`: gemeinsame Zod-Schemas und Typen
 - `tests/e2e`: Browser-Tests (Playwright)
 - `docs`: Entscheidungen und Datenschutz
+
+## Lizenz
+
+[MIT](LICENSE). Verwendete Pakete behalten ihre eigenen Lizenzen. Die Lizenztexte der Pakete, die im Browser laufen, erzeugt `npm run build` und liefert die App unter `/licenses.txt` aus. Die Symbole stammen von [Lucide](https://lucide.dev/license) (ISC).
+
+Sicherheitslücken bitte [vertraulich melden](SECURITY.md).

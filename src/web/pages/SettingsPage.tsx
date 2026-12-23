@@ -18,6 +18,21 @@ export function SettingsPage() {
       <div className="space-y-8">
         <ThemePicker />
         <InstallHelp />
+        <section>
+          <h2 className="mb-2 text-sm text-secondary">Über diese App</h2>
+          <p>Freie Software unter der MIT-Lizenz.</p>
+          <p className="flex gap-6">
+            <a
+              href="https://github.com/Jakoobly/todo-app"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              Quellcode
+            </a>
+            <a href="/licenses.txt" className="inline-flex min-h-11 items-center underline">
+              Verwendete Pakete
+            </a>
+          </p>
+        </section>
       </div>
     </Page>
   );

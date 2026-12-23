@@ -377,6 +377,13 @@ Vor dem ersten öffentlichen Release und vor größeren Änderungen vollständig
 - Eine "Annahme" im Ticket ist ein Vorschlag, den Jakob vor dem Umsetzen ändern kann.
 - Fertig heißt: `lint`, `typecheck` und `test` laufen durch, frühere Tests eingeschlossen. Kein Test wird dafür abgeschaltet.
 
+### Open Source
+
+- Das Repository ist öffentlich und steht unter der MIT-Lizenz (`LICENSE`). Alles darin kann jeder lesen: keine privaten Adressen, Gerätenamen, Domains, Einladungslinks oder Namen eingeladener Personen, auch nicht in Tests, Screenshots und Commit-Texten.
+- Neue Pakete nur mit einer Lizenz, die zu MIT passt. `npm run check:licenses` prüft das und muss vor jedem Push mit neuen Paketen grün sein. GPL, AGPL und Pakete ohne Lizenz nicht verwenden. Eine neue Lizenz kommt erst nach Prüfung auf die Liste.
+- Keinen fremden Code, keine Bilder, Schriften oder Symbole ohne passende Lizenz übernehmen. Quelle und Lizenz in der README nennen.
+- Lizenzhinweise Dritter nicht entfernen. `/licenses.txt` entsteht beim Build und wird mit ausgeliefert.
+
 ### Code
 
 - Rechte werden immer auf dem Server geprüft. Jeder neue Endpunkt bekommt einen Test mit einer fremden Person.

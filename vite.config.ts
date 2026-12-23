@@ -24,6 +24,8 @@ export default defineConfig({
     outDir: '../../dist/web',
     emptyOutDir: true,
     sourcemap: false,
+    // The licenses of bundled packages must be shipped together with their code.
+    license: { fileName: 'licenses.txt' },
   },
   server: {
     host: '127.0.0.1',

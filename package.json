@@ -2,6 +2,8 @@
   "name": "todo-app",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "repository": "github:Jakoobly/todo-app",
   "type": "module",
   "engines": {
     "node": ">=26.15.0"
@@ -17,6 +19,7 @@
     "test:e2e": "playwright test",
     "push:keys": "node scripts/generate-push-keys.ts",
     "probe:google": "node --env-file=.env scripts/google-probe.ts",
+    "check:licenses": "node scripts/check-licenses.ts",
     "icons": "node scripts/generate-icons.ts",
     "check:deps": "npm audit --audit-level=high",
     "db:generate": "drizzle-kit generate",

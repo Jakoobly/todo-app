@@ -18,3 +18,8 @@ test('serves page and API from the same port', async ({ request }) => {
   expect((await request.get('/')).ok()).toBe(true);
   expect(await (await request.get('/api/health')).json()).toEqual({ status: 'ok' });
 });
+
+test('ships the licenses of the packages it contains', async ({ request }) => {
+  const text = await (await request.get('/licenses.txt')).text();
+  for (const name of ['react-dom', 'react-router', 'lucide-react']) expect(text).toContain(name);
+});
