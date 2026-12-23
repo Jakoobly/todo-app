@@ -151,12 +151,25 @@ export const tasks = sqliteTable(
       .notNull()
       .references(() => lists.id, { onDelete: 'cascade' }),
     title: text().notNull(),
+    notes: text().notNull().default(''),
+    priority: text({ enum: ['none', 'low', 'medium', 'high'] })
+      .notNull()
+      .default('none'),
+    /** Free text for information only, never looked up anywhere. */
+    place: text().notNull().default(''),
+    /** Order inside the list, smallest first. */
+    position: integer().notNull().default(0),
     /** Local calendar date "YYYY-MM-DD", see src/shared/due.ts. */
     dueDate: text(),
     /** Local wall-clock time "HH:MM"; null means the whole day. */
     dueTime: text(),
     /** IANA name such as "Europe/Berlin". */
     dueTimeZone: text(),
+    /** End of a period, in the same time zone. */
+    dueEndDate: text(),
+    dueEndTime: text(),
+    /** In the trash since. */
+    deletedAt: instant(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -165,6 +178,10 @@ export const tasks = sqliteTable(
     check(
       'tasks_due_complete',
       sql`(${table.dueDate} is null and ${table.dueTime} is null and ${table.dueTimeZone} is null) or (${table.dueDate} is not null and ${table.dueTimeZone} is not null)`,
+    ),
+    check(
+      'tasks_period_complete',
+      sql`(${table.dueEndDate} is null and ${table.dueEndTime} is null) or (${table.dueEndDate} is not null and ${table.dueEndTime} is not null and ${table.dueTime} is not null)`,
     ),
   ],
 );

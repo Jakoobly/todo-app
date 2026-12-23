@@ -29,6 +29,13 @@
       "when": 1798052251412,
       "tag": "0003_lists",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798052423458,
+      "tag": "0004_tasks",
+      "breakpoints": true
     }
   ]
 }

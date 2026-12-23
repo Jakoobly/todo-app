@@ -21,6 +21,11 @@ export const dueSchema = z.object({
   date: z.iso.date(),
   time: z.iso.time({ precision: -1 }).nullable(),
   timeZone: timeZoneSchema,
+  /** Only for periods. The server checks that it lies after the beginning. */
+  end: z
+    .object({ date: z.iso.date(), time: z.iso.time({ precision: -1 }) })
+    .nullable()
+    .default(null),
 });
 
 export type Due = z.infer<typeof dueSchema>;

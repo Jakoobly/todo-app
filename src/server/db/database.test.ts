@@ -136,6 +136,26 @@ describe('openDatabase', () => {
     expect(db.select().from(lists).all()).toMatchObject([{ ownerId: '1', name: 'Aufgaben' }]);
   });
 
+  it('keeps existing tasks when their table is rebuilt', () => {
+    const path = temporaryDatabasePath();
+    const old = openDatabase(path, migrationsUntil('0002_people'));
+    old.$client.exec(`
+      insert into users (id, name, email, created_at, updated_at) values ('1', 'Alex', 'a@example.org', 0, 0);
+      insert into lists (id, owner_id, name, created_at, updated_at) values ('l', '1', 'Garten', 0, 0);
+      insert into tasks (id, list_id, title, due_date, due_time_zone, created_at, updated_at)
+        values ('t', 'l', 'Rasen mähen', '2027-01-15', 'Europe/Berlin', 5, 6);
+    `);
+    old.$client.close();
+
+    const db = openDatabase(path);
+    onTestFinished(() => {
+      db.$client.close();
+    });
+    expect(db.select().from(tasks).all()).toMatchObject([
+      { id: 't', listId: 'l', title: 'Rasen mähen', dueDate: '2027-01-15', notes: '' },
+    ]);
+  });
+
   it('uses WAL and enforces foreign keys', () => {
     const db = createTestDatabase();
     expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal');

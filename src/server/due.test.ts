@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dueSchema } from '../shared/due.ts';
-import { dueInstant } from './due.ts';
+import { dueInstant, isValidPeriod } from './due.ts';
 
 const timeZone = 'Europe/Berlin';
 const instant = (date: string, time: string | null) =>
@@ -22,6 +22,31 @@ describe('dueInstant', () => {
   it('ends a date without a time at the start of the next local day', () => {
     expect(instant('2026-12-23', null)).toBe('2026-12-23T23:00:00.000Z');
     expect(instant('2027-03-28', null)).toBe('2027-03-28T22:00:00.000Z');
+  });
+});
+
+const period = (from: string, to: string) => {
+  const [date = '', time = ''] = from.split(' ');
+  const [endDate = '', endTime = ''] = to.split(' ');
+  return isValidPeriod({ date, time, timeZone, end: { date: endDate, time: endTime } });
+};
+
+describe('isValidPeriod', () => {
+  it('accepts a period over midnight and rejects an end before or at the beginning', () => {
+    expect(period('2027-01-01 22:00', '2027-01-02 01:00')).toBe(true);
+    expect(period('2027-01-01 22:00', '2027-01-01 21:59')).toBe(false);
+    expect(period('2027-01-01 22:00', '2027-01-01 22:00')).toBe(false);
+  });
+
+  it('notices that a skipped hour turns a later clock time into an earlier moment', () => {
+    // 02:30 does not exist on this day and means 03:30.
+    expect(period('2027-03-28 02:30', '2027-03-28 03:15')).toBe(false);
+    expect(period('2027-03-28 01:30', '2027-03-28 03:15')).toBe(true);
+  });
+
+  it('needs a time at the beginning', () => {
+    const end = { date: '2027-01-02', time: '10:00' };
+    expect(isValidPeriod({ date: '2027-01-01', time: null, timeZone, end })).toBe(false);
   });
 });
 
