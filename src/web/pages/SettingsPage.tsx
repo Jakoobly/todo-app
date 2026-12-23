@@ -1,11 +1,13 @@
-import { ChevronRight, CircleCheck } from 'lucide-react';
+import { ChevronRight, CircleCheck, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { AccountSettings } from '../auth/AccountSettings.tsx';
+import { useMe } from '../auth/me.ts';
 import { Page } from '../layout/Page.tsx';
 import { InstallHelp } from '../pwa/InstallHelp.tsx';
 import { ThemePicker } from '../theme/ThemePicker.tsx';
 
 export function SettingsPage() {
+  const me = useMe();
   return (
     <Page title="Einstellungen">
       <Link
@@ -17,6 +19,16 @@ export function SettingsPage() {
         <ChevronRight aria-hidden size={18} className="text-secondary" />
       </Link>
       <div className="space-y-8">
+        {me.role === 'admin' && (
+          <Link
+            to="/personen"
+            className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4"
+          >
+            <Users aria-hidden size={20} />
+            <span className="flex-1">Personen und Einladungen</span>
+            <ChevronRight aria-hidden size={18} className="text-secondary" />
+          </Link>
+        )}
         <AccountSettings />
         <ThemePicker />
         <InstallHelp />

@@ -59,7 +59,10 @@ test('manages the own account in sheets and signs out', async ({ page }, { proje
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
 });
 
-test('makes the administrator set up the second factor', async ({ page }, { project }) => {
+test('lets the administrator set up the second factor, invite and remove', async ({
+  page,
+  browser,
+}, { project }) => {
   test.skip(project.name !== 'desktop', 'There is only one administrator to set up.');
   await page.goto('/heute');
   await signIn(page, admin.email);
@@ -69,8 +72,8 @@ test('makes the administrator set up the second factor', async ({ page }, { proj
 
   await expect(page.getByRole('img', { name: /QR-Code/ })).toBeVisible();
   await expectNoViolations(page);
-  const link = page.getByRole('link', { name: 'Auf diesem Gerät öffnen' });
-  const uri = new URL((await link.getAttribute('href')) ?? '');
+  const appLink = page.getByRole('link', { name: 'Auf diesem Gerät öffnen' });
+  const uri = new URL((await appLink.getAttribute('href')) ?? '');
   await page.getByRole('button', { name: 'Weiter' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(10);
 
@@ -78,6 +81,39 @@ test('makes the administrator set up the second factor', async ({ page }, { proj
   await page.getByLabel('Code aus der Authenticator-App').fill(code);
   await page.getByRole('button', { name: 'Bestätigen' }).click();
   await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
+
+  // Goes on as the administrator: invite someone, let them join, remove them again.
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Personen und Einladungen' }).click();
+  await page.getByRole('button', { name: 'Person einladen' }).click();
+  await page.getByLabel('Für wen?').fill('Für Cleo');
+  await page.getByRole('button', { name: 'Link erstellen' }).click();
+  const link = await page.getByLabel('Link', { exact: true }).inputValue();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByRole('button', { name: /Für Cleo/ })).toBeVisible();
+
+  const guestContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guest = await guestContext.newPage();
+  await guest.goto(link.replace('localhost', '127.0.0.1'));
+  await expectNoViolations(guest);
+  await guest.getByLabel('Name').fill('Cleo Beispiel');
+  await guest.getByLabel('E-Mail').fill('cleo@example.org');
+  await guest.getByLabel('Passwort').fill(password);
+  await guest.getByRole('button', { name: 'Konto anlegen' }).click();
+  await expect(guest.getByRole('heading', { name: 'Heute' })).toBeVisible();
+  await guest.goto(link.replace('localhost', '127.0.0.1'));
+  await guest.reload();
+  await expect(guest.getByRole('alert')).toContainText('schon benutzt');
+
+  await page.reload();
+  await page.getByRole('button', { name: /Cleo Beispiel/ }).click();
+  await page.getByRole('button', { name: 'Person entfernen' }).click();
+  await page.getByRole('button', { name: 'Entfernen', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Cleo Beispiel/ })).toBeHidden();
+  await guest.goto('/heute');
+  await expect(guest.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+  await guestContext.close();
 });
 
 function fromBase32(value: string): string {

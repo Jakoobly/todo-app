@@ -34,6 +34,8 @@ export const users = sqliteTable('users', {
     .notNull()
     .default('member'),
   twoFactorEnabled: integer({ mode: 'boolean' }).notNull().default(false),
+  /** Set when the administrator removes the person. The data is deleted 30 days later. */
+  removedAt: instant(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -106,6 +108,22 @@ export const twoFactors = sqliteTable(
     index('two_factors_secret_idx').on(table.secret),
   ],
 );
+
+/** Links for joining and for a new password. Whoever has the link may use it exactly once. */
+export const links = sqliteTable('links', {
+  id: id(),
+  kind: text({ enum: ['invitation', 'password-reset'] }).notNull(),
+  /** SHA-256 of the token, so a leaked database contains no usable links. */
+  tokenHash: text().notNull().unique(),
+  /** Note of the administrator about who the invitation is for. */
+  label: text().notNull().default(''),
+  /** Only for password resets. */
+  userId: text().references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: instant().notNull(),
+  usedAt: instant(),
+  revokedAt: instant(),
+  createdAt: createdAt(),
+});
 
 export const lists = sqliteTable(
   'lists',

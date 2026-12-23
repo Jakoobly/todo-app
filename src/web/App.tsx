@@ -7,9 +7,12 @@ import { AppLayout } from './layout/AppLayout.tsx';
 import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
+import { LinkPage } from './people/LinkPage.tsx';
+import { PeoplePage } from './people/PeoplePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 
 const router = createBrowserRouter([
+  { path: '/einladung', element: <LinkPage />, errorElement: <CrashPage /> },
   {
     element: (
       <AuthGate>
@@ -25,6 +28,7 @@ const router = createBrowserRouter([
       { path: 'erledigt', element: <PlaceholderPage title="Erledigt" /> },
       { path: 'suche', element: <PlaceholderPage title="Suche" /> },
       { path: 'einstellungen', element: <SettingsPage /> },
+      { path: 'personen', element: <PeoplePage /> },
       {
         path: 'intern/bausteine',
         lazy: async () => ({

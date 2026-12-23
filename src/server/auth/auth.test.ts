@@ -74,6 +74,9 @@ describe('protection of the API', () => {
       '/api/auth/sign-in/email',
       '/api/auth/two-factor/verify-totp',
       '/api/auth/two-factor/verify-backup-code',
+      '/api/links/check',
+      '/api/links/accept',
+      '/api/links/reset',
     ];
     const endpoints = app.routes
       .filter(({ path, method }) => path.startsWith('/api/') && method !== 'ALL')
@@ -85,7 +88,7 @@ describe('protection of the API', () => {
       // oxlint-disable-next-line no-await-in-loop -- names the endpoint that fails
       expect((await request(path, { method })).status, `${method} ${path}`).toBe(401);
     }
-    for (const path of open.slice(2)) {
+    for (const path of open.slice(2, 4)) {
       // oxlint-disable-next-line no-await-in-loop -- names the endpoint that fails
       const response = await request(path, { method: 'POST', body: { code: '123456' } });
       expect(response.status, path).toBe(401);

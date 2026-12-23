@@ -21,7 +21,15 @@ export function createTestApp() {
   const logEvent = vi.fn<LogEvent>();
   const logError = vi.fn();
   const webRoot = fileURLToPath(new URL('./web', import.meta.url));
-  const app = createApp({ webRoot, logError, logEvent, auth, db, allowedOrigins: [appUrl] });
+  const app = createApp({
+    webRoot,
+    logError,
+    logEvent,
+    auth,
+    db,
+    appUrl,
+    allowedOrigins: [appUrl],
+  });
 
   function request(path: string, options: RequestOptions = {}) {
     const { method = 'GET', body, cookie, origin = appUrl } = options;

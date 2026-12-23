@@ -6,6 +6,8 @@ import type { LogEvent } from './auth/routes.ts';
 import { loadAuthSecret } from './auth/secret.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';
+import { runDaily } from './daily.ts';
+import { deleteOldLinks, deleteRemovedPeople } from './people/people.ts';
 import { createPushProbe } from './push/probe.ts';
 import { createPushSender } from './push/sender.ts';
 
@@ -54,10 +56,16 @@ function pushProbe() {
   return createPushProbe({ publicKey: VAPID_PUBLIC_KEY, sendPush, logError });
 }
 
+runDaily(() => {
+  if (deleteRemovedPeople(db) > 0) logEvent('people.deleted');
+  deleteOldLinks(db);
+}, logError);
+
 const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
   auth,
   db,
+  appUrl,
   allowedOrigins,
   logEvent,
   logError,

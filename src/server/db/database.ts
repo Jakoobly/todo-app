@@ -12,6 +12,8 @@ export type Database = BetterSQLite3Database<typeof schema> & {
   $client: SqliteDatabase.Database;
 };
 
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 export class MigrationError extends Error {
   override name = 'MigrationError';
 }

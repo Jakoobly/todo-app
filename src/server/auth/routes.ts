@@ -22,6 +22,8 @@ const publicAuthPaths = new Set([
   '/api/auth/two-factor/verify-totp',
   '/api/auth/two-factor/verify-backup-code',
 ]);
+/** The secret in the link takes the place of a session. */
+const publicLinkPaths = new Set(['/api/links/check', '/api/links/accept', '/api/links/reset']);
 const memberAuthPaths = new Set([
   '/api/auth/sign-out',
   '/api/auth/two-factor/enable',
@@ -31,7 +33,8 @@ const memberAuthPaths = new Set([
 /** What an administrator can reach before the second factor is set up. */
 const enrolmentPaths = new Set(['/api/me', '/api/auth/sign-out', '/api/auth/two-factor/enable']);
 
-const isPublic = (path: string) => path === '/api/health' || publicAuthPaths.has(path);
+const isPublic = (path: string) =>
+  path === '/api/health' || publicAuthPaths.has(path) || publicLinkPaths.has(path);
 
 /**
  * Finds the signed-in person for every API request. Everything that is not explicitly public needs
