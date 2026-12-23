@@ -76,3 +76,39 @@ test('works with the keyboard alone', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
 });
+
+test('opens task details as a sheet and shows fields only on demand', async ({ page }) => {
+  await page.goto('/intern/bausteine');
+  const task = page.getByRole('button', { name: 'Paket abholen' });
+  await task.click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await expect(sheet).toBeVisible();
+
+  await expect(sheet.locator('input[type=time]')).toBeHidden();
+  await sheet.getByRole('button', { name: /Uhrzeit/ }).click();
+  await expect(sheet.locator('input[type=time]')).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+
+  await sheet.getByRole('button', { name: 'Fertig' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(task).toBeFocused();
+});
+
+test('places the sheet at the bottom of a phone and closes it from outside', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/intern/bausteine');
+  await page.getByRole('button', { name: 'Blumen gießen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await expect
+    .poll(async () => {
+      const box = await sheet.boundingBox();
+      return box && Math.round(box.y + box.height);
+    })
+    .toBe(760);
+  expect((await sheet.boundingBox())?.width).toBe(390);
+
+  await page.mouse.click(195, 20);
+  await expect(sheet).toBeHidden();
+});

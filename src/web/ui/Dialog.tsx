@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useId } from 'react';
+import { useModal } from './useModal.ts';
 
 type DialogProps = {
   open: boolean;
@@ -9,17 +10,10 @@ type DialogProps = {
   actions: ReactNode;
 };
 
-/** The native dialog element keeps the focus inside, closes on Escape and returns the focus. */
+/** A short question that needs an answer. Details and forms go into a Sheet. */
 export function Dialog({ open, title, onClose, children, actions }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useModal(open);
   const titleId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   return (
     <dialog

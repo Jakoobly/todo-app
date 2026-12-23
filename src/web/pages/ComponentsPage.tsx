@@ -1,12 +1,13 @@
-import { Circle, Inbox, Plus } from 'lucide-react';
+import { CalendarDays, Circle, Clock, Inbox, MapPin, Plus, StickyNote } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Page } from '../layout/Page.tsx';
 import { ThemePicker } from '../theme/ThemePicker.tsx';
 import { Button } from '../ui/Button.tsx';
+import { DetailGroup, DetailRow } from '../ui/DetailRow.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
-import { StatusDot } from '../ui/StatusDot.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
 import { TextField } from '../ui/TextField.tsx';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -23,6 +24,8 @@ const circle = <Circle aria-hidden size={22} strokeWidth={1.5} className="text-s
 /** Internal overview of every building block, reachable only by its address. */
 export function ComponentsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const openTask = () => setTaskOpen(true);
   const close = () => setDialogOpen(false);
 
   return (
@@ -55,23 +58,45 @@ export function ComponentsPage() {
         </div>
       </Section>
 
-      <Section title="Listenzeilen und Status">
+      <Section title="Aufgaben mit Details auf Tipp">
         <List>
-          <ListRow leading={circle} title="Blumen gießen" />
+          <ListRow leading={circle} title="Blumen gießen" onOpen={openTask} />
           <ListRow
             leading={circle}
             title="Paket abholen"
+            status="overdue"
             detail="Gestern, 18:00"
-            trailing={<StatusDot status="overdue" />}
+            onOpen={openTask}
           />
           <ListRow
             leading={circle}
-            title="Getränke für das Sommerfest bestellen und Lieferung absprechen"
-            detail="Heute, 20:00 · Getränkemarkt"
-            trailing={<StatusDot status="soon" />}
+            title="Getränke für das Sommerfest bestellen"
+            status="soon"
+            detail="Heute, 20:00"
+            onOpen={openTask}
           />
-          <ListRow title="Einladungen verschicken" trailing={<StatusDot status="done" />} />
+          <ListRow title="Einladungen verschicken" status="done" />
         </List>
+        <p className="mt-2 text-sm text-secondary">Tippe auf eine Aufgabe, um Details zu öffnen.</p>
+        <Sheet open={taskOpen} title="Details" onClose={() => setTaskOpen(false)}>
+          <TextField label="Titel" defaultValue="Getränke für das Sommerfest bestellen" />
+          <DetailGroup>
+            <DetailRow icon={CalendarDays} label="Datum" value="Heute">
+              <TextField label="Datum" type="date" />
+            </DetailRow>
+            <DetailRow icon={Clock} label="Uhrzeit" value="20:00">
+              <TextField label="Uhrzeit" type="time" defaultValue="20:00" />
+            </DetailRow>
+          </DetailGroup>
+          <DetailGroup>
+            <DetailRow icon={StickyNote} label="Notizen">
+              <TextField label="Notizen" />
+            </DetailRow>
+            <DetailRow icon={MapPin} label="Ort" value="Getränkemarkt">
+              <TextField label="Ort" defaultValue="Getränkemarkt" />
+            </DetailRow>
+          </DetailGroup>
+        </Sheet>
       </Section>
 
       <Section title="Dialog">

@@ -1,0 +1,44 @@
+import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { type ReactNode, useId, useState } from 'react';
+
+type DetailRowProps = {
+  icon: LucideIcon;
+  label: string;
+  /** Short summary, visible while the row is closed. */
+  value?: string;
+  children: ReactNode;
+};
+
+export function DetailGroup({ children }: { children: ReactNode }) {
+  return <div className="divide-y divide-line rounded-card bg-surface">{children}</div>;
+}
+
+/** One line that shows its value and opens the matching field on tap. */
+export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card px-4 text-left -outline-offset-2"
+      >
+        <Icon aria-hidden size={20} className="shrink-0 text-secondary" />
+        <span className="flex-1">{label}</span>
+        {value && <span className="min-w-0 truncate text-secondary">{value}</span>}
+        <ChevronDown
+          aria-hidden
+          size={18}
+          className={`shrink-0 text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <div id={panelId} hidden={!open} className="px-4 pb-4">
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
+import { type Status, StatusDot } from './StatusDot.tsx';
 
 type ListRowProps = {
   title: string;
+  /** One short line, for example the due time. Everything else belongs into a sheet. */
   detail?: string;
+  status?: Status;
   /** Control or symbol before the text. */
   leading?: ReactNode;
-  trailing?: ReactNode;
+  /** Opens the details. Without it the row is plain text. */
+  onOpen?: () => void;
 };
 
 export function List({ children }: { children: ReactNode }) {
@@ -14,15 +18,34 @@ export function List({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListRow({ title, detail, leading, trailing }: ListRowProps) {
+export function ListRow({ title, detail, status, leading, onOpen }: ListRowProps) {
+  const text = (
+    <>
+      <span className="block wrap-anywhere">{title}</span>
+      {(detail || status) && (
+        <span className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
+          {status && <StatusDot status={status} />}
+          {detail && <span className="wrap-anywhere">{detail}</span>}
+        </span>
+      )}
+    </>
+  );
+
   return (
-    <li className="flex min-h-14 items-center gap-3 px-4 py-2">
+    <li className="flex items-center gap-3 px-4">
       {leading}
-      <div className="min-w-0 flex-1">
-        <p className="wrap-anywhere">{title}</p>
-        {detail && <p className="text-sm wrap-anywhere text-secondary">{detail}</p>}
-      </div>
-      {trailing}
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+          className="min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left -outline-offset-2"
+        >
+          {text}
+        </button>
+      ) : (
+        <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
+      )}
     </li>
   );
 }

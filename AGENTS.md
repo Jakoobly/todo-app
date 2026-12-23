@@ -382,5 +382,6 @@ Vor dem ersten öffentlichen Release und vor größeren Änderungen vollständig
 - Rechte werden immer auf dem Server geprüft. Jeder neue Endpunkt bekommt einen Test mit einer fremden Person.
 - Alle Eingaben werden mit Zod geprüft. Schemaänderungen nur über Migrationen.
 - Texte der Oberfläche auf Deutsch, Code auf Englisch.
+- Oberfläche nach dem Vorbild von Apple Erinnerungen: Seiten zeigen nur das Nötigste, vor allem am Handy. Details, Formulare und Auswahl öffnen sich bei Bedarf als `Sheet`, Rückfragen als `Dialog`.
 - Der Server läuft ohne Build direkt in Node: Importe mit Endung `.ts`, keine Enums, Namespaces oder Parameter-Properties.
 - Keine Passwörter oder Schlüssel im Repository. Keine echten Aufgaben als Testdaten.

@@ -1,0 +1,48 @@
+import { type ReactNode, useId } from 'react';
+import { useModal } from './useModal.ts';
+
+type SheetProps = {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+/**
+ * Holds everything that is only needed now and then, so that pages stay almost empty.
+ * Slides up from the bottom on phones and is a centered window on larger screens.
+ */
+export function Sheet({ open, title, onClose, children }: SheetProps) {
+  const ref = useModal(open);
+  const titleId = useId();
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is the keyboard equivalent
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      // Only a click on the backdrop has the dialog itself as its target.
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+      className="sheet mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-canvas text-primary shadow-dialog backdrop:bg-black/40 md:my-auto md:w-md md:rounded-sheet"
+    >
+      <div className="flex max-h-[90dvh] flex-col">
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-2">
+          <h2 id={titleId} className="col-start-2 truncate font-semibold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 cursor-pointer justify-self-end rounded-control px-3 font-semibold"
+          >
+            Fertig
+          </button>
+        </header>
+        <div className="space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          {children}
+        </div>
+      </div>
+    </dialog>
+  );
+}
