@@ -1,0 +1,58 @@
+import { and, desc, eq, isNotNull, ne, type SQL, sql } from 'drizzle-orm';
+import type { Task, TaskPage } from '../../shared/tasks.ts';
+import type { Database } from '../db/database.ts';
+import { foldText } from '../db/fold.ts';
+import { tasks } from '../db/schema.ts';
+import { selectTasks, toTask } from './tasks.ts';
+
+const dateIn = (instant: number, timeZone: string) =>
+  Temporal.Instant.fromEpochMilliseconds(instant)
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDate()
+    .toString();
+
+/**
+ * The day on which the task appears for a person in this time zone. A date without a time is the
+ * same day everywhere.
+ */
+const dayOf = ({ due, dueAt }: Task, timeZone: string): string =>
+  due?.time && dueAt ? dateIn(Date.parse(dueAt), timeZone) : (due?.date ?? '');
+
+/** Open tasks with a date, by day. Within a day, those without a time come first. */
+export function listPlanned(db: Database, userId: string, timeZone: string): Task[] {
+  return selectTasks(db, userId, and(isNotNull(tasks.dueDate), ne(tasks.status, 'done')))
+    .all()
+    .map((row) => {
+      const task = toTask(row);
+      const time = task.due?.time ? (task.dueAt ?? '') : '';
+      return { task, key: `${dayOf(task, timeZone)} ${time} ${task.id}` };
+    })
+    .toSorted((a, b) => (a.key < b.key ? -1 : 1))
+    .map(({ task }) => task);
+}
+
+/** Everything that is due up to and including today. */
+export function listToday(db: Database, userId: string, timeZone: string): Task[] {
+  const today = dateIn(Date.now(), timeZone);
+  return listPlanned(db, userId, timeZone).filter((task) => dayOf(task, timeZone) <= today);
+}
+
+const resultLimit = 100;
+
+type Search = { text: string; archive: boolean };
+
+/** Finds tasks that contain every word somewhere in title, notes or place. */
+export function searchTasks(db: Database, userId: string, { text, archive }: Search): TaskPage {
+  const words = foldText(text).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { tasks: [], hasMore: false };
+  const content = sql`fold(${tasks.title} || ' ' || ${tasks.notes} || ' ' || ${tasks.place})`;
+  const conditions: (SQL | undefined)[] = words.map((word) => sql`instr(${content}, ${word}) > 0`);
+  if (!archive) conditions.push(ne(tasks.status, 'done'));
+
+  const rows = selectTasks(db, userId, and(...conditions))
+    // Open tasks first, then the latest ones.
+    .orderBy(eq(tasks.status, 'done'), desc(tasks.createdAt), desc(tasks.id))
+    .limit(resultLimit + 1)
+    .all();
+  return { tasks: rows.slice(0, resultLimit).map(toTask), hasMore: rows.length > resultLimit };
+}

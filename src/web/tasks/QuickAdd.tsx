@@ -1,15 +1,18 @@
 import { useMutation } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef } from 'react';
+import type { Due } from '../../shared/due.ts';
 import { errorText } from '../api/client.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { createTask } from './queries.ts';
 
+type QuickAddProps = { listId: string; due?: Due; label?: string };
+
 /** One tap, type, Enter. The field stays active for the next task. */
-export function QuickAdd({ listId }: { listId: string }) {
+export function QuickAdd({ listId, due, label = 'Neue Aufgabe' }: QuickAddProps) {
   const input = useRef<HTMLInputElement>(null);
   const { mutate, error, isPending } = useMutation({
-    mutationFn: (title: string) => createTask({ listId, title }),
+    mutationFn: (title: string) => createTask({ listId, title, ...(due ? { due } : {}) }),
     // The text only disappears once the server has it.
     onSuccess: () => {
       if (input.current) input.current.value = '';
@@ -29,8 +32,8 @@ export function QuickAdd({ listId }: { listId: string }) {
         <Plus aria-hidden size={22} className="shrink-0 text-secondary" />
         <input
           ref={input}
-          aria-label="Neue Aufgabe"
-          placeholder="Neue Aufgabe"
+          aria-label={label}
+          placeholder={label}
           maxLength={300}
           readOnly={isPending}
           enterKeyHint="done"

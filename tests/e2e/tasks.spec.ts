@@ -215,3 +215,35 @@ test('shows changes from another device within 30 seconds', async ({ page, conte
   await page.clock.fastForward(30_000);
   await expect(row(page, 'Am PC geändert')).toBeVisible();
 });
+
+test('shows tasks of all lists by day and finds them', async ({ page }) => {
+  const mark = crypto.randomUUID().slice(0, 8);
+  await page.goto('/heute');
+  const field = page.getByLabel('Neue Aufgabe für heute');
+  await field.fill(`Müll ${mark}`);
+  await field.press('Enter');
+  await expect(row(page, `Müll ${mark}`)).toContainText('Heute · Aufgaben');
+
+  // Yesterday makes it overdue, and it moves to the top section.
+  await row(page, `Müll ${mark}`).click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await sheet.getByRole('button', { name: /^Datum/ }).click();
+  await sheet.getByLabel('Datum', { exact: true }).fill('2026-01-01');
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  const overdue = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Überfällig' }),
+  });
+  await expect(overdue.getByText(`Müll ${mark}`)).toBeVisible();
+  await page.getByRole('link', { name: 'Geplant' }).click();
+  await expect(overdue.getByText(`Müll ${mark}`)).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.getByRole('link', { name: 'Suche' }).click();
+  await page.getByLabel('Suchen').fill(`mull ${mark}`);
+  await expect(row(page, `Müll ${mark}`)).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: `Müll ${mark} abhaken` }).click();
+  await expect(page.getByText('Nichts gefunden')).toBeVisible();
+  await page.getByLabel('Auch Erledigtes').check();
+  await expect(row(page, `Müll ${mark}`)).toContainText('Erledigt');
+});

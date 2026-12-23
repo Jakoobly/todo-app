@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import SqliteDatabase from 'better-sqlite3';
 import { type BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { foldText } from './fold.ts';
 import * as schema from './schema.ts';
 
 const defaultMigrationsFolder = fileURLToPath(new URL('../../../drizzle', import.meta.url));
@@ -25,6 +26,7 @@ export function openDatabase(path: string, migrationsFolder = defaultMigrationsF
   try {
     client.pragma('journal_mode = WAL');
     client.pragma('busy_timeout = 5000');
+    client.function('fold', { deterministic: true }, (text) => foldText(String(text)));
     const db = drizzle({ client, schema, casing: 'snake_case' });
     runMigrations(db, migrationsFolder);
     client.pragma('foreign_keys = ON');

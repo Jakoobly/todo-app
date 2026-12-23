@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const timeZoneSchema = z.string().refine(
+export const timeZoneSchema = z.string().refine(
   (value) => {
     try {
       // Rejects unknown names; fixed offsets like "+02:00" would ignore daylight saving time.

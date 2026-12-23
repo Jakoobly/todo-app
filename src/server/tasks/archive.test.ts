@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { archiveSchema, taskSchema, trashSchema } from '../../shared/tasks.ts';
+import { taskPageSchema, taskSchema, trashSchema } from '../../shared/tasks.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { setupPeople } from '../testing/people.ts';
 import { emptyOldTrash } from './archive.ts';
@@ -8,7 +8,7 @@ const day = 24 * 60 * 60_000;
 type Person = Awaited<ReturnType<typeof setupPeople>>['alex'];
 
 const archive = async (person: Person, offset = 0) =>
-  archiveSchema.parse(await (await person.send('GET', `/archive?offset=${offset}`)).json());
+  taskPageSchema.parse(await (await person.send('GET', `/archive?offset=${offset}`)).json());
 const trash = async (person: Person) =>
   trashSchema.parse(await (await person.send('GET', '/trash')).json());
 

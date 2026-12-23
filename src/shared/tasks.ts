@@ -53,8 +53,9 @@ export type Task = z.infer<typeof taskSchema>;
 
 export const tasksSchema = z.array(taskSchema);
 
-/** Newest first, in pages. */
-export const archiveSchema = z.object({ tasks: tasksSchema, hasMore: z.boolean() });
+/** Part of a longer list, for the archive and the search. */
+export const taskPageSchema = z.object({ tasks: tasksSchema, hasMore: z.boolean() });
+export type TaskPage = z.infer<typeof taskPageSchema>;
 
 const deletedAt = z.iso.datetime();
 export const trashSchema = z.object({

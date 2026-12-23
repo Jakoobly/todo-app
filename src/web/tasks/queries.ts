@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
-  archiveSchema,
+  taskPageSchema,
   type NewTask,
   type Task,
   type TaskChange,
@@ -12,6 +12,7 @@ import {
 import { api, errorText } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
 import { refreshInterval } from '../lists/queries.ts';
+import { deviceTimeZone } from './dueText.ts';
 import { showToast } from '../ui/Toast.tsx';
 
 // Every key starts with "tasks", so one change refreshes all views.
@@ -24,7 +25,27 @@ export const tasksQuery = (listId: string) =>
     refetchInterval: refreshInterval,
   });
 
-export const archivePage = (offset: number) => api(`/archive?offset=${offset}`, archiveSchema);
+export const archivePage = (offset: number) => api(`/archive?offset=${offset}`, taskPageSchema);
+
+const view = (name: 'today' | 'planned') =>
+  queryOptions({
+    queryKey: ['tasks', name],
+    queryFn: () =>
+      api(`/${name}?${new URLSearchParams({ timeZone: deviceTimeZone() })}`, tasksSchema),
+    refetchInterval: refreshInterval,
+  });
+export const todayQuery = view('today');
+export const plannedQuery = view('planned');
+
+export const searchQuery = (q: string, archive: boolean) =>
+  queryOptions({
+    queryKey: ['tasks', 'search', q, archive],
+    queryFn: () =>
+      api(`/search?${new URLSearchParams({ q, archive: String(archive) })}`, taskPageSchema),
+    enabled: q !== '',
+    // Keeps the last results on screen while typing on.
+    placeholderData: (previous) => previous,
+  });
 
 export const trashQuery = queryOptions({
   queryKey: ['tasks', 'trash'],

@@ -80,7 +80,7 @@ test('lets the administrator set up the second factor, invite and remove', async
   const code = await createOTP(fromBase32(uri.searchParams.get('secret') ?? '')).totp();
   await page.getByLabel('Code aus der Authenticator-App').fill(code);
   await page.getByRole('button', { name: 'Bestätigen' }).click();
-  await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
 
   // Goes on as the administrator: a missing backup must stand out.
   await page.getByRole('link', { name: 'Einstellungen' }).click();
@@ -109,7 +109,7 @@ test('lets the administrator set up the second factor, invite and remove', async
   await guest.getByLabel('E-Mail').fill('cleo@example.org');
   await guest.getByLabel('Passwort').fill(password);
   await guest.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(guest.getByRole('heading', { name: 'Heute' })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
   await guest.goto(link.replace('localhost', '127.0.0.1'));
   await guest.reload();
   await expect(guest.getByRole('alert')).toContainText('schon benutzt');

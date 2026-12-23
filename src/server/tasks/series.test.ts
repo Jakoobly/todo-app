@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Repeat } from '../../shared/repeat.ts';
-import { archiveSchema, trashSchema } from '../../shared/tasks.ts';
+import { taskPageSchema, trashSchema } from '../../shared/tasks.ts';
 import { setupPeople } from '../testing/people.ts';
 import { emptyOldTrash } from './archive.ts';
 
@@ -29,7 +29,7 @@ async function setup() {
     repeat,
   });
   const archive = async () =>
-    archiveSchema.parse(await (await alex.send('GET', '/archive')).json()).tasks;
+    taskPageSchema.parse(await (await alex.send('GET', '/archive')).json()).tasks;
   const trash = async () =>
     trashSchema.parse(await (await alex.send('GET', '/trash')).json()).tasks;
   return { alex, db, task, archive, trash };

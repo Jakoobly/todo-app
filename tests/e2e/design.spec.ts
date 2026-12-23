@@ -3,6 +3,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 const pages = [
   '/heute',
+  '/geplant',
+  '/suche',
   '/listen',
   '/erledigt',
   '/papierkorb',
@@ -55,8 +57,9 @@ test('does not scroll sideways at 360px and keeps targets at least 44px high', a
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, path).toBeLessThanOrEqual(360);
 
+    // An input inside a label is reached through the whole label, which is measured instead.
     const targets = page.locator(
-      'main :is(a, button, input:not(.sr-only), label:has(input)), nav a',
+      'main :is(a, button, input:not(label input), label:has(input)), nav a',
     );
     for (const target of await targets.filter({ visible: true }).all()) {
       const box = await target.boundingBox();

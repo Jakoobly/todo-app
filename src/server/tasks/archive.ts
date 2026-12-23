@@ -1,6 +1,5 @@
 import { and, desc, eq, getTableColumns, isNotNull, lte } from 'drizzle-orm';
-import type { z } from 'zod';
-import type { archiveSchema, Trash } from '../../shared/tasks.ts';
+import type { TaskPage, Trash } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { accessibleTo, ownedBy } from '../lists/lists.ts';
@@ -9,11 +8,8 @@ import { selectTasks, toTask } from './tasks.ts';
 
 const pageSize = 100;
 
-export function listArchive(
-  db: Database,
-  userId: string,
-  offset: number,
-): z.infer<typeof archiveSchema> {
+/** Done tasks, the latest first. */
+export function listArchive(db: Database, userId: string, offset: number): TaskPage {
   const rows = selectTasks(db, userId, eq(tasks.status, 'done'))
     .orderBy(desc(tasks.completedAt), desc(tasks.id))
     .limit(pageSize + 1)

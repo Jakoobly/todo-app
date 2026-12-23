@@ -59,7 +59,7 @@ test.describe('new version', () => {
 
     outdated = false;
     await page.getByRole('button', { name: 'Neu laden' }).click();
-    await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
     await expect(page.getByText('Neue Version verfügbar')).toBeHidden();
   });
 });

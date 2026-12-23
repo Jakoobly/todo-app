@@ -6,10 +6,12 @@ import { queryClient } from './auth/queries.ts';
 import { AppLayout } from './layout/AppLayout.tsx';
 import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
-import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
 import { ListPage } from './lists/ListPage.tsx';
 import { ListsPage } from './lists/ListsPage.tsx';
 import { ArchivePage } from './tasks/ArchivePage.tsx';
+import { PlannedPage } from './tasks/PlannedPage.tsx';
+import { SearchPage } from './tasks/SearchPage.tsx';
+import { TodayPage } from './tasks/TodayPage.tsx';
 import { TrashPage } from './tasks/TrashPage.tsx';
 import { LinkPage } from './people/LinkPage.tsx';
 import { PeoplePage } from './people/PeoplePage.tsx';
@@ -26,13 +28,13 @@ const router = createBrowserRouter([
     errorElement: <CrashPage />,
     children: [
       { index: true, element: <Navigate to="/heute" replace /> },
-      { path: 'heute', element: <PlaceholderPage title="Heute" /> },
-      { path: 'geplant', element: <PlaceholderPage title="Geplant" /> },
+      { path: 'heute', element: <TodayPage /> },
+      { path: 'geplant', element: <PlannedPage /> },
       { path: 'listen', element: <ListsPage /> },
       { path: 'listen/:id', element: <ListPage /> },
       { path: 'erledigt', element: <ArchivePage /> },
       { path: 'papierkorb', element: <TrashPage /> },
-      { path: 'suche', element: <PlaceholderPage title="Suche" /> },
+      { path: 'suche', element: <SearchPage /> },
       { path: 'einstellungen', element: <SettingsPage /> },
       { path: 'personen', element: <PeoplePage /> },
       {
