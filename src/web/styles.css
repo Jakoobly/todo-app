@@ -82,6 +82,14 @@
   --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.24);
 }
 
+/* For a box that looks like the field while the real input inside is invisible or has no edge. */
+@utility focus-ring {
+  &:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
 @layer components {
   .sheet {
     /* In the dark, shadows are invisible, so the sheet is lighter than the page behind it. */
@@ -132,6 +140,12 @@
 
   :focus-visible {
     outline: 2px solid var(--focus);
+    /* Lies exactly on the edge of a field or button instead of floating around it. */
+    outline-offset: -2px;
+  }
+
+  /* Bare text has no edge. There the line needs a gap, or it would run through the letters. */
+  .underline:focus-visible {
     outline-offset: 2px;
   }
 

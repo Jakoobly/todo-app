@@ -27,7 +27,7 @@ export function QuickAdd({ listId, due, label = 'Neue Aufgabe' }: QuickAddProps)
           const title = input.current?.value.trim();
           if (title && !isPending) mutate(title);
         }}
-        className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 has-focus-visible:outline-2 has-focus-visible:outline-focus"
+        className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 focus-ring"
       >
         <Plus aria-hidden size={22} className="shrink-0 text-secondary" />
         <input

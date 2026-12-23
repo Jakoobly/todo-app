@@ -35,10 +35,7 @@ export function ListsPage() {
         <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
           {data.map(({ id, name }) => (
             <li key={id}>
-              <Link
-                to={`/listen/${id}`}
-                className="flex min-h-14 items-center gap-3 px-4 -outline-offset-2"
-              >
+              <Link to={`/listen/${id}`} className="flex min-h-14 items-center gap-3 px-4">
                 <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
                 <ChevronRight aria-hidden size={18} className="text-secondary" />
               </Link>

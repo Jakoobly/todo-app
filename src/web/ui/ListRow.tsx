@@ -41,7 +41,7 @@ export function ListRow({ title, detail, status, leading, onOpen, plain }: ListR
           type="button"
           onClick={onOpen}
           aria-haspopup={plain ? undefined : 'dialog'}
-          className="min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left -outline-offset-2"
+          className="min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left"
         >
           {text}
         </button>

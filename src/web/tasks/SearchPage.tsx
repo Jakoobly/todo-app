@@ -27,7 +27,7 @@ export function SearchPage() {
   return (
     <Page title="Suche">
       <search className="mb-6 block">
-        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 has-focus-visible:outline-2 has-focus-visible:outline-focus">
+        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 focus-ring">
           <Search aria-hidden size={20} className="shrink-0 text-secondary" />
           <input
             type="search"
@@ -46,7 +46,7 @@ export function SearchPage() {
             type="checkbox"
             checked={archive}
             onChange={(event) => setArchive(event.target.checked)}
-            className="size-5 accent-primary"
+            className="size-5 accent-primary outline-offset-2"
           />
           Auch Erledigtes
         </label>

@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const pages = [
   '/heute',
@@ -122,4 +122,34 @@ test('places the sheet at the bottom of a phone and closes it from outside', asy
 
   await page.mouse.click(195, 20);
   await expect(sheet).toBeHidden();
+});
+
+const ring = (element: Locator) =>
+  element.evaluate((node) => {
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(node);
+    return `${outlineStyle} ${outlineWidth} ${outlineOffset}`;
+  });
+
+test('draws the focus ring exactly on the edge of fields', async ({ page }) => {
+  const onEdge = 'solid 2px -2px';
+
+  await page.goto('/intern/bausteine');
+  const field = page.getByLabel('Titel', { exact: true }).first();
+  await field.click();
+  expect(await ring(field)).toBe(onEdge);
+  const button = page.getByRole('button', { name: 'Dialog öffnen' });
+  await button.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  expect(await ring(button)).toBe(onEdge);
+
+  // Here the visible box is not the input itself.
+  await page.goto('/suche');
+  const search = page.getByLabel('Suchen');
+  await search.click();
+  expect(await ring(search.locator('..'))).toBe(onEdge);
+  await page.goto('/heute');
+  const add = page.getByLabel('Neue Aufgabe für heute');
+  await add.click();
+  expect(await ring(add.locator('..'))).toBe(onEdge);
 });

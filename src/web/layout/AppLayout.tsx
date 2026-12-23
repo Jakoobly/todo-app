@@ -79,7 +79,7 @@ export function AppLayout() {
             <li key={to} className="min-w-0 flex-1">
               <NavLink
                 to={to}
-                className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-secondary -outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
               >
                 <Icon aria-hidden size={22} />
                 {label}

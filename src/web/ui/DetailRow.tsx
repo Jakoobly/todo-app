@@ -26,7 +26,7 @@ export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card px-4 text-left -outline-offset-2"
+        className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card px-4 text-left"
       >
         <Icon aria-hidden size={20} className="shrink-0 text-secondary" />
         <span className="flex-1">{label}</span>

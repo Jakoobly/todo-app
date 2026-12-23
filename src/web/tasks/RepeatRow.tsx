@@ -86,7 +86,7 @@ function Weekdays({ draft: { weekdays }, set }: PartProps) {
           return (
             <label
               key={name}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-control bg-subtle text-sm has-checked:bg-primary has-checked:font-medium has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-control bg-subtle text-sm has-checked:bg-primary has-checked:font-medium has-checked:text-canvas focus-ring"
             >
               <input
                 type="checkbox"

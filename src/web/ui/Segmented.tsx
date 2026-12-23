@@ -18,7 +18,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
         {options.map(({ value: option, label, Icon }) => (
           <label
             key={option}
-            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control px-1 text-center text-sm has-checked:bg-surface has-checked:font-medium has-checked:shadow-raised has-focus-visible:outline-2 has-focus-visible:outline-focus"
+            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control px-1 text-center text-sm has-checked:bg-surface has-checked:font-medium has-checked:shadow-raised focus-ring"
           >
             <input
               type="radio"
