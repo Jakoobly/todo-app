@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+/* The fixed design values of the app. Only these colors, radii and shadows exist as classes. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --subtle: #e8e8ed;
+  --primary: #1d1d1f;
+  --secondary: #636368;
+  --line: #d8d8dc;
+  --control: #85858a;
+  --focus: #0066cc;
+  --danger: #c30010;
+  --status-red: #d70015;
+  --status-yellow: #e0a100;
+  --status-green: #248a3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --canvas: #111113;
+    --surface: #1c1c1e;
+    --subtle: #2c2c2e;
+    --primary: #f5f5f7;
+    --secondary: #a8a8ad;
+    --line: #38383a;
+    --control: #7f7f84;
+    --focus: #64acff;
+    --danger: #ff8078;
+    --status-red: #ff6961;
+    --status-yellow: #ffd426;
+    --status-green: #30d158;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #111113;
+  --surface: #1c1c1e;
+  --subtle: #2c2c2e;
+  --primary: #f5f5f7;
+  --secondary: #a8a8ad;
+  --line: #38383a;
+  --control: #7f7f84;
+  --focus: #64acff;
+  --danger: #ff8078;
+  --status-red: #ff6961;
+  --status-yellow: #ffd426;
+  --status-green: #30d158;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-status-red: var(--status-red);
+  --color-status-yellow: var(--status-yellow);
+  --color-status-green: var(--status-green);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-*: initial;
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-full: 9999px;
+  --shadow-*: initial;
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.14);
+  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.24);
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}

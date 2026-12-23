@@ -1,0 +1,78 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const pages = ['/heute', '/einstellungen', '/intern/bausteine', '/gibt-es-nicht'];
+const background = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`has no detectable accessibility problems (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const path of pages) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(violations, path).toEqual([]);
+    }
+  });
+}
+
+test('follows the system until a theme is chosen and remembers the choice', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/einstellungen');
+  const light = await background(page);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await background(page);
+  expect(dark).not.toBe(light);
+
+  await page.getByText('Hell', { exact: true }).click();
+  expect(await background(page)).toBe(light);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Hell' })).toBeChecked();
+  expect(await background(page)).toBe(light);
+
+  await page.getByText('System', { exact: true }).click();
+  await page.reload();
+  expect(await background(page)).toBe(dark);
+});
+
+test('does not scroll sideways at 360px and keeps targets at least 44px high', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of pages) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width, path).toBeLessThanOrEqual(360);
+
+    const targets = page.locator(
+      'main :is(a, button, input:not(.sr-only), label:has(input)), nav a',
+    );
+    for (const target of await targets.filter({ visible: true }).all()) {
+      const box = await target.boundingBox();
+      expect(box?.height, `${path}: ${await target.textContent()}`).toBeGreaterThanOrEqual(44);
+      expect(box?.width, `${path}: ${await target.textContent()}`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('works with the keyboard alone', async ({ page }) => {
+  await page.goto('/intern/bausteine');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Zum Inhalt springen' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#inhalt')).toBeFocused();
+
+  const open = page.getByRole('button', { name: 'Dialog öffnen' });
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Liste löschen?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+});

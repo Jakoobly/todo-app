@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm start',
     url: `http://127.0.0.1:${port}/api/health`,
-    env: { NODE_ENV: 'test', PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: databasePath },
+    env: { NODE_ENV: 'production', PORT: String(port), HOST: '127.0.0.1', DATABASE_PATH: databasePath },
     reuseExistingServer: false,
   },
 });

@@ -9,8 +9,8 @@ test('opens the start page without browser errors', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page).toHaveTitle('To-dos');
-  await expect(page.getByRole('heading', { name: 'To-dos' })).toBeVisible();
+  await expect(page).toHaveTitle('Heute · To-dos');
+  await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
