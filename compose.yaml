@@ -1,0 +1,21 @@
+name: todo-app
+
+services:
+  app:
+    build: .
+    image: todo-app
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    # Only this machine can reach the port. The tunnel provides access from outside.
+    ports: ['127.0.0.1:3000:3000']
+    volumes: ['data:/data']
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+volumes:
+  data:
