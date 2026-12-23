@@ -35,6 +35,14 @@ npm start
 
 Vor dem ersten Browser-Test einmal `npx playwright install chromium` ausführen. Alternativ zeigt `PLAYWRIGHT_CHROMIUM_PATH` auf ein vorhandenes Chromium.
 
+## Datenbank
+
+Eine SQLite-Datei unter `DATABASE_PATH`. Beim Start laufen ausstehende Migrationen automatisch. Schlägt eine fehl, startet der Server nicht und die Datenbank bleibt unverändert.
+
+Schema ändern: `src/server/db/schema.ts` bearbeiten, `npm run db:generate -- --name <kurzer-name>` ausführen und die neue Datei in `drizzle/` prüfen. Ausgerollte Migrationen bleiben unverändert.
+
+**Zeitregel:** Zeitpunkte wie "erstellt am" stehen in UTC. Fälligkeiten bestehen aus Datum, optionaler Uhrzeit und Zeitzone, damit "18 Uhr" auch nach der Zeitumstellung 18 Uhr bleibt (`src/shared/due.ts`).
+
 ## Aufbau
 
 - `src/web`: Oberfläche (React, Vite)

@@ -9,5 +9,5 @@
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
   },
-  "ignorePatterns": ["dist", "test-results", "playwright-report"]
+  "ignorePatterns": ["dist", "drizzle", "test-results", "playwright-report"]
 }

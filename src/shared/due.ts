@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+const timeZoneSchema = z.string().refine(
+  (value) => {
+    try {
+      // Rejects unknown names; fixed offsets like "+02:00" would ignore daylight saving time.
+      const { timeZone } = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions();
+      return !/^[+-]/.test(timeZone);
+    } catch {
+      return false;
+    }
+  },
+  { error: 'Unbekannte Zeitzone' },
+);
+
+/**
+ * A due date is what the person sees on the wall clock, not a UTC instant.
+ * That way "18:00" stays 18:00 when daylight saving time changes.
+ */
+export const dueSchema = z.object({
+  date: z.iso.date(),
+  time: z.iso.time({ precision: -1 }).nullable(),
+  timeZone: timeZoneSchema,
+});
+
+export type Due = z.infer<typeof dueSchema>;

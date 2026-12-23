@@ -2,8 +2,21 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { openDatabase } from './db/database.ts';
 
-const config = loadConfig(process.env);
+function prepare() {
+  try {
+    const config = loadConfig(process.env);
+    return { config, db: openDatabase(config.DATABASE_PATH) };
+  } catch (error) {
+    const reason = error instanceof Error ? error : new Error(String(error));
+    const cause = reason.cause instanceof Error ? ` Cause: ${reason.cause.message}` : '';
+    process.stderr.write(`Server not started. ${reason.message}${cause}\n`);
+    process.exit(1);
+  }
+}
+
+const { config, db } = prepare();
 
 const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
@@ -17,5 +30,10 @@ const server = serve({ fetch: app.fetch, hostname: config.HOST, port: config.POR
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => server.close(() => process.exit(0)));
+  process.once(signal, () =>
+    server.close(() => {
+      db.$client.close();
+      process.exit(0);
+    }),
+  );
 }
