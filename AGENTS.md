@@ -57,7 +57,7 @@ Behaupte nie, die App sei „sicher“, „DSGVO-konform“ oder „rechtssicher
 
 ### Nur nach ausdrücklicher Freigabe
 
-- Commit, Push, Merge, Release, Tag, Deployment
+- Release, Tag, Deployment. Commit und Push auf `main` sind freigegeben, sobald alle Prüfungen grün sind (siehe Abschnitt 8)
 - Zugriff auf Produktionssysteme oder echte Nutzerdaten
 - Löschen von Daten, Branches oder Dateien außerhalb des Auftrags; `git reset --hard`, `git clean -fd`, Force-Push
 - Destruktive Migrationen
@@ -261,10 +261,11 @@ Ziel ist WCAG 2.2 AA, orientiert an EN 301 549.
 - Keine Debug-Ausgaben, ungenutzten Codepfade oder verschluckten Fehler. Konfiguration kommt aus der Umgebung und wird beim Start validiert.
 - Neue Logik bekommt Tests, ein Bugfix einen Regressionstest. Tests werden nicht abgeschwächt, um grün zu werden.
 - Prüfe UI-Änderungen im Browser, auch mobil und mit Lade-, Leer- und Fehlerzustand.
-- Arbeite nie direkt auf `main`. Branches heißen `<typ>/<kurze-beschreibung>`, z. B. `feat/user-export`.
+- Arbeite direkt auf `main`, ohne Branches und Pull Requests, weil Jakob allein am Projekt arbeitet. Hole vor dem Push den aktuellen Stand und pushe nur, wenn Lint, Typecheck, Tests und Build grün sind.
+- Ein Commit enthält eine abgeschlossene Änderung, in der Regel ein Ticket.
 - Commits folgen Conventional Commits auf Englisch, im Imperativ, höchstens 72 Zeichen: `fix(auth): reject expired reset tokens`. Umgehe Hooks nie mit `--no-verify`.
 - Prüfe vor dem Commit den gesamten Diff auf Secrets, personenbezogene Daten und Ungefragtes.
-- PRs nennen Anlass, Änderung, Tests und Auswirkungen auf Sicherheit und Datenschutz.
+- Der Commit-Text nennt bei Bedarf Anlass sowie Auswirkungen auf Sicherheit und Datenschutz.
 - Entferne nur Worktrees und Branches, die du selbst angelegt hast und die sauber und gemergt sind.
 
 ---
