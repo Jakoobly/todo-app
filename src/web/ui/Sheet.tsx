@@ -25,7 +25,15 @@ export function Sheet({ open, title, onClose, children, form }: SheetProps) {
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // React also passes on events of a dialog inside the sheet. When `open` is already false, the
+      // owner closed the sheet and may be showing something else by now.
+      onClose={(event) => open && event.target === event.currentTarget && onClose()}
+      // Leaves the decision to the owner, who may first ask about unsaved input.
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onClose();
+      }}
       // Only a click on the backdrop has the dialog itself as its target.
       onClick={(event) => event.target === event.currentTarget && onClose()}
       className="sheet mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-canvas text-primary shadow-dialog backdrop:bg-black/40 md:my-auto md:w-md md:rounded-sheet"

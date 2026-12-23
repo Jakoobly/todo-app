@@ -1,7 +1,15 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const pages = ['/heute', '/einstellungen', '/intern/bausteine', '/gibt-es-nicht'];
+const pages = [
+  '/heute',
+  '/listen',
+  '/erledigt',
+  '/papierkorb',
+  '/einstellungen',
+  '/intern/bausteine',
+  '/gibt-es-nicht',
+];
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 

@@ -7,6 +7,10 @@ import { AppLayout } from './layout/AppLayout.tsx';
 import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
+import { ListPage } from './lists/ListPage.tsx';
+import { ListsPage } from './lists/ListsPage.tsx';
+import { ArchivePage } from './tasks/ArchivePage.tsx';
+import { TrashPage } from './tasks/TrashPage.tsx';
 import { LinkPage } from './people/LinkPage.tsx';
 import { PeoplePage } from './people/PeoplePage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
@@ -24,8 +28,10 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/heute" replace /> },
       { path: 'heute', element: <PlaceholderPage title="Heute" /> },
       { path: 'geplant', element: <PlaceholderPage title="Geplant" /> },
-      { path: 'listen', element: <PlaceholderPage title="Listen" /> },
-      { path: 'erledigt', element: <PlaceholderPage title="Erledigt" /> },
+      { path: 'listen', element: <ListsPage /> },
+      { path: 'listen/:id', element: <ListPage /> },
+      { path: 'erledigt', element: <ArchivePage /> },
+      { path: 'papierkorb', element: <TrashPage /> },
       { path: 'suche', element: <PlaceholderPage title="Suche" /> },
       { path: 'einstellungen', element: <SettingsPage /> },
       { path: 'personen', element: <PeoplePage /> },

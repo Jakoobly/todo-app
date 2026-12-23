@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { Toast } from '../ui/Toast.tsx';
 import { Notices } from '../pwa/Notices.tsx';
 
 type NavigationItem = { to: string; label: string; Icon: LucideIcon };
@@ -87,6 +88,7 @@ export function AppLayout() {
           ))}
         </ul>
       </nav>
+      <Toast />
       <ScrollRestoration />
     </div>
   );

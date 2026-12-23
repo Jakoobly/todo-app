@@ -5,7 +5,7 @@ type ListRowProps = {
   title: string;
   /** One short line, for example the due time. Everything else belongs into a sheet. */
   detail?: string;
-  status?: Status;
+  status?: Status | undefined;
   /** Control or symbol before the text. */
   leading?: ReactNode;
   /** Opens the details. Without it the row is plain text. */

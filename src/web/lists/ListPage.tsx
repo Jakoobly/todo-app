@@ -1,0 +1,135 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowUpDown, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import type { List } from '../../shared/lists.ts';
+import type { Task } from '../../shared/tasks.ts';
+import { errorText } from '../api/client.ts';
+import { Page } from '../layout/Page.tsx';
+import { NotFoundPage } from '../pages/NotFoundPage.tsx';
+import { orderTasks, tasksQuery } from '../tasks/queries.ts';
+import { QuickAdd } from '../tasks/QuickAdd.tsx';
+import { TaskList } from '../tasks/TaskList.tsx';
+import { Button } from '../ui/Button.tsx';
+import { Dialog } from '../ui/Dialog.tsx';
+import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
+import { showToast } from '../ui/Toast.tsx';
+import { ListNameSheet } from './ListNameSheet.tsx';
+import { OrderSheet } from './OrderSheet.tsx';
+import { deleteList, listsQuery, refreshAll, renameList, restoreList } from './queries.ts';
+
+export function ListPage() {
+  const { id = '' } = useParams();
+  const { data: lists, error, isPending, refetch } = useQuery(listsQuery);
+  const list = lists?.find((candidate) => candidate.id === id);
+
+  if (list) return <ListContent key={id} list={list} />;
+  if (isPending) return <Loading />;
+  if (error) {
+    return <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>;
+  }
+  return <NotFoundPage />;
+}
+
+type Open = 'menu' | 'rename' | 'order' | 'delete';
+
+function ListContent({ list }: { list: List }) {
+  const [open, setOpen] = useState<Open>();
+  const { data: tasks, error, isPending, refetch } = useQuery(tasksQuery(list.id));
+  const close = () => setOpen(undefined);
+
+  return (
+    <Page
+      title={list.name}
+      action={
+        <Button
+          variant="plain"
+          aria-label="Liste bearbeiten"
+          aria-haspopup="dialog"
+          onClick={() => setOpen('menu')}
+        >
+          <Ellipsis aria-hidden size={22} />
+        </Button>
+      }
+    >
+      {isPending && <Loading />}
+      {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
+      <div className="space-y-3">
+        {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
+        {tasks && <QuickAdd listId={list.id} />}
+      </div>
+      <ListMenu list={list} tasks={tasks ?? []} open={open} setOpen={setOpen} close={close} />
+    </Page>
+  );
+}
+
+type ListMenuProps = {
+  list: List;
+  tasks: Task[];
+  open: Open | undefined;
+  setOpen: (open: Open) => void;
+  close: () => void;
+};
+
+function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
+  const navigate = useNavigate();
+  const remove = useMutation({
+    mutationFn: () => deleteList(list.id),
+    onSuccess: async () => {
+      await navigate('/listen', { replace: true });
+      await refreshAll();
+      showToast({
+        text: 'Liste gelöscht',
+        action: { label: 'Rückgängig', run: () => void restoreList(list.id) },
+      });
+    },
+  });
+
+  if (open === 'rename') {
+    return (
+      <ListNameSheet
+        title="Umbenennen"
+        name={list.name}
+        save={(name) => renameList(list.id, name)}
+        onClose={close}
+      />
+    );
+  }
+  if (open === 'order') {
+    return <OrderSheet items={tasks} save={(ids) => orderTasks(list.id, ids)} onClose={close} />;
+  }
+  return (
+    <>
+      <Sheet open={open === 'menu'} title={list.name} onClose={close}>
+        <Button className="w-full" onClick={() => setOpen('rename')}>
+          <Pencil aria-hidden size={18} /> Umbenennen
+        </Button>
+        {tasks.length > 1 && (
+          <Button className="w-full" onClick={() => setOpen('order')}>
+            <ArrowUpDown aria-hidden size={18} /> Aufgaben sortieren
+          </Button>
+        )}
+        <Button variant="danger" className="w-full" onClick={() => setOpen('delete')}>
+          <Trash2 aria-hidden size={18} /> Liste löschen
+        </Button>
+      </Sheet>
+      <Dialog
+        open={open === 'delete'}
+        title={`„${list.name}“ löschen?`}
+        onClose={close}
+        actions={
+          <>
+            <Button onClick={close}>Abbrechen</Button>
+            <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              Löschen
+            </Button>
+          </>
+        }
+      >
+        Die Liste und ihre Aufgaben kommen für 30 Tage in den Papierkorb.
+        {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
+      </Dialog>
+    </>
+  );
+}

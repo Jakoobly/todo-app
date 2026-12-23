@@ -1,0 +1,181 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const expectNoViolations = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+/** All tests share one account, so each works in a list of its own. */
+async function openNewList(page: Page) {
+  const name = `Test ${crypto.randomUUID().slice(0, 8)}`;
+  await page.goto('/listen');
+  await page.getByRole('button', { name: 'Neue Liste' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill(name);
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  return name;
+}
+
+async function add(page: Page, ...titles: string[]) {
+  const field = page.getByLabel('Neue Aufgabe');
+  for (const title of titles) {
+    await field.fill(title);
+    await field.press('Enter');
+    await expect(page.getByRole('button', { name: `${title} abhaken` })).toBeVisible();
+    await expect(field).toHaveValue('');
+  }
+}
+
+const row = (page: Page, title: string) =>
+  page.getByRole('listitem').filter({ hasText: title }).getByRole('button').last();
+
+test('adds a task with one tap and edits the details in a sheet', async ({ page }) => {
+  await openNewList(page);
+  await add(page, 'Paket abholen');
+  await expect(page.getByLabel('Neue Aufgabe')).toBeFocused();
+
+  await row(page, 'Paket abholen').click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await sheet.getByRole('button', { name: 'Datum' }).click();
+  await sheet.getByRole('button', { name: 'Heute', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Uhrzeit', exact: true }).click();
+  await sheet.getByLabel('Beginn').fill('10:00');
+  await sheet.getByLabel('Ende (optional)').fill('09:00');
+  await sheet.getByRole('button', { name: 'Priorität' }).click();
+  await sheet.getByText('Hoch', { exact: true }).click();
+  await sheet.getByRole('button', { name: 'Notizen' }).click();
+  await sheet.getByLabel('Notizen').fill('Ausweis mitnehmen');
+  await expectNoViolations(page);
+
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('Das Ende muss nach dem Beginn liegen');
+  await sheet.getByLabel('Ende (optional)').fill('23:59');
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(row(page, 'Paket abholen')).toContainText('Heute, 10:00–23:59 · Priorität hoch');
+
+  await page.reload();
+  await row(page, 'Paket abholen').click();
+  await expect(sheet.getByRole('button', { name: /^Notizen/ })).toContainText('Ausweis mitnehmen');
+});
+
+test('asks before it throws away changes and gives the focus back', async ({ page }) => {
+  await openNewList(page);
+  await add(page, 'Fenster putzen');
+  const task = row(page, 'Fenster putzen');
+  await task.click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(task).toBeFocused();
+
+  await task.click();
+  await sheet.getByLabel('Titel').fill('Etwas anderes');
+  await page.keyboard.press('Escape');
+  const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+  await expect(sheet.getByLabel('Titel')).toHaveValue('Etwas anderes');
+  await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+  await question.getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(task).toContainText('Fenster putzen');
+});
+
+test('keeps the text when the server cannot be reached', async ({ page }) => {
+  await openNewList(page);
+  await page.route('**/api/tasks**', (route) => route.abort());
+  const field = page.getByLabel('Neue Aufgabe');
+  await field.fill('Wichtiger Gedanke');
+  await field.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Keine Verbindung zum Server');
+  await expect(field).toHaveValue('Wichtiger Gedanke');
+
+  await page.unroute('**/api/tasks**');
+  await field.press('Enter');
+  await expect(page.getByRole('button', { name: 'Wichtiger Gedanke abhaken' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await page.route('**/api/tasks/**', (route) => route.abort());
+  await row(page, 'Wichtiger Gedanke').click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await sheet.getByLabel('Titel').fill('Noch wichtiger');
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('Keine Verbindung');
+  await expect(sheet.getByLabel('Titel')).toHaveValue('Noch wichtiger');
+});
+
+test('checks off, undoes, deletes and restores', async ({ page }) => {
+  await openNewList(page);
+  const title = `Müll ${crypto.randomUUID().slice(0, 8)}`;
+  await add(page, title);
+  const check = page.getByRole('button', { name: `${title} abhaken` });
+
+  await check.click();
+  await expect(check).toBeHidden();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(check).toBeVisible();
+
+  await check.click();
+  await expect(check).toBeHidden();
+  await page.goto('/erledigt');
+  await expect(row(page, title)).toContainText('Erledigt');
+  await page.getByRole('button', { name: `${title} wieder öffnen` }).click();
+  await expect(page.getByRole('button', { name: title })).toHaveCount(0);
+
+  await page.goBack();
+  await row(page, title).click();
+  await page.getByRole('button', { name: 'Aufgabe löschen' }).click();
+  await expect(check).toBeHidden();
+  await page.goto('/papierkorb');
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: `Zurückholen: ${title}` }).click();
+  await expect(page.getByText(title)).toBeHidden();
+  await page.goBack();
+  await expect(check).toBeVisible();
+});
+
+test('sorts with the keyboard and deletes a list with undo', async ({ page }) => {
+  const name = await openNewList(page);
+  await add(page, 'Eins', 'Zwei', 'Drei');
+  const titles = () => page.getByRole('button', { name: /abhaken$/ });
+
+  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Aufgaben sortieren' }).click();
+  const up = page.getByRole('button', { name: 'Drei nach oben' });
+  await up.focus();
+  await page.keyboard.press('Enter');
+  await expect(up).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await expect(titles()).toHaveText(['', '', '']);
+  await expect(titles().first()).toHaveAccessibleName('Drei abhaken');
+
+  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Liste löschen' }).click();
+  await page.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(page).toHaveURL('/listen');
+  await expect(page.getByRole('link', { name })).toBeHidden();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('link', { name }).click();
+  await expect(titles()).toHaveCount(3);
+});
+
+test('shows changes from another device within 30 seconds', async ({ page, context }) => {
+  await page.clock.install();
+  await openNewList(page);
+  await add(page, 'Vom Handy');
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await row(other, 'Vom Handy').click();
+  await other.getByLabel('Titel').fill('Am PC geändert');
+  await other.getByRole('button', { name: 'Sichern' }).click();
+  await expect(row(other, 'Am PC geändert')).toBeVisible();
+
+  await expect(row(page, 'Vom Handy')).toBeVisible();
+  await page.clock.fastForward(30_000);
+  await expect(row(page, 'Am PC geändert')).toBeVisible();
+});

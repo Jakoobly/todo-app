@@ -1,0 +1,214 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  CalendarDays,
+  CircleDashed,
+  Clock,
+  Flag,
+  List as ListIcon,
+  MapPin,
+  StickyNote,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import type { Task, TaskChange } from '../../shared/tasks.ts';
+import { localDate } from '../../shared/urgency.ts';
+import { errorText } from '../api/client.ts';
+import { listsQuery } from '../lists/queries.ts';
+import { Button } from '../ui/Button.tsx';
+import { DetailGroup, DetailRow } from '../ui/DetailRow.tsx';
+import { ErrorMessage } from '../ui/Feedback.tsx';
+import { Select, TextArea } from '../ui/fields.tsx';
+import { FormSheet } from '../ui/FormSheet.tsx';
+import { Segmented } from '../ui/Segmented.tsx';
+import { TextField } from '../ui/TextField.tsx';
+import { changesOf, type Draft, draftOf } from './draft.ts';
+import { dateText, timeText } from './dueText.ts';
+import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
+import { deleteTask, updateTask } from './queries.ts';
+
+type TaskSheetProps = { task: Task; onClose: () => void };
+
+export function TaskSheet({ task, onClose }: TaskSheetProps) {
+  const [draft, setDraft] = useState(() => draftOf(task));
+  const { data: lists = [] } = useQuery(listsQuery);
+  const change = (values: Partial<Draft>) => setDraft((current) => ({ ...current, ...values }));
+  const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onClose });
+
+  async function save() {
+    const changes: TaskChange = changesOf(task, draft);
+    if (Object.keys(changes).length > 0) await updateTask(task.id, changes);
+  }
+
+  return (
+    <FormSheet title="Details" onClose={onClose} save={save}>
+      <TextField
+        label="Titel"
+        name="title"
+        value={draft.title}
+        onChange={(event) => change({ title: event.target.value })}
+        maxLength={300}
+        autoComplete="off"
+        required
+      />
+      <DetailGroup>
+        <DateRow draft={draft} change={change} />
+        <TimeRow draft={draft} change={change} />
+      </DetailGroup>
+      <DetailGroup>
+        <DetailRow icon={CircleDashed} label="Status" value={statusLabels[draft.status]}>
+          <Segmented
+            legend="Status"
+            name="status"
+            options={optionsOf(statusLabels)}
+            value={draft.status}
+            onChange={(status) => change({ status })}
+          />
+        </DetailRow>
+        <DetailRow
+          icon={Flag}
+          label="Priorität"
+          value={draft.priority === 'none' ? '' : priorityLabels[draft.priority]}
+        >
+          <Segmented
+            legend="Priorität"
+            name="priority"
+            options={optionsOf(priorityLabels)}
+            value={draft.priority}
+            onChange={(priority) => change({ priority })}
+          />
+        </DetailRow>
+        <DetailRow
+          icon={ListIcon}
+          label="Liste"
+          value={lists.find(({ id }) => id === draft.listId)?.name ?? ''}
+        >
+          <Select
+            label="Liste"
+            name="listId"
+            value={draft.listId}
+            onChange={(event) => change({ listId: event.target.value })}
+          >
+            {/* Until the lists are loaded, the field needs an entry for its value. */}
+            {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}
+            {lists.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </DetailRow>
+      </DetailGroup>
+      <DetailGroup>
+        <DetailRow icon={StickyNote} label="Notizen" value={draft.notes}>
+          <TextArea
+            label="Notizen"
+            name="notes"
+            value={draft.notes}
+            onChange={(event) => change({ notes: event.target.value })}
+            maxLength={10_000}
+          />
+        </DetailRow>
+        <DetailRow icon={MapPin} label="Ort" value={draft.place}>
+          <TextField
+            label="Ort"
+            name="place"
+            hint="Nur zur Information"
+            value={draft.place}
+            onChange={(event) => change({ place: event.target.value })}
+            maxLength={200}
+            autoComplete="off"
+          />
+        </DetailRow>
+      </DetailGroup>
+      <Button
+        variant="danger"
+        className="w-full"
+        disabled={remove.isPending}
+        onClick={() => remove.mutate()}
+      >
+        <Trash2 aria-hidden size={18} /> Aufgabe löschen
+      </Button>
+      {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
+    </FormSheet>
+  );
+}
+
+type RowProps = { draft: Draft; change: (values: Partial<Draft>) => void };
+
+const dateIn = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return localDate(date);
+};
+
+function DateRow({ draft, change }: RowProps) {
+  return (
+    <DetailRow icon={CalendarDays} label="Datum" value={draft.date && dateText(draft.date)}>
+      <div className="space-y-3">
+        <TextField
+          label="Datum"
+          name="date"
+          type="date"
+          value={draft.date}
+          onChange={(event) => change({ date: event.target.value })}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => change({ date: dateIn(0) })}>Heute</Button>
+          <Button onClick={() => change({ date: dateIn(1) })}>Morgen</Button>
+          {draft.date && (
+            <Button variant="plain" onClick={() => change({ date: '', time: '', endTime: '' })}>
+              Entfernen
+            </Button>
+          )}
+        </div>
+      </div>
+    </DetailRow>
+  );
+}
+
+function TimeRow({ draft, change }: RowProps) {
+  const { date, time, endDate, endTime } = draft;
+  const end = endTime ? { date: endDate || date, time: endTime } : null;
+
+  return (
+    <DetailRow icon={Clock} label="Uhrzeit" value={timeText({ date, time, end })}>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            label="Beginn"
+            name="time"
+            type="time"
+            value={time}
+            // A time needs a day. Today is the obvious guess and stays visible above.
+            onChange={(event) =>
+              change({ time: event.target.value, ...(date ? {} : { date: dateIn(0) }) })
+            }
+          />
+          <TextField
+            label="Ende (optional)"
+            name="endTime"
+            type="time"
+            value={endTime}
+            disabled={!time}
+            onChange={(event) => change({ endTime: event.target.value })}
+          />
+        </div>
+        {endTime && time && (
+          <TextField
+            label="Endet am"
+            name="endDate"
+            type="date"
+            min={date}
+            value={endDate || date}
+            onChange={(event) => change({ endDate: event.target.value })}
+          />
+        )}
+        {time && (
+          <Button variant="plain" onClick={() => change({ time: '', endTime: '', endDate: '' })}>
+            Uhrzeit entfernen
+          </Button>
+        )}
+      </div>
+    </DetailRow>
+  );
+}
