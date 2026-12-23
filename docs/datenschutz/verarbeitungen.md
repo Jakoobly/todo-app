@@ -9,6 +9,7 @@ Die Rechtsgrundlagen sind Vorschläge. Jakob muss sie bestätigen.
 
 ## Speicher auf dem Endgerät (§ 25 TDDDG)
 
-| Eintrag               | Zweck                                                                      | Einwilligung                                                                 |
-| --------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `localStorage: theme` | gewählte Darstellung hell oder dunkel, wird nur nach einer Auswahl gesetzt | voraussichtlich nicht nötig, weil die Person die Funktion ausdrücklich nutzt |
+| Eintrag                               | Zweck                                                                      | Einwilligung                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `localStorage: theme`                 | gewählte Darstellung hell oder dunkel, wird nur nach einer Auswahl gesetzt | voraussichtlich nicht nötig, weil die Person die Funktion ausdrücklich nutzt |
+| Service Worker und Cache `offline-v1` | Seite „Keine Verbindung“, enthält keine persönlichen Daten                 | voraussichtlich nicht nötig, Teil des gewünschten Dienstes                   |

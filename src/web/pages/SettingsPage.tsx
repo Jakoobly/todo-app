@@ -1,6 +1,7 @@
 import { ChevronRight, CircleCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { Page } from '../layout/Page.tsx';
+import { InstallHelp } from '../pwa/InstallHelp.tsx';
 import { ThemePicker } from '../theme/ThemePicker.tsx';
 
 export function SettingsPage() {
@@ -14,7 +15,10 @@ export function SettingsPage() {
         <span className="flex-1">Erledigt</span>
         <ChevronRight aria-hidden size={18} className="text-secondary" />
       </Link>
-      <ThemePicker />
+      <div className="space-y-8">
+        <ThemePicker />
+        <InstallHelp />
+      </div>
     </Page>
   );
 }

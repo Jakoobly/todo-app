@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppLayout } from './layout/AppLayout.tsx';
+import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { PlaceholderPage } from './pages/PlaceholderPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
@@ -8,6 +9,7 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 const router = createBrowserRouter([
   {
     element: <AppLayout />,
+    errorElement: <CrashPage />,
     children: [
       { index: true, element: <Navigate to="/heute" replace /> },
       { path: 'heute', element: <PlaceholderPage title="Heute" /> },

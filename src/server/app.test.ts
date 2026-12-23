@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10,11 +10,16 @@ let webRoot: string;
 beforeAll(() => {
   webRoot = mkdtempSync(join(tmpdir(), 'todo-web-'));
   writeFileSync(join(webRoot, 'index.html'), '<title>To-dos</title>');
+  mkdirSync(join(webRoot, 'assets'));
+  writeFileSync(join(webRoot, 'assets', 'app-1a2b.js'), '');
 });
 
 afterAll(() => rmSync(webRoot, { recursive: true }));
 
 const build = (logError = vi.fn()) => createApp({ webRoot, logError });
+
+const cacheControl = async (path: string) =>
+  (await build().request(path)).headers.get('cache-control');
 
 describe('app', () => {
   it('reports health and forbids caching', async () => {
@@ -35,6 +40,13 @@ describe('app', () => {
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('To-dos');
     expect((await build().request('/assets/missing.js')).status).toBe(404);
+  });
+
+  it('lets browsers keep hashed files only', async () => {
+    expect(await cacheControl('/assets/app-1a2b.js')).toContain('immutable');
+    expect(await cacheControl('/assets/missing.js')).toBe('no-cache');
+    expect(await cacheControl('/')).toBe('no-cache');
+    expect(await cacheControl('/heute')).toBe('no-cache');
   });
 
   it('does not serve files outside the web root', async () => {

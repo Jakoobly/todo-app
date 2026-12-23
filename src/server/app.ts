@@ -36,6 +36,14 @@ export function createApp({ webRoot, logError }: AppOptions): Hono {
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
 
+  app.use(async (c, next) => {
+    await next();
+    if (c.req.path.startsWith('/api/')) return;
+    // Files in /assets carry a hash in their name. Everything else is checked on every visit, so
+    // that nobody stays on an old version.
+    const immutable = c.req.path.startsWith('/assets/') && c.res.ok;
+    c.header('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+  });
   app.use(serveStatic({ root: webRoot }));
   // Client-side routes have no file extension; missing assets must stay a 404.
   app.get('*', async (c, next) => {

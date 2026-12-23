@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "icons": "node scripts/generate-icons.ts",
     "check:deps": "npm audit --audit-level=high",
     "db:generate": "drizzle-kit generate",
     "test:docker": "tests/docker/smoke.sh todo-app"

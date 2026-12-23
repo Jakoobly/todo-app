@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { Notices } from '../pwa/Notices.tsx';
 
 type NavigationItem = { to: string; label: string; Icon: LucideIcon };
 
@@ -31,7 +32,7 @@ const tabItems: NavigationItem[] = [
 
 export function AppLayout() {
   return (
-    <div className="md:flex">
+    <div className="pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex">
       <a
         href="#inhalt"
         className="fixed top-2 left-2 z-20 -translate-y-20 rounded-control bg-primary px-4 py-2.5 text-canvas focus:translate-y-0"
@@ -62,8 +63,9 @@ export function AppLayout() {
       <main
         id="inhalt"
         tabIndex={-1}
-        className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-28 outline-none md:px-8 md:pt-10 md:pb-10"
+        className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:pt-10 md:pb-10"
       >
+        <Notices />
         <Outlet />
       </main>
 
