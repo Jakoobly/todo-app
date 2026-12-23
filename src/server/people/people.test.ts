@@ -133,6 +133,7 @@ describe('removal', () => {
   it('ends all sessions at once and deletes the data after 30 days', async () => {
     const { admin, db, request, signIn, member, people } = await setup();
     const alex = await member('Alex');
+    const listsOfAlex = () => db.select().from(lists).where(eq(lists.ownerId, alex.id)).all();
     db.insert(lists).values({ ownerId: alex.id, name: 'Privat' }).run();
 
     const path = `/api/admin/people/${alex.id}`;
@@ -144,9 +145,9 @@ describe('removal', () => {
     expect((await people()).people.map(({ name }) => name)).toEqual(['Admin']);
 
     expect(deleteRemovedPeople(db, new Date(Date.now() + 29 * day))).toBe(0);
-    expect(db.select().from(lists).all()).toHaveLength(1);
+    expect(listsOfAlex()).toHaveLength(2);
     expect(deleteRemovedPeople(db, new Date(Date.now() + 30 * day + 1000))).toBe(1);
-    expect(db.select().from(lists).all()).toEqual([]);
+    expect(listsOfAlex()).toEqual([]);
     expect(db.select().from(users).all()).toHaveLength(1);
   });
 

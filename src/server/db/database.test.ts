@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,20 +30,36 @@ const snapshot = (db: ReturnType<typeof openDatabase>) => ({
   applied: db.$client.prepare('select * from __drizzle_migrations').all(),
 });
 
-/** Copies the real migrations and appends one more. */
-function migrationsWith(statement: string): string {
+type Journal = { entries: { idx: number; when: number; tag: string }[] };
+
+/** Copies the real migrations with a changed list of steps. */
+function copyMigrations(change: (journal: Journal) => void): string {
   const folder = mkdtempSync(join(tmpdir(), 'todo-migrations-'));
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
   cpSync(migrations, folder, { recursive: true });
-  mkdirSync(join(folder, 'meta'), { recursive: true });
   const journalPath = join(folder, 'meta', '_journal.json');
-  const journal = JSON.parse(readFileSync(journalPath, 'utf8'));
-  const last = journal.entries.at(-1);
-  journal.entries.push({ ...last, idx: last.idx + 1, when: last.when + 1, tag: '9999_extra' });
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as Journal;
+  change(journal);
   writeFileSync(journalPath, JSON.stringify(journal));
+  return folder;
+}
+
+/** The real migrations plus one more. */
+function migrationsWith(statement: string): string {
+  const folder = copyMigrations(({ entries }) => {
+    const last = entries.at(-1);
+    if (last) entries.push({ ...last, idx: last.idx + 1, when: last.when + 1, tag: '9999_extra' });
+  });
   writeFileSync(join(folder, '9999_extra.sql'), statement);
   return folder;
 }
+
+/** The state of an older version, up to and including the given step. */
+const migrationsUntil = (tag: string) =>
+  copyMigrations((journal) => {
+    const end = journal.entries.findIndex((entry) => entry.tag === tag) + 1;
+    journal.entries = journal.entries.slice(0, end);
+  });
 
 describe('openDatabase', () => {
   it('creates the schema in an empty file and changes nothing on the second start', () => {
@@ -101,6 +117,23 @@ describe('openDatabase', () => {
     first.$client.close();
 
     expect(() => openDatabase(path, migrationsWith('DELETE FROM lists;'))).toThrow(MigrationError);
+  });
+
+  it('gives accounts from before the lists their first list, but not removed ones', () => {
+    const path = temporaryDatabasePath();
+    const old = openDatabase(path, migrationsUntil('0002_people'));
+    const insert = old.$client.prepare(
+      'insert into users (id, name, email, removed_at, created_at, updated_at) values (?, ?, ?, ?, 0, 0)',
+    );
+    insert.run('1', 'Alex', 'alex@example.org', null);
+    insert.run('2', 'Bea', 'bea@example.org', 1);
+    old.$client.close();
+
+    const db = openDatabase(path);
+    onTestFinished(() => {
+      db.$client.close();
+    });
+    expect(db.select().from(lists).all()).toMatchObject([{ ownerId: '1', name: 'Aufgaben' }]);
   });
 
   it('uses WAL and enforces foreign keys', () => {

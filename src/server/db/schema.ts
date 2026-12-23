@@ -133,6 +133,10 @@ export const lists = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     name: text().notNull(),
+    /** Order in the owner's overview, smallest first. */
+    position: integer().notNull().default(0),
+    /** In the trash since. The tasks stay in the list and come back with it. */
+    deletedAt: instant(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

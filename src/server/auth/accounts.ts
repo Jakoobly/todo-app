@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { emailSchema, nameSchema, passwordSchema } from '../../shared/account.ts';
 import type { Database, Transaction } from '../db/database.ts';
-import { accounts, users } from '../db/schema.ts';
+import { accounts, lists, users } from '../db/schema.ts';
 import { hashPassword } from './password.ts';
 
 export class EmailTakenError extends Error {
@@ -32,5 +32,7 @@ export function insertAccount(tx: Transaction, row: AccountRow): string {
   tx.insert(accounts)
     .values({ userId: id, accountId: id, providerId: 'credential', password: passwordHash })
     .run();
+  // Everyone starts with one list, so that the first task has a place.
+  tx.insert(lists).values({ ownerId: id, name: 'Aufgaben' }).run();
   return id;
 }
