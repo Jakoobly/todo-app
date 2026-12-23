@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "push:keys": "node scripts/generate-push-keys.ts",
+    "probe:google": "node --env-file=.env scripts/google-probe.ts",
     "icons": "node scripts/generate-icons.ts",
     "check:deps": "npm audit --audit-level=high",
     "db:generate": "drizzle-kit generate",

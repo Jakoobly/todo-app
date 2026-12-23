@@ -18,4 +18,21 @@ So testest du:
 
 ## Google Kalender (S1-07)
 
-_offen_
+Einmalig in der [Google Cloud Console](https://console.cloud.google.com/), die Menünamen können leicht abweichen:
+
+1. Neues Projekt anlegen, zum Beispiel `todo-app`.
+2. Unter „APIs und Dienste“ die **Google Calendar API** aktivieren.
+3. Unter „Google Auth Platform“ die App einrichten, Zielgruppe **Extern**.
+4. Unter „Datenzugriff“ nur die Berechtigung `https://www.googleapis.com/auth/calendar.app.created` hinzufügen. Damit sieht die App nur Kalender, die sie selbst angelegt hat.
+5. Unter „Zielgruppe“ auf **In Produktion** stellen. Lässt sich das ohne Domain nicht einschalten, unten notieren und dich als Testnutzer eintragen. Die Verbindung läuft dann nach sieben Tagen ab.
+6. Unter „Clients“ einen OAuth-Client vom Typ **Desktop-App** anlegen. Client-ID und Schlüssel in `.env` eintragen, nie in Git oder in einen Chat.
+
+Dann `npm run probe:google` ausführen und die angezeigte Adresse öffnen. Der Hinweis „nicht überprüfte App“ ist erwartet. Das Skript legt einen Testkalender an, prüft alles und löscht ihn wieder.
+
+Nach acht Tagen denselben Befehl noch einmal ausführen. Danach `data/google-probe.json` löschen und den Zugriff im [Google-Konto](https://myaccount.google.com/connections) entfernen.
+
+| Frage                                   | Ergebnis | Datum |
+| --------------------------------------- | -------- | ----- |
+| Skript läuft vollständig durch          | _offen_  |       |
+| „In Produktion“ ohne Domain möglich     | _offen_  |       |
+| Verbindung funktioniert nach acht Tagen | _offen_  |       |
