@@ -10,6 +10,8 @@ type ListRowProps = {
   leading?: ReactNode;
   /** Opens the details. Without it the row is plain text. */
   onOpen?: () => void;
+  /** The tap acts at once instead of opening a dialog. */
+  plain?: boolean;
 };
 
 export function List({ children }: { children: ReactNode }) {
@@ -18,7 +20,7 @@ export function List({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListRow({ title, detail, status, leading, onOpen }: ListRowProps) {
+export function ListRow({ title, detail, status, leading, onOpen, plain }: ListRowProps) {
   const text = (
     <>
       <span className="block wrap-anywhere">{title}</span>
@@ -38,7 +40,7 @@ export function ListRow({ title, detail, status, leading, onOpen }: ListRowProps
         <button
           type="button"
           onClick={onOpen}
-          aria-haspopup="dialog"
+          aria-haspopup={plain ? undefined : 'dialog'}
           className="min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left -outline-offset-2"
         >
           {text}

@@ -1,22 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { healthSchema } from '../shared/health.ts';
-import { createApp } from './app.ts';
+import { createTestApp } from './testing/app.ts';
 
-let webRoot: string;
-
-beforeAll(() => {
-  webRoot = mkdtempSync(join(tmpdir(), 'todo-web-'));
-  writeFileSync(join(webRoot, 'index.html'), '<title>To-dos</title>');
-  mkdirSync(join(webRoot, 'assets'));
-  writeFileSync(join(webRoot, 'assets', 'app-1a2b.js'), '');
-});
-
-afterAll(() => rmSync(webRoot, { recursive: true }));
-
-const build = (logError = vi.fn()) => createApp({ webRoot, logError });
+const build = () => createTestApp().app;
 
 const cacheControl = async (path: string) =>
   (await build().request(path)).headers.get('cache-control');
@@ -30,13 +16,17 @@ describe('app', () => {
   });
 
   it('answers unknown API paths with JSON instead of the web page', async () => {
-    const response = await build().request('/api/unknown');
+    const { request, member } = createTestApp();
+    const { cookie } = await member('Alex');
+    const response = await request('/api/unknown', { cookie });
     expect(response.status).toBe(404);
     expect(response.headers.get('content-type')).toContain('application/json');
   });
 
   it('hides the push probe unless it is switched on', async () => {
-    expect((await build().request('/api/probe/push')).status).toBe(404);
+    const { request, member } = createTestApp();
+    const { cookie } = await member('Alex');
+    expect((await request('/api/probe/push', { cookie })).status).toBe(404);
   });
 
   it('serves the web page for client routes but not for missing files', async () => {
@@ -66,8 +56,7 @@ describe('app', () => {
   });
 
   it('hides error details from the client and logs them with an id', async () => {
-    const logError = vi.fn();
-    const app = build(logError);
+    const { app, logError } = createTestApp();
     // Registered before the first request; the catch-all page route only handles GET.
     app.post('/boom', () => {
       throw new Error('secret detail');
@@ -76,6 +65,6 @@ describe('app', () => {
     const body = await response.text();
     expect(response.status).toBe(500);
     expect(body).not.toContain('secret detail');
-    expect(body).toContain(logError.mock.calls[0]?.[0]);
+    expect(body).toContain(String(logError.mock.calls[0]?.[0]));
   });
 });

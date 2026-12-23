@@ -21,15 +21,91 @@ const updatedAt = () =>
     .$defaultFn(() => new Date())
     .$onUpdateFn(() => new Date());
 
-/** Column names follow the core schema of Better Auth, which takes over this table in S1-08. */
+/** Better Auth manages this table and the four after `users`; the property names are its own. */
 export const users = sqliteTable('users', {
   id: id(),
   name: text().notNull(),
   email: text().notNull().unique(),
   emailVerified: integer({ mode: 'boolean' }).notNull().default(false),
+  /** Required by Better Auth, never filled. */
+  image: text(),
+  /** Set only by the server. There is exactly one administrator. */
+  role: text({ enum: ['admin', 'member'] })
+    .notNull()
+    .default('member'),
+  twoFactorEnabled: integer({ mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+const userId = () =>
+  text()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' });
+
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: id(),
+    userId: userId(),
+    token: text().notNull().unique(),
+    expiresAt: instant().notNull(),
+    /** Required by Better Auth but always empty, see auth.ts. */
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('sessions_user_id_idx').on(table.userId)],
+);
+
+/** Holds the password hash. The token columns stay empty while only passwords are used. */
+export const accounts = sqliteTable(
+  'accounts',
+  {
+    id: id(),
+    userId: userId(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: instant(),
+    refreshTokenExpiresAt: instant(),
+    scope: text(),
+    password: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('accounts_user_id_idx').on(table.userId)],
+);
+
+export const verifications = sqliteTable('verifications', {
+  id: id(),
+  identifier: text().notNull().unique(),
+  value: text().notNull(),
+  expiresAt: instant().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Secret and backup codes are encrypted with the auth secret. */
+export const twoFactors = sqliteTable(
+  'two_factors',
+  {
+    id: id(),
+    userId: userId(),
+    secret: text().notNull(),
+    backupCodes: text().notNull(),
+    verified: integer({ mode: 'boolean' }).notNull().default(true),
+    failedVerificationCount: integer().notNull().default(0),
+    lockedUntil: instant(),
+  },
+  (table) => [
+    index('two_factors_user_id_idx').on(table.userId),
+    index('two_factors_secret_idx').on(table.secret),
+  ],
+);
 
 export const lists = sqliteTable(
   'lists',

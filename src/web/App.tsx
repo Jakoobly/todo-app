@@ -1,5 +1,8 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { AuthGate } from './auth/AuthGate.tsx';
+import { queryClient } from './auth/queries.ts';
 import { AppLayout } from './layout/AppLayout.tsx';
 import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
@@ -8,7 +11,11 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 
 const router = createBrowserRouter([
   {
-    element: <AppLayout />,
+    element: (
+      <AuthGate>
+        <AppLayout />
+      </AuthGate>
+    ),
     errorElement: <CrashPage />,
     children: [
       { index: true, element: <Navigate to="/heute" replace /> },
@@ -38,5 +45,9 @@ const router = createBrowserRouter([
 ]);
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
 }

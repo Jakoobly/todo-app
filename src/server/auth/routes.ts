@@ -1,0 +1,156 @@
+import { Hono, type MiddlewareHandler } from 'hono';
+import {
+  changePasswordSchema,
+  type Me,
+  renameSchema,
+  secondFactorRequired,
+} from '../../shared/account.ts';
+import { eq } from 'drizzle-orm';
+import type { Database } from '../db/database.ts';
+import { users } from '../db/schema.ts';
+import type { Auth, SessionUser } from './auth.ts';
+import { createRateLimiter } from './rate-limit.ts';
+
+export type AppEnv = { Variables: { user: SessionUser } };
+
+/** Writes security events. Must never receive passwords, codes, tokens or e-mail addresses. */
+export type LogEvent = (event: string, details?: { userId?: string; path?: string }) => void;
+
+// Better Auth offers many more endpoints. Only these exist for the outside.
+const publicAuthPaths = new Set([
+  '/api/auth/sign-in/email',
+  '/api/auth/two-factor/verify-totp',
+  '/api/auth/two-factor/verify-backup-code',
+]);
+const memberAuthPaths = new Set([
+  '/api/auth/sign-out',
+  '/api/auth/two-factor/enable',
+  '/api/auth/two-factor/disable',
+]);
+
+/** What an administrator can reach before the second factor is set up. */
+const enrolmentPaths = new Set(['/api/me', '/api/auth/sign-out', '/api/auth/two-factor/enable']);
+
+const isPublic = (path: string) => path === '/api/health' || publicAuthPaths.has(path);
+
+/**
+ * Finds the signed-in person for every API request. Everything that is not explicitly public needs
+ * a session, so a new endpoint is protected without any further step.
+ */
+export function requireUser(auth: Auth, logEvent: LogEvent): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const { path } = c.req;
+    if (isPublic(path)) return next();
+
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session) return c.json({ error: 'Bitte melde dich an' }, 401);
+
+    const { user } = session;
+    if (user.role === 'admin' && !user.twoFactorEnabled && !enrolmentPaths.has(path)) {
+      logEvent('access.denied', { userId: user.id, path });
+      return c.json(
+        { error: 'Richte zuerst den zweiten Faktor ein', code: secondFactorRequired },
+        403,
+      );
+    }
+    c.set('user', user);
+    return next();
+  };
+}
+
+type RouteOptions = { auth: Auth; db: Database; logEvent: LogEvent };
+
+export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
+  const app = new Hono<AppEnv>();
+  // Per address, because the sender's IP can be forged or shared behind the tunnel.
+  const failures = createRateLimiter({ max: 10, windowMs: 15 * 60_000 });
+
+  app.post('/auth/sign-in/email', async (c) => {
+    const body: unknown = await c.req.raw
+      .clone()
+      .json()
+      .catch(() => null);
+    const email =
+      body && typeof body === 'object' && 'email' in body && typeof body.email === 'string'
+        ? body.email.trim().toLowerCase().slice(0, 254)
+        : '';
+    if (failures.isBlocked(email)) {
+      logEvent('sign-in.blocked');
+      return c.json({ error: 'Zu viele Versuche. Warte 15 Minuten.' }, 429);
+    }
+    const response = await auth.handler(c.req.raw);
+    if (response.ok) {
+      failures.reset(email);
+      logEvent('sign-in.password-accepted');
+    } else {
+      failures.record(email);
+      logEvent('sign-in.failed');
+    }
+    return response;
+  });
+
+  app.post('/auth/two-factor/disable', async (c) => {
+    const user = c.get('user');
+    if (user.role === 'admin') {
+      logEvent('access.denied', { userId: user.id, path: c.req.path });
+      return c.json({ error: 'Für dein Konto ist der zweite Faktor Pflicht' }, 403);
+    }
+    logEvent('two-factor.disable', { userId: user.id });
+    return auth.handler(c.req.raw);
+  });
+
+  app.post('/auth/*', async (c) => {
+    if (!publicAuthPaths.has(c.req.path) && !memberAuthPaths.has(c.req.path)) {
+      return c.json({ error: 'Nicht gefunden' }, 404);
+    }
+    const response = await auth.handler(c.req.raw);
+    logEvent(`${c.req.path.replace('/api/auth/', '')}.${response.ok ? 'ok' : 'failed'}`);
+    return response;
+  });
+
+  app.get('/me', (c) => c.json(toMe(c.get('user'))));
+
+  app.patch('/me', async (c) => {
+    const input = renameSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: 'Bitte gib einen Namen ein' }, 400);
+    const user = c.get('user');
+    db.update(users).set({ name: input.data.name }).where(eq(users.id, user.id)).run();
+    return c.json(toMe({ ...user, name: input.data.name }));
+  });
+
+  app.post('/me/password', async (c) => {
+    const input = changePasswordSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: 'Das neue Passwort ist zu kurz oder zu lang' }, 400);
+    const userId = c.get('user').id;
+    const key = `password:${userId}`;
+    if (failures.isBlocked(key)) {
+      return c.json({ error: 'Zu viele Versuche. Warte 15 Minuten.' }, 429);
+    }
+    const response = await auth.api.changePassword({
+      headers: c.req.raw.headers,
+      // Whoever knew the old password must not stay signed in elsewhere.
+      body: { ...input.data, revokeOtherSessions: true },
+      asResponse: true,
+    });
+    if (!response.ok) {
+      failures.record(key);
+      logEvent('password.change-failed', { userId });
+      return c.json({ error: 'Das aktuelle Passwort stimmt nicht' }, 400);
+    }
+    logEvent('password.changed', { userId });
+    for (const cookie of response.headers.getSetCookie()) {
+      c.header('Set-Cookie', cookie, { append: true });
+    }
+    return c.json({ ok: true });
+  });
+
+  return app;
+}
+
+const toMe = ({ id, name, email, role, twoFactorEnabled }: SessionUser): Me => ({
+  id,
+  name,
+  email,
+  role: role === 'admin' ? 'admin' : 'member',
+  twoFactorEnabled: Boolean(twoFactorEnabled),
+});

@@ -11,6 +11,9 @@ const configSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().min(1).default('127.0.0.1'),
     DATABASE_PATH: z.string().min(1).default('./data/todo.db'),
+    /** Public address of the app. Sign-in is only accepted from here. */
+    APP_URL: optional(z.url({ protocol: /^https?$/ })),
+    AUTH_SECRET: optional(z.string().min(32)),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     PUSH_PROBE: flag,
     VAPID_SUBJECT: optional(z.string().regex(/^(mailto:|https:)/)),

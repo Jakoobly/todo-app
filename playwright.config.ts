@@ -9,6 +9,9 @@ const databasePath = join(tmpdir(), `todo-e2e-${Date.now()}`, 'todo.db');
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 const launchOptions = executablePath ? { executablePath } : {};
 
+// The setup project signs in once; every other test starts with this session.
+const storageState = 'test-results/session.json';
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -16,11 +19,20 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}`, launchOptions },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], locale: 'de-DE' } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], locale: 'de-DE' } },
+    { name: 'setup', testMatch: 'sign-in.setup.ts' },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], locale: 'de-DE', storageState },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'], locale: 'de-DE', storageState },
+      dependencies: ['setup'],
+    },
   ],
   webServer: {
-    command: 'npm run build && npm start',
+    command: 'npm run build && node tests/e2e/seed.ts && npm start',
     url: `http://127.0.0.1:${port}/api/health`,
     env: {
       NODE_ENV: 'production',

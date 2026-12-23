@@ -16,6 +16,14 @@ npm run dev
 
 Dann http://localhost:5173 öffnen. Eine `.env` ist nicht nötig, solange die Standardwerte passen. Alle Variablen stehen in `.env.example`.
 
+Beim ersten Mal in einem zweiten Terminal das Verwalterkonto anlegen:
+
+```sh
+npm run admin:create
+```
+
+Danach in der App anmelden und den zweiten Faktor mit einer Authenticator-App einrichten. Es gibt genau ein Verwalterkonto, eine freie Registrierung gibt es nicht.
+
 Fertige Fassung mit Oberfläche und API über einen Port (http://localhost:3000):
 
 ```sh

@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { createAuth } from './auth/auth.ts';
+import type { LogEvent } from './auth/routes.ts';
+import { loadAuthSecret } from './auth/secret.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';
 import { createPushProbe } from './push/probe.ts';
@@ -9,7 +12,8 @@ import { createPushSender } from './push/sender.ts';
 function prepare() {
   try {
     const config = loadConfig(process.env);
-    return { config, db: openDatabase(config.DATABASE_PATH) };
+    const db = openDatabase(config.DATABASE_PATH);
+    return { config, db, secret: config.AUTH_SECRET ?? loadAuthSecret(config.DATABASE_PATH) };
   } catch (error) {
     const reason = error instanceof Error ? error : new Error(String(error));
     const cause = reason.cause instanceof Error ? ` Cause: ${reason.cause.message}` : '';
@@ -18,7 +22,22 @@ function prepare() {
   }
 }
 
-const { config, db } = prepare();
+const { config, db, secret } = prepare();
+
+const appUrl = new URL(config.APP_URL ?? `http://localhost:${config.PORT}`).origin;
+const allowedOrigins = [
+  appUrl,
+  `http://localhost:${config.PORT}`,
+  `http://127.0.0.1:${config.PORT}`,
+  ...(config.NODE_ENV === 'development' ? ['http://localhost:5173', 'http://127.0.0.1:5173'] : []),
+];
+const auth = createAuth({ db, secret, appUrl, trustedOrigins: allowedOrigins });
+
+const logEvent: LogEvent = (event, details = {}) => {
+  process.stdout.write(
+    `${JSON.stringify({ time: new Date().toISOString(), event, ...details })}\n`,
+  );
+};
 
 function logError(errorId: string, error: Error) {
   process.stderr.write(`${new Date().toISOString()} error ${errorId} ${error.stack ?? error}\n`);
@@ -37,6 +56,10 @@ function pushProbe() {
 
 const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
+  auth,
+  db,
+  allowedOrigins,
+  logEvent,
   logError,
   pushProbe: pushProbe(),
 });

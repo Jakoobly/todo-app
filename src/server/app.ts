@@ -1,20 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Health } from '../shared/health.ts';
+import type { Auth } from './auth/auth.ts';
+import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './auth/routes.ts';
+import type { Database } from './db/database.ts';
 
 type AppOptions = {
   /** Directory of the built web client. */
   webRoot: string;
+  auth: Auth;
+  db: Database;
+  /** Addresses that may send changes, against cross-site request forgery. */
+  allowedOrigins: string[];
+  logEvent: LogEvent;
   logError: (errorId: string, error: Error) => void;
   /** Only set while the push test of ticket S1-06 is running. */
   pushProbe?: Hono | undefined;
 };
 
-export function createApp({ webRoot, logError, pushProbe }: AppOptions): Hono {
-  const app = new Hono();
+export function createApp(options: AppOptions): Hono<AppEnv> {
+  const { webRoot, auth, db, allowedOrigins, logEvent, logError, pushProbe } = options;
+  const app = new Hono<AppEnv>();
 
   app.use(
     secureHeaders({
@@ -35,7 +46,12 @@ export function createApp({ webRoot, logError, pushProbe }: AppOptions): Hono {
     await next();
   });
 
+  app.use('/api/*', csrf({ origin: allowedOrigins }));
+  app.use('/api/*', bodyLimit({ maxSize: 64 * 1024 }));
+  app.use('/api/*', requireUser(auth, logEvent));
+
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
+  app.route('/api', createAccountRoutes({ auth, db, logEvent }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
 

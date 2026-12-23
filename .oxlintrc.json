@@ -7,7 +7,13 @@
     "no-console": "error",
     "typescript/no-explicit-any": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "./zod.ts"] }]
   },
-  "ignorePatterns": ["dist", "drizzle", "test-results", "playwright-report"]
+  "ignorePatterns": [
+    "src/server/testing/web",
+    "dist",
+    "drizzle",
+    "test-results",
+    "playwright-report"
+  ]
 }

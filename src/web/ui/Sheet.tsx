@@ -6,13 +6,17 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Turns the sheet into a form: "Sichern" submits the form with this id, "Abbrechen" closes. */
+  form?: { id: string; busy: boolean };
 };
+
+const action = 'min-h-11 cursor-pointer rounded-control px-3 disabled:opacity-45';
 
 /**
  * Holds everything that is only needed now and then, so that pages stay almost empty.
  * Slides up from the bottom on phones and is a centered window on larger screens.
  */
-export function Sheet({ open, title, onClose, children }: SheetProps) {
+export function Sheet({ open, title, onClose, children, form }: SheetProps) {
   const ref = useModal(open);
   const titleId = useId();
 
@@ -28,16 +32,32 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
     >
       <div className="flex max-h-[90dvh] flex-col">
         <header className="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-2">
+          {form && (
+            <button type="button" onClick={onClose} className={`${action} justify-self-start`}>
+              Abbrechen
+            </button>
+          )}
           <h2 id={titleId} className="col-start-2 truncate font-semibold">
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 cursor-pointer justify-self-end rounded-control px-3 font-semibold"
-          >
-            Fertig
-          </button>
+          {form ? (
+            <button
+              type="submit"
+              form={form.id}
+              disabled={form.busy}
+              className={`${action} justify-self-end font-semibold`}
+            >
+              Sichern
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className={`${action} justify-self-end font-semibold`}
+            >
+              Fertig
+            </button>
+          )}
         </header>
         <div className="space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           {children}
