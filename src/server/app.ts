@@ -9,9 +9,11 @@ type AppOptions = {
   /** Directory of the built web client. */
   webRoot: string;
   logError: (errorId: string, error: Error) => void;
+  /** Only set while the push test of ticket S1-06 is running. */
+  pushProbe?: Hono | undefined;
 };
 
-export function createApp({ webRoot, logError }: AppOptions): Hono {
+export function createApp({ webRoot, logError, pushProbe }: AppOptions): Hono {
   const app = new Hono();
 
   app.use(
@@ -34,6 +36,7 @@ export function createApp({ webRoot, logError }: AppOptions): Hono {
   });
 
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
+  if (pushProbe) app.route('/api/probe/push', pushProbe);
   app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
 
   app.use(async (c, next) => {

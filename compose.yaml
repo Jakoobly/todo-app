@@ -11,6 +11,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     # Only this machine can reach the port. The tunnel provides access from outside.
+    env_file: [{ path: .env, required: false }]
+    # These belong to the container and must not come from a local .env.
+    environment: { NODE_ENV: production, HOST: 0.0.0.0, PORT: 3000, DATABASE_PATH: /data/todo.db }
     ports: ['127.0.0.1:3000:3000']
     volumes: ['data:/data']
     logging:

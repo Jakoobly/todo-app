@@ -8,7 +8,15 @@ describe('loadConfig', () => {
       HOST: '127.0.0.1',
       PORT: 3000,
       DATABASE_PATH: './data/todo.db',
+      PUSH_PROBE: false,
     });
+  });
+
+  it('requires all push keys once the probe is on, and accepts empty lines otherwise', () => {
+    expect(() => loadConfig({ PUSH_PROBE: 'true', VAPID_SUBJECT: '' })).toThrow(
+      'VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY',
+    );
+    expect(() => loadConfig({ VAPID_SUBJECT: '', VAPID_PUBLIC_KEY: '' })).not.toThrow();
   });
 
   it('names the invalid variable without printing its value', () => {

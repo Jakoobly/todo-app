@@ -1,11 +1,28 @@
 import { z } from 'zod';
 
-const configSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  HOST: z.string().min(1).default('127.0.0.1'),
-  DATABASE_PATH: z.string().min(1).default('./data/todo.db'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-});
+/** An empty line in .env means "not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+const flag = z.stringbool().default(false);
+
+const configSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: z.string().min(1).default('127.0.0.1'),
+    DATABASE_PATH: z.string().min(1).default('./data/todo.db'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    PUSH_PROBE: flag,
+    VAPID_SUBJECT: optional(z.string().regex(/^(mailto:|https:)/)),
+    VAPID_PUBLIC_KEY: optional(z.base64url()),
+    VAPID_PRIVATE_KEY: optional(z.base64url()),
+  })
+  .superRefine((config, context) => {
+    if (!config.PUSH_PROBE) return;
+    for (const name of ['VAPID_SUBJECT', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'] as const) {
+      if (!config[name]) context.addIssue({ code: 'custom', path: [name], message: 'missing' });
+    }
+  });
 
 export type Config = z.infer<typeof configSchema>;
 

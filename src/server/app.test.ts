@@ -35,6 +35,10 @@ describe('app', () => {
     expect(response.headers.get('content-type')).toContain('application/json');
   });
 
+  it('hides the push probe unless it is switched on', async () => {
+    expect((await build().request('/api/probe/push')).status).toBe(404);
+  });
+
   it('serves the web page for client routes but not for missing files', async () => {
     const page = await build().request('/heute');
     expect(page.status).toBe(200);

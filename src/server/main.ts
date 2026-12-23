@@ -3,6 +3,8 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';
+import { createPushProbe } from './push/probe.ts';
+import { createPushSender } from './push/sender.ts';
 
 function prepare() {
   try {
@@ -18,11 +20,25 @@ function prepare() {
 
 const { config, db } = prepare();
 
+function logError(errorId: string, error: Error) {
+  process.stderr.write(`${new Date().toISOString()} error ${errorId} ${error.stack ?? error}\n`);
+}
+
+function pushProbe() {
+  const { PUSH_PROBE, VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = config;
+  if (!PUSH_PROBE || !VAPID_SUBJECT || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return undefined;
+  const sendPush = createPushSender({
+    subject: VAPID_SUBJECT,
+    publicKey: VAPID_PUBLIC_KEY,
+    privateKey: VAPID_PRIVATE_KEY,
+  });
+  return createPushProbe({ publicKey: VAPID_PUBLIC_KEY, sendPush, logError });
+}
+
 const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
-  logError: (errorId, error) => {
-    process.stderr.write(`${new Date().toISOString()} error ${errorId} ${error.stack ?? error}\n`);
-  },
+  logError,
+  pushProbe: pushProbe(),
 });
 
 const server = serve({ fetch: app.fetch, hostname: config.HOST, port: config.PORT }, (info) => {

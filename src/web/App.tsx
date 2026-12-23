@@ -25,6 +25,13 @@ const router = createBrowserRouter([
         }),
         HydrateFallback: () => null,
       },
+      {
+        path: 'intern/push',
+        lazy: async () => ({
+          Component: (await import('./pages/PushProbePage.tsx')).PushProbePage,
+        }),
+        HydrateFallback: () => null,
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
