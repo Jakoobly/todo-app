@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dueSchema } from './due.ts';
+import { repeatSchema } from './repeat.ts';
 
 export const prioritySchema = z.enum(['none', 'low', 'medium', 'high']);
 export type Priority = z.infer<typeof prioritySchema>;
@@ -16,6 +17,7 @@ const fields = {
   priority: prioritySchema,
   place: z.string().trim().max(200),
   due: dueSchema.nullable(),
+  repeat: repeatSchema.nullable(),
 };
 
 /** A new task needs nothing but a title. */
@@ -26,6 +28,7 @@ export const createTaskSchema = z.object({
   priority: fields.priority.default('none'),
   place: fields.place.default(''),
   due: fields.due.default(null),
+  repeat: fields.repeat.default(null),
 });
 export type NewTask = z.input<typeof createTaskSchema>;
 

@@ -136,6 +136,42 @@ test('checks off, undoes, deletes and restores', async ({ page }) => {
   await expect(check).toBeVisible();
 });
 
+test('repeats a task every second Tuesday', async ({ page }) => {
+  await openNewList(page);
+  await add(page, 'Müll');
+  await row(page, 'Müll').click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await sheet.getByRole('button', { name: 'Datum' }).click();
+  await sheet.getByLabel('Datum', { exact: true }).fill('2035-01-02');
+  await sheet.getByRole('button', { name: 'Wiederholung' }).click();
+  await sheet.getByLabel('Wie oft?').selectOption('Wöchentlich');
+  await sheet.getByLabel('Alle wie viele Wochen?').fill('2');
+  await sheet.getByText('Di', { exact: true }).click();
+  await expectNoViolations(page);
+
+  // A mistake in a closed row must become visible.
+  const toggle = sheet.getByRole('button', { name: /^Wiederholung/ });
+  await sheet.getByLabel('Alle wie viele Wochen?').fill('');
+  await toggle.click();
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(sheet.getByLabel('Alle wie viele Wochen?')).toBeFocused();
+  await sheet.getByLabel('Alle wie viele Wochen?').fill('2');
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(row(page, 'Müll')).toContainText('2. Jan. 2035 · Alle 2 Wochen (Di)');
+
+  const check = page.getByRole('button', { name: 'Müll abhaken' });
+  await check.click();
+  await expect(row(page, 'Müll')).toContainText('16. Jan. 2035');
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(row(page, 'Müll')).toContainText('2. Jan. 2035');
+  await expect(check).toHaveCount(1);
+  await check.click();
+  await expect(row(page, 'Müll')).toContainText('16. Jan. 2035');
+  await check.click();
+  await expect(row(page, 'Müll')).toContainText('30. Jan. 2035');
+  await expect(check).toHaveCount(1);
+});
+
 test('sorts with the keyboard and deletes a list with undo', async ({ page }) => {
   const name = await openNewList(page);
   await add(page, 'Eins', 'Zwei', 'Drei');

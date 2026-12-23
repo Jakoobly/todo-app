@@ -1,11 +1,12 @@
 import type { Due } from '../../shared/due.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { deviceTimeZone } from './dueText.ts';
+import { repeatDraftOf, repeatOf } from './repeatDraft.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** A task as form fields: everything is text, and empty means "not set". */
-export const draftOf = ({ title, notes, priority, status, place, listId, due }: Task) => ({
+export const draftOf = ({ title, notes, priority, status, place, listId, due, repeat }: Task) => ({
   title,
   notes,
   priority,
@@ -16,6 +17,7 @@ export const draftOf = ({ title, notes, priority, status, place, listId, due }: 
   time: due?.time ?? '',
   endDate: due?.end?.date ?? '',
   endTime: due?.end?.time ?? '',
+  repeat: repeatDraftOf(repeat),
 });
 export type Draft = ReturnType<typeof draftOf>;
 
@@ -30,7 +32,17 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
   const { title, notes, priority, status, place, listId } = draft;
   // An existing task keeps its time zone, even when it is edited while travelling.
   const due = dueOf(draft, task.due?.timeZone ?? deviceTimeZone());
-  const next = { title: title.trim(), notes, priority, status, place: place.trim(), listId, due };
+  const repeat = due && repeatOf(draft.repeat);
+  const next = {
+    title: title.trim(),
+    notes,
+    priority,
+    status,
+    place: place.trim(),
+    listId,
+    due,
+    repeat,
+  };
   return Object.fromEntries(
     Object.entries(next).filter(([key, value]) => !same(value, task[key as keyof typeof next])),
   );

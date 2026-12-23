@@ -1,5 +1,6 @@
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 type DetailRowProps = {
   icon: LucideIcon;
@@ -36,7 +37,14 @@ export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps
           className={`shrink-0 text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      <div id={panelId} hidden={!open} className="px-4 pb-4">
+      <div
+        id={panelId}
+        hidden={!open}
+        // The browser wants to point at an invalid field right after this event. In a closed row it
+        // could not, and "Sichern" would seem to do nothing.
+        onInvalidCapture={() => flushSync(() => setOpen(true))}
+        className="px-4 pb-4"
+      >
         {children}
       </div>
     </div>

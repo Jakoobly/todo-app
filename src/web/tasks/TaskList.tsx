@@ -6,6 +6,7 @@ import { urgencyOf } from '../../shared/urgency.ts';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { dueText } from './dueText.ts';
 import { priorityLabels, statusLabels } from './labels.ts';
+import { repeatText } from './repeatDraft.ts';
 import { toggleDone } from './queries.ts';
 import { TaskSheet } from './TaskSheet.tsx';
 
@@ -33,9 +34,10 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
   );
 }
 
-const detailOf = ({ due, status, priority }: Task) =>
+const detailOf = ({ due, status, priority, repeat }: Task) =>
   [
     due && dueText(due),
+    status !== 'done' && repeat && repeatText(repeat),
     (status === 'in_progress' || status === 'waiting') && statusLabels[status],
     priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
   ]

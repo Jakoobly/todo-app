@@ -24,6 +24,8 @@ import { TextField } from '../ui/TextField.tsx';
 import { changesOf, type Draft, draftOf } from './draft.ts';
 import { dateText, timeText } from './dueText.ts';
 import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
+import { repeatDraftOf } from './repeatDraft.ts';
+import { RepeatRow } from './RepeatRow.tsx';
 import { deleteTask, updateTask } from './queries.ts';
 
 type TaskSheetProps = { task: Task; onClose: () => void };
@@ -53,6 +55,11 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
       <DetailGroup>
         <DateRow draft={draft} change={change} />
         <TimeRow draft={draft} change={change} />
+        <RepeatRow
+          draft={draft.repeat}
+          // A repetition needs a day to start from.
+          change={(repeat) => change({ repeat, ...(draft.date ? {} : { date: dateIn(0) }) })}
+        />
       </DetailGroup>
       <DetailGroup>
         <DetailRow icon={CircleDashed} label="Status" value={statusLabels[draft.status]}>
@@ -156,7 +163,12 @@ function DateRow({ draft, change }: RowProps) {
           <Button onClick={() => change({ date: dateIn(0) })}>Heute</Button>
           <Button onClick={() => change({ date: dateIn(1) })}>Morgen</Button>
           {draft.date && (
-            <Button variant="plain" onClick={() => change({ date: '', time: '', endTime: '' })}>
+            <Button
+              variant="plain"
+              onClick={() =>
+                change({ date: '', time: '', endTime: '', repeat: repeatDraftOf(null) })
+              }
+            >
               Entfernen
             </Button>
           )}

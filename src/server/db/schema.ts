@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  type AnySQLiteColumn,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+import type { Repeat } from '../../shared/repeat.ts';
 
 const id = () =>
   text()
@@ -173,6 +182,11 @@ export const tasks = sqliteTable(
     /** End of a period, in the same time zone. */
     dueEndDate: text(),
     dueEndTime: text(),
+    repeat: text({ mode: 'json' }).$type<Repeat>(),
+    /** First date of the rhythm, so that "the 31st" survives February. */
+    repeatAnchor: text(),
+    /** The finished task that this one follows. Unique, so there is never a second follower. */
+    repeatedFromId: text().references((): AnySQLiteColumn => tasks.id, { onDelete: 'set null' }),
     /** In the trash since. */
     deletedAt: instant(),
     createdAt: createdAt(),
@@ -180,6 +194,7 @@ export const tasks = sqliteTable(
   },
   (table) => [
     index('tasks_list_id_idx').on(table.listId),
+    uniqueIndex('tasks_repeated_from_id_idx').on(table.repeatedFromId),
     check(
       'tasks_due_complete',
       sql`(${table.dueDate} is null and ${table.dueTime} is null and ${table.dueTimeZone} is null) or (${table.dueDate} is not null and ${table.dueTimeZone} is not null)`,
