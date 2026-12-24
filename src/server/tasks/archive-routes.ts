@@ -5,7 +5,6 @@ import type { Database } from '../db/database.ts';
 import { listArchive, listTrash, restoreList, restoreTask } from './archive.ts';
 
 const pageSchema = z.object({ offset: z.coerce.number().int().min(0).max(1_000_000).default(0) });
-const gone = { error: 'Das liegt nicht mehr im Papierkorb' };
 
 export function createArchiveRoutes({ db }: { db: Database }) {
   const app = new Hono<AppEnv>();
@@ -18,13 +17,15 @@ export function createArchiveRoutes({ db }: { db: Database }) {
 
   app.get('/trash', (c) => c.json(listTrash(db, c.get('user').id)));
 
-  app.post('/trash/lists/:id/restore', (c) =>
-    restoreList(db, c.get('user').id, c.req.param('id')) ? c.json({ ok: true }) : c.json(gone, 404),
-  );
+  app.post('/trash/lists/:id/restore', (c) => {
+    restoreList(db, c.get('user').id, c.req.param('id'));
+    return c.json({ ok: true });
+  });
 
-  app.post('/trash/tasks/:id/restore', (c) =>
-    restoreTask(db, c.get('user').id, c.req.param('id')) ? c.json({ ok: true }) : c.json(gone, 404),
-  );
+  app.post('/trash/tasks/:id/restore', (c) => {
+    restoreTask(db, c.get('user').id, c.req.param('id'));
+    return c.json({ ok: true });
+  });
 
   return app;
 }

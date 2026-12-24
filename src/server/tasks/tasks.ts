@@ -6,16 +6,12 @@ import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../sha
 import type { Database, Transaction } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
-import { accessibleTo, findList } from '../lists/lists.ts';
+import { accessibleTo, requireRole } from '../lists/lists.ts';
+import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
 
 type Row = typeof tasks.$inferSelect;
 type Connection = Database | Transaction;
-
-/** A problem with the input, described in words for the person. */
-export class TaskError extends Error {
-  override name = 'TaskError';
-}
 
 const dueOf = (row: Row): Due | null =>
   row.dueDate && row.dueTimeZone
@@ -67,18 +63,21 @@ export const selectTasks = (db: Connection, userId: string, condition?: SQL) =>
 
 const chosenOrder = [asc(tasks.position), asc(tasks.createdAt), asc(tasks.id)];
 
-const findRow = (db: Connection, userId: string, taskId: string) =>
-  selectTasks(db, userId, eq(tasks.id, taskId)).get();
+function findRow(db: Connection, userId: string, taskId: string): Row {
+  const row = selectTasks(db, userId, eq(tasks.id, taskId)).get();
+  if (!row) throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
+  return row;
+}
 
 const openIn = (listId: string) => and(eq(tasks.listId, listId), ne(tasks.status, 'done'));
 
-/** Undefined if the list does not exist for this person. */
-export const listTasks = (db: Connection, userId: string, listId: string): Task[] | undefined =>
-  findList(db, userId, listId) &&
-  selectTasks(db, userId, openIn(listId))
+export function listTasks(db: Connection, userId: string, listId: string): Task[] {
+  requireRole(db, userId, listId, 'view');
+  return selectTasks(db, userId, openIn(listId))
     .orderBy(...chosenOrder)
     .all()
     .map(toTask);
+}
 
 const endOfList = (listId: string) =>
   sql<number>`(select coalesce(max(position), 0) + 1 from tasks where list_id = ${listId})`;
@@ -86,18 +85,18 @@ const endOfList = (listId: string) =>
 const repeatNeedsDate = 'Eine Wiederholung braucht ein Datum';
 
 function checkDue(due: Due | null | undefined) {
-  if (due && !isValidPeriod(due)) throw new TaskError('Das Ende muss nach dem Beginn liegen');
+  if (due && !isValidPeriod(due)) throw new Problem(400, 'Das Ende muss nach dem Beginn liegen');
 }
 
 export function createTask(
   db: Database,
   userId: string,
   input: z.output<typeof createTaskSchema>,
-): Task | undefined {
+): Task {
   const { due, listId, ...values } = input;
   checkDue(due);
-  if (values.repeat && !due) throw new TaskError(repeatNeedsDate);
-  if (!findList(db, userId, listId)) return undefined;
+  if (values.repeat && !due) throw new Problem(400, repeatNeedsDate);
+  requireRole(db, userId, listId, 'edit');
   return toTask(
     db
       .insert(tasks)
@@ -122,7 +121,7 @@ const statusColumns = (row: Row, status: Status) => ({
 /** A new date or unit starts a new rhythm. Any other change keeps the old one. */
 function repeatColumns(row: Row, repeat: Repeat | null, dueDate: string | null) {
   if (!repeat) return { repeat: null, repeatAnchor: null };
-  if (!dueDate) throw new TaskError(repeatNeedsDate);
+  if (!dueDate) throw new Problem(400, repeatNeedsDate);
   const keepsRhythm = dueDate === row.dueDate && repeat.unit === row.repeat?.unit;
   return { repeat, repeatAnchor: keepsRhythm ? row.repeatAnchor : dueDate };
 }
@@ -182,14 +181,14 @@ export function updateTask(
   userId: string,
   taskId: string,
   change: z.output<typeof updateTaskSchema>,
-): Task | undefined {
+): Task {
   const { due, listId, status, repeat, ...values } = change;
   checkDue(due);
   return db.transaction((tx) => {
     const row = findRow(tx, userId, taskId);
-    if (!row) return undefined;
+    requireRole(tx, userId, row.listId, 'edit');
     const moves = listId !== undefined && listId !== row.listId;
-    if (moves && !findList(tx, userId, listId)) return undefined;
+    if (moves) requireRole(tx, userId, listId, 'edit');
     const nextRepeat = repeat === undefined ? row.repeat : repeat;
     const nextDate = due === undefined ? row.dueDate : (due?.date ?? null);
     tx.update(tasks)
@@ -205,34 +204,32 @@ export function updateTask(
       .where(eq(tasks.id, taskId))
       .run();
     const updated = findRow(tx, userId, taskId);
-    if (!updated) return undefined;
     if (row.status !== 'done' && updated.status === 'done') createFollower(tx, updated);
     if (row.status === 'done' && updated.status !== 'done') removeFollower(tx, updated);
-    const result = findRow(tx, userId, taskId);
-    return result && toTask(result);
+    return toTask(findRow(tx, userId, taskId));
   });
 }
 
-export function trashTask(db: Database, userId: string, taskId: string): boolean {
-  return db.transaction((tx) => {
-    if (!findRow(tx, userId, taskId)) return false;
+export function trashTask(db: Database, userId: string, taskId: string) {
+  db.transaction((tx) => {
+    const { listId } = findRow(tx, userId, taskId);
+    requireRole(tx, userId, listId, 'edit');
     tx.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, taskId)).run();
-    return true;
   });
 }
 
 /** Same rules as for lists: unknown ids are refused, missing ones follow at the end. */
-export function orderTasks(db: Database, userId: string, listId: string, ids: string[]): boolean {
+export function orderTasks(db: Database, userId: string, listId: string, ids: string[]): Task[] {
   return db.transaction((tx) => {
-    const current = selectTasks(tx, userId, openIn(listId))
-      .orderBy(...chosenOrder)
-      .all()
-      .map(({ id }) => id);
+    requireRole(tx, userId, listId, 'edit');
+    const current = listTasks(tx, userId, listId).map(({ id }) => id);
     const known = new Set(current);
-    if (!findList(tx, userId, listId) || !ids.every((id) => known.has(id))) return false;
+    if (!ids.every((id) => known.has(id))) {
+      throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
+    }
     [...new Set([...ids, ...current])].forEach((id, position) => {
       tx.update(tasks).set({ position }).where(eq(tasks.id, id)).run();
     });
-    return true;
+    return listTasks(tx, userId, listId);
   });
 }

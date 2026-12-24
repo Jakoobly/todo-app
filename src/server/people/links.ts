@@ -10,7 +10,7 @@ const lifetime = { invitation: 7 * 24 * hour, 'password-reset': 24 * hour };
 type LinkKind = keyof typeof lifetime;
 export type Link = typeof links.$inferSelect;
 
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 type NewLink = { kind: LinkKind; appUrl: string; label?: string; userId?: string };
 

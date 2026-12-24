@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull, lte } from 'drizzle-orm';
 import type { Invitation, Person } from '../../shared/people.ts';
 import type { Database } from '../db/database.ts';
 import { accounts, links, sessions, twoFactors, users } from '../db/schema.ts';
+import { handOverLists } from '../lists/sharing.ts';
 import { keptUntil } from '../retention.ts';
 
 const isActive = isNull(users.removedAt);
@@ -37,13 +38,17 @@ export const listOpenInvitations = (db: Database): Invitation[] =>
     .all()
     .map(({ id, label, expiresAt }) => ({ id, label, expiresAt: expiresAt.toISOString() }));
 
-/** Ends every way in at once. Lists stay for 30 days in case the removal was a mistake. */
+/**
+ * Ends every way in at once. Shared lists get another owner, private ones stay for 30 days in case
+ * the removal was a mistake.
+ */
 export function removePerson(db: Database, id: string) {
   db.transaction((tx) => {
     tx.delete(sessions).where(eq(sessions.userId, id)).run();
     tx.delete(accounts).where(eq(accounts.userId, id)).run();
     tx.delete(twoFactors).where(eq(twoFactors.userId, id)).run();
     tx.delete(links).where(eq(links.userId, id)).run();
+    handOverLists(tx, id);
     tx.update(users)
       // Frees the address for a new invitation. The ending ".invalid" can never exist.
       .set({ removedAt: new Date(), email: `${id}@removed.invalid`, twoFactorEnabled: false })

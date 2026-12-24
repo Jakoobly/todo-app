@@ -5,7 +5,7 @@ import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
 import { TextField } from '../ui/TextField.tsx';
-import { ShareLink } from './ShareLink.tsx';
+import { OneTimeLink } from './OneTimeLink.tsx';
 
 export function InviteForm({ onCreated }: { onCreated: () => Promise<void> }) {
   const { mutate, data, error, isPending } = useMutation({
@@ -14,7 +14,7 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> }) {
     onSuccess: onCreated,
   });
 
-  if (data) return <ShareLink link={data} purpose="Einladung zur To-do-App" />;
+  if (data) return <OneTimeLink link={data} purpose="Einladung zur To-do-App" />;
   return (
     <form
       className="space-y-4"

@@ -9,6 +9,7 @@ import { dueText } from './dueText.ts';
 import { priorityLabels, statusLabels } from './labels.ts';
 import { repeatText } from './repeatDraft.ts';
 import { toggleDone } from './queries.ts';
+import { TaskInfoSheet } from './TaskInfoSheet.tsx';
 import { TaskSheet } from './TaskSheet.tsx';
 import { useNow } from './useNow.ts';
 
@@ -21,11 +22,15 @@ type TaskListProps = {
 /** Rows show the title and one short line. Everything else opens on tap. */
 export function TaskList({ tasks, showList = false }: TaskListProps) {
   const now = useNow();
-  const { data: lists = [] } = useQuery({ ...listsQuery, enabled: showList });
+  const { data: lists = [] } = useQuery(listsQuery);
+  // Until the lists are loaded, nothing is offered that the server might refuse.
+  const canEdit = ({ listId }: Task) =>
+    lists.some(({ id, role }) => id === listId && role !== 'view');
   const listName = ({ listId }: Task) =>
     showList ? lists.find(({ id }) => id === listId)?.name : undefined;
   // Holds the task as it was when opened, so that a refresh cannot change the form underneath.
   const [open, setOpen] = useState<Task>();
+  const Details = open && !canEdit(open) ? TaskInfoSheet : TaskSheet;
 
   return (
     <>
@@ -33,7 +38,7 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
         {tasks.map((task) => (
           <ListRow
             key={task.id}
-            leading={<CheckButton task={task} />}
+            leading={<CheckButton task={task} disabled={!canEdit(task)} />}
             title={task.title}
             detail={[...detailsOf(task, now), listName(task)].filter(Boolean).join(' · ')}
             status={urgencyOf(task, now)}
@@ -41,7 +46,7 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
           />
         ))}
       </List>
-      {open && <TaskSheet task={open} onClose={() => setOpen(undefined)} />}
+      {open && <Details task={open} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
@@ -53,7 +58,7 @@ const detailsOf = ({ due, status, priority, repeat }: Task, now: Date) => [
   priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
 ];
 
-function CheckButton({ task }: { task: Task }) {
+function CheckButton({ task, disabled }: { task: Task; disabled: boolean }) {
   const { mutate, isPending } = useMutation({ mutationFn: () => toggleDone(task) });
   const done = task.status === 'done';
   // Shows the result at once; a failure is reported and turns it back.
@@ -63,9 +68,9 @@ function CheckButton({ task }: { task: Task }) {
     <button
       type="button"
       aria-label={done ? `${task.title} wieder öffnen` : `${task.title} abhaken`}
-      disabled={isPending}
+      disabled={disabled || isPending}
       onClick={() => mutate()}
-      className="-mx-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary"
+      className="-mx-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary disabled:cursor-default"
     >
       <Icon aria-hidden size={22} strokeWidth={1.5} />
     </button>

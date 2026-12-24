@@ -16,7 +16,7 @@ export function TodayPage() {
   const now = useNow();
   const { data: tasks, error, isPending, refetch } = useQuery(todayQuery);
   const { data: lists } = useQuery(listsQuery);
-  const firstList = lists?.[0];
+  const firstList = lists?.find(({ role }) => role === 'owner');
   const isOverdue = (task: Task) => urgencyOf(task, now) === 'overdue';
 
   return (

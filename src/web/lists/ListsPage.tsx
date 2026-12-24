@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, ChevronRight, List as ListIcon, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronRight, List as ListIcon, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorText } from '../api/client.ts';
@@ -8,6 +8,7 @@ import { Button } from '../ui/Button.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
 import { OrderSheet } from './OrderSheet.tsx';
+import { sharedText } from './sharing.ts';
 import { createList, listsQuery, orderLists } from './queries.ts';
 
 export function ListsPage() {
@@ -33,10 +34,21 @@ export function ListsPage() {
       )}
       {data && data.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
-          {data.map(({ id, name }) => (
-            <li key={id}>
-              <Link to={`/listen/${id}`} className="flex min-h-14 items-center gap-3 px-4">
-                <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
+          {data.map((list) => (
+            <li key={list.id}>
+              <Link
+                to={`/listen/${list.id}`}
+                className="flex min-h-14 items-center gap-3 px-4 py-2"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block wrap-anywhere">{list.name}</span>
+                  {list.members.length > 1 && (
+                    <span className="flex items-center gap-1.5 text-sm text-secondary">
+                      <Users aria-hidden size={14} className="shrink-0" />
+                      <span className="truncate">{sharedText(list)}</span>
+                    </span>
+                  )}
+                </span>
                 <ChevronRight aria-hidden size={18} className="text-secondary" />
               </Link>
             </li>

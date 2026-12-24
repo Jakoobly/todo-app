@@ -17,7 +17,7 @@ import { Dialog } from '../ui/Dialog.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
-import { ShareLink } from './ShareLink.tsx';
+import { OneTimeLink } from './OneTimeLink.tsx';
 import { InviteForm } from './InviteForm.tsx';
 
 const peopleKey = ['people'];
@@ -110,7 +110,7 @@ function PersonSheet({ person, onClose }: { person: Person; onClose: () => void 
     <Sheet open title={person.name} onClose={onClose}>
       <p className="text-center text-secondary">{person.email}</p>
       {link ? (
-        <ShareLink link={link} purpose="Neues Passwort für die To-do-App" />
+        <OneTimeLink link={link} purpose="Neues Passwort für die To-do-App" />
       ) : (
         <Button className="w-full" disabled={reset.isPending} onClick={() => reset.mutate()}>
           Link für neues Passwort erstellen
@@ -135,8 +135,8 @@ function PersonSheet({ person, onClose }: { person: Person; onClose: () => void 
           </>
         }
       >
-        Die Person wird sofort überall abgemeldet. Ihre privaten Listen werden nach 30 Tagen
-        gelöscht.
+        Die Person wird sofort überall abgemeldet. Geteilte Listen gehen an ein anderes Mitglied,
+        ihre privaten Listen werden nach 30 Tagen gelöscht.
       </Dialog>
     </Sheet>
   );

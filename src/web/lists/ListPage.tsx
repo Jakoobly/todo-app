@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Ellipsis, List as ListIcon, Pencil, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { List } from '../../shared/lists.ts';
@@ -12,11 +12,12 @@ import { QuickAdd } from '../tasks/QuickAdd.tsx';
 import { TaskList } from '../tasks/TaskList.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
-import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
+import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { showToast } from '../ui/Toast.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
 import { OrderSheet } from './OrderSheet.tsx';
+import { ShareSheet } from './ShareSheet.tsx';
 import { deleteList, listsQuery, refreshAll, renameList, restoreList } from './queries.ts';
 
 export function ListPage() {
@@ -32,12 +33,13 @@ export function ListPage() {
   return <NotFoundPage />;
 }
 
-type Open = 'menu' | 'rename' | 'order' | 'delete';
+type Open = 'menu' | 'share' | 'rename' | 'order' | 'delete';
 
 function ListContent({ list }: { list: List }) {
   const [open, setOpen] = useState<Open>();
   const { data: tasks, error, isPending, refetch } = useQuery(tasksQuery(list.id));
   const close = () => setOpen(undefined);
+  const canEdit = list.role !== 'view';
 
   return (
     <Page
@@ -45,7 +47,7 @@ function ListContent({ list }: { list: List }) {
       action={
         <Button
           variant="plain"
-          aria-label="Liste bearbeiten"
+          aria-label={canEdit ? 'Liste bearbeiten' : 'Mehr zur Liste'}
           aria-haspopup="dialog"
           onClick={() => setOpen('menu')}
         >
@@ -57,7 +59,12 @@ function ListContent({ list }: { list: List }) {
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       <div className="space-y-3">
         {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
-        {tasks && <QuickAdd listId={list.id} />}
+        {tasks?.length === 0 && !canEdit && (
+          <EmptyState icon={ListIcon} title="Nichts offen">
+            Neue Aufgaben erscheinen hier von selbst.
+          </EmptyState>
+        )}
+        {tasks && canEdit && <QuickAdd listId={list.id} />}
       </div>
       <ListMenu list={list} tasks={tasks ?? []} open={open} setOpen={setOpen} close={close} />
     </Page>
@@ -74,6 +81,7 @@ type ListMenuProps = {
 
 function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
   const navigate = useNavigate();
+  const canEdit = list.role !== 'view';
   const remove = useMutation({
     mutationFn: () => deleteList(list.id),
     onSuccess: async () => {
@@ -96,23 +104,31 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
       />
     );
   }
+  if (open === 'share') return <ShareSheet list={list} onClose={close} />;
   if (open === 'order') {
     return <OrderSheet items={tasks} save={(ids) => orderTasks(list.id, ids)} onClose={close} />;
   }
   return (
     <>
       <Sheet open={open === 'menu'} title={list.name} onClose={close}>
-        <Button className="w-full" onClick={() => setOpen('rename')}>
-          <Pencil aria-hidden size={18} /> Umbenennen
+        <Button className="w-full" onClick={() => setOpen('share')}>
+          <Users aria-hidden size={18} /> {list.role === 'owner' ? 'Teilen' : 'Mitglieder'}
         </Button>
-        {tasks.length > 1 && (
+        {canEdit && (
+          <Button className="w-full" onClick={() => setOpen('rename')}>
+            <Pencil aria-hidden size={18} /> Umbenennen
+          </Button>
+        )}
+        {canEdit && tasks.length > 1 && (
           <Button className="w-full" onClick={() => setOpen('order')}>
             <ArrowUpDown aria-hidden size={18} /> Aufgaben sortieren
           </Button>
         )}
-        <Button variant="danger" className="w-full" onClick={() => setOpen('delete')}>
-          <Trash2 aria-hidden size={18} /> Liste löschen
-        </Button>
+        {list.role === 'owner' && (
+          <Button variant="danger" className="w-full" onClick={() => setOpen('delete')}>
+            <Trash2 aria-hidden size={18} /> Liste löschen
+          </Button>
+        )}
       </Sheet>
       <Dialog
         open={open === 'delete'}
@@ -127,7 +143,8 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
           </>
         }
       >
-        Die Liste und ihre Aufgaben kommen für 30 Tage in den Papierkorb.
+        Die Liste und ihre Aufgaben kommen für 30 Tage in den Papierkorb
+        {list.members.length > 1 && ' und verschwinden bei allen Mitgliedern'}.
         {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
       </Dialog>
     </>

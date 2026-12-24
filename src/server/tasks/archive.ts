@@ -1,8 +1,9 @@
-import { and, desc, eq, getTableColumns, isNotNull, lte } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, isNotNull, lte, ne } from 'drizzle-orm';
 import type { TaskPage, Trash } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
-import { accessibleTo, ownedBy } from '../lists/lists.ts';
+import { accessibleTo, ownedBy, requireRole, roleOf } from '../lists/lists.ts';
+import { Problem } from '../problem.ts';
 import { keptUntil } from '../retention.ts';
 import { selectTasks, toTask } from './tasks.ts';
 
@@ -20,7 +21,12 @@ export function listArchive(db: Database, userId: string, offset: number): TaskP
 
 const inTrash = (userId: string) => and(ownedBy(userId), isNotNull(lists.deletedAt));
 
-/** A deleted list stands for all its tasks. Tasks appear only if they were deleted on their own. */
+const gone = 'Das liegt nicht mehr im Papierkorb';
+
+/**
+ * A deleted list stands for all its tasks. Tasks appear only if they were deleted on their own, and
+ * only for those who may bring them back.
+ */
 export function listTrash(db: Database, userId: string): Trash {
   const deletedLists = db
     .select()
@@ -32,7 +38,7 @@ export function listTrash(db: Database, userId: string): Trash {
     .select(getTableColumns(tasks))
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
-    .where(and(accessibleTo(userId), isNotNull(tasks.deletedAt)))
+    .where(and(accessibleTo(userId), isNotNull(tasks.deletedAt), ne(roleOf(userId), 'view')))
     .orderBy(desc(tasks.deletedAt))
     .all();
   return {
@@ -45,18 +51,28 @@ export function listTrash(db: Database, userId: string): Trash {
   };
 }
 
-export const restoreList = (db: Database, userId: string, listId: string): boolean =>
-  db
+export function restoreList(db: Database, userId: string, listId: string) {
+  const { changes } = db
     .update(lists)
     .set({ deletedAt: null })
     .where(and(eq(lists.id, listId), inTrash(userId)))
-    .run().changes > 0;
+    .run();
+  if (changes === 0) throw new Problem(404, gone);
+}
 
 /** Only the mark is removed, so the task comes back exactly as it was. */
-export function restoreTask(db: Database, userId: string, taskId: string): boolean {
-  if (!listTrash(db, userId).tasks.some(({ id }) => id === taskId)) return false;
-  db.update(tasks).set({ deletedAt: null }).where(eq(tasks.id, taskId)).run();
-  return true;
+export function restoreTask(db: Database, userId: string, taskId: string) {
+  db.transaction((tx) => {
+    const row = tx
+      .select(getTableColumns(tasks))
+      .from(tasks)
+      .innerJoin(lists, eq(tasks.listId, lists.id))
+      .where(and(eq(tasks.id, taskId), accessibleTo(userId), isNotNull(tasks.deletedAt)))
+      .get();
+    if (!row) throw new Problem(404, gone);
+    requireRole(tx, userId, row.listId, 'edit');
+    tx.update(tasks).set({ deletedAt: null }).where(eq(tasks.id, taskId)).run();
+  });
 }
 
 /** Deletes for good what has been in the trash for 30 days. */

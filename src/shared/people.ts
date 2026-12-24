@@ -3,7 +3,7 @@ import { emailSchema, nameSchema, passwordSchema, roleSchema } from './account.t
 
 export const linkKindSchema = z.enum(['invitation', 'password-reset']);
 
-const tokenSchema = z.string().min(20).max(100);
+export const tokenSchema = z.string().min(20).max(100);
 
 export const checkLinkSchema = z.object({ token: tokenSchema });
 export const linkInfoSchema = z.object({
@@ -44,3 +44,7 @@ export const peopleSchema = z.object({
   people: z.array(personSchema),
   invitations: z.array(invitationSchema),
 });
+
+/** What members may know about each other: enough to share a list, nothing more. */
+export const contactsSchema = z.array(z.object({ id: z.string(), name: z.string() }));
+export type Contact = z.infer<typeof contactsSchema>[number];

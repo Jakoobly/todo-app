@@ -1,33 +1,5 @@
-import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
-const expectNoViolations = async (page: Page) =>
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-
-/** All tests share one account, so each works in a list of its own. */
-async function openNewList(page: Page) {
-  const name = `Test ${crypto.randomUUID().slice(0, 8)}`;
-  await page.goto('/listen');
-  await page.getByRole('button', { name: 'Neue Liste' }).click();
-  await page.getByRole('dialog').getByLabel('Name').fill(name);
-  await page.getByRole('button', { name: 'Sichern' }).click();
-  await page.getByRole('link', { name }).click();
-  await expect(page.getByRole('heading', { name })).toBeVisible();
-  return name;
-}
-
-async function add(page: Page, ...titles: string[]) {
-  const field = page.getByLabel('Neue Aufgabe');
-  for (const title of titles) {
-    await field.fill(title);
-    await field.press('Enter');
-    await expect(page.getByRole('button', { name: `${title} abhaken` })).toBeVisible();
-    await expect(field).toHaveValue('');
-  }
-}
-
-const row = (page: Page, title: string) =>
-  page.getByRole('listitem').filter({ hasText: title }).getByRole('button').last();
+import { expect, test } from '@playwright/test';
+import { add, expectNoViolations, openNewList, row } from './helpers.ts';
 
 test('adds a task with one tap and edits the details in a sheet', async ({ page }) => {
   await openNewList(page);

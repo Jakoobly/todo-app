@@ -1,0 +1,55 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { type Browser, devices, expect, type Page } from '@playwright/test';
+
+export const expectNoViolations = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+/** All tests share one account, so each works in a list of its own. */
+export async function openNewList(page: Page) {
+  const name = `Test ${crypto.randomUUID().slice(0, 8)}`;
+  await page.goto('/listen');
+  await page.getByRole('button', { name: 'Neue Liste' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill(name);
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  return name;
+}
+
+export async function add(page: Page, ...titles: string[]) {
+  const field = page.getByLabel('Neue Aufgabe');
+  for (const title of titles) {
+    await field.fill(title);
+    await field.press('Enter');
+    await expect(page.getByRole('button', { name: `${title} abhaken` })).toBeVisible();
+    await expect(field).toHaveValue('');
+  }
+}
+
+export const row = (page: Page, title: string) =>
+  page.getByRole('listitem').filter({ hasText: title }).getByRole('button').last();
+
+/** The phone of the second person. */
+export async function openPartner(browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({
+    ...devices['Pixel 7'],
+    baseURL: baseURL ?? '',
+    locale: 'de-DE',
+    storageState: 'test-results/partner.json',
+  });
+  return context.newPage();
+}
+
+/** Shares the open list with the second person. */
+export async function shareWith(page: Page, name: string, right: 'Bearbeiten' | 'Nur ansehen') {
+  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Teilen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Teilen' });
+  await sheet.getByRole('button', { name: 'Person hinzufügen' }).click();
+  await sheet.getByLabel('Person', { exact: true }).selectOption(name);
+  await sheet.getByRole('group', { name: 'Darf' }).getByText(right).click();
+  await sheet.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(sheet.getByLabel(`Rechte von ${name}`)).toBeVisible();
+  await expectNoViolations(page);
+  await sheet.getByRole('button', { name: 'Fertig' }).click();
+}

@@ -10,7 +10,9 @@ import type { Auth } from './auth/auth.ts';
 import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './auth/routes.ts';
 import type { BackupJob } from './backup/job.ts';
 import type { Database } from './db/database.ts';
+import { Problem } from './problem.ts';
 import { createListRoutes } from './lists/routes.ts';
+import { createSharingRoutes } from './lists/sharing-routes.ts';
 import { createArchiveRoutes } from './tasks/archive-routes.ts';
 import { createViewRoutes } from './tasks/view-routes.ts';
 import { createTaskRoutes } from './tasks/routes.ts';
@@ -66,6 +68,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api', createLinkRoutes({ auth, db, logEvent }));
   app.route('/api/admin', createAdminRoutes({ db, backup, appUrl, logEvent }));
   app.route('/api/lists', createListRoutes({ db }));
+  app.route('/api', createSharingRoutes({ db, appUrl, logEvent }));
   app.route('/api', createTaskRoutes({ db }));
   app.route('/api', createArchiveRoutes({ db }));
   app.route('/api', createViewRoutes({ db }));
@@ -88,6 +91,12 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.onError((error, c) => {
+    if (error instanceof Problem) {
+      if (error.status === 403) {
+        logEvent('access.denied', { userId: c.get('user').id, path: c.req.path });
+      }
+      return c.json({ error: error.message }, error.status);
+    }
     if (error instanceof HTTPException && error.status < 500) {
       return c.json({ error: 'Anfrage nicht möglich' }, error.status);
     }

@@ -6,6 +6,7 @@ import { queryClient } from './auth/queries.ts';
 import { AppLayout } from './layout/AppLayout.tsx';
 import { CrashPage } from './pages/CrashPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
+import { JoinPage } from './lists/JoinPage.tsx';
 import { ListPage } from './lists/ListPage.tsx';
 import { ListsPage } from './lists/ListsPage.tsx';
 import { ArchivePage } from './tasks/ArchivePage.tsx';
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
       { path: 'geplant', element: <PlannedPage /> },
       { path: 'listen', element: <ListsPage /> },
       { path: 'listen/:id', element: <ListPage /> },
+      { path: 'teilen', element: <JoinPage /> },
       { path: 'erledigt', element: <ArchivePage /> },
       { path: 'papierkorb', element: <TrashPage /> },
       { path: 'suche', element: <SearchPage /> },

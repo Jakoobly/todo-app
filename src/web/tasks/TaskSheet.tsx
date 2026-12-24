@@ -33,6 +33,7 @@ type TaskSheetProps = { task: Task; onClose: () => void };
 export function TaskSheet({ task, onClose }: TaskSheetProps) {
   const [draft, setDraft] = useState(() => draftOf(task));
   const { data: lists = [] } = useQuery(listsQuery);
+  const targets = lists.filter(({ role }) => role !== 'view');
   const change = (values: Partial<Draft>) => setDraft((current) => ({ ...current, ...values }));
   const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onClose });
 
@@ -97,7 +98,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
           >
             {/* Until the lists are loaded, the field needs an entry for its value. */}
             {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}
-            {lists.map(({ id, name }) => (
+            {targets.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
               </option>

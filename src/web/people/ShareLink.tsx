@@ -1,17 +1,16 @@
 import { Copy, Share } from 'lucide-react';
 import { useState } from 'react';
-import type { CreatedLink } from '../../shared/people.ts';
 import { Button } from '../ui/Button.tsx';
 import { TextField } from '../ui/TextField.tsx';
 
-const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+type ShareLinkProps = { url: string; purpose: string; hint: string };
 
-export function ShareLink({ link, purpose }: { link: CreatedLink; purpose: string }) {
+export function ShareLink({ url, purpose, hint }: ShareLinkProps) {
   const [message, setMessage] = useState('');
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link.url);
+      await navigator.clipboard.writeText(url);
       setMessage('Kopiert.');
     } catch {
       setMessage('Kopieren ging nicht. Markiere den Link und kopiere ihn von Hand.');
@@ -22,10 +21,10 @@ export function ShareLink({ link, purpose }: { link: CreatedLink; purpose: strin
     <div className="space-y-3">
       <TextField
         label="Link"
-        value={link.url}
+        value={url}
         readOnly
         onFocus={(event) => event.currentTarget.select()}
-        hint={`Einmal nutzbar, gültig bis ${dateFormat.format(new Date(link.expiresAt))}. Er wird nur jetzt angezeigt.`}
+        hint={hint}
       />
       <div className="flex gap-3">
         <Button className="flex-1" onClick={copy}>
@@ -36,9 +35,7 @@ export function ShareLink({ link, purpose }: { link: CreatedLink; purpose: strin
           <Button
             className="flex-1"
             // Closing the share menu counts as an error, but needs no message.
-            onClick={() =>
-              navigator.share({ title: purpose, url: link.url }).catch(() => undefined)
-            }
+            onClick={() => navigator.share({ title: purpose, url }).catch(() => undefined)}
           >
             <Share aria-hidden size={18} />
             Teilen

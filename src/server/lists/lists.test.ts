@@ -31,7 +31,7 @@ describe('lists', () => {
     expect(names(await alex.all())).toEqual(['Aufgaben', 'Einkauf']);
 
     const renamed = await alex.send('PATCH', `/${id}`, { name: 'Wocheneinkauf' });
-    expect(await renamed.json()).toEqual({ id, name: 'Wocheneinkauf' });
+    expect(await renamed.json()).toMatchObject({ id, name: 'Wocheneinkauf', role: 'owner' });
 
     expect((await alex.send('DELETE', `/${id}`)).status).toBe(200);
     expect(names(await alex.all())).toEqual(['Aufgaben']);

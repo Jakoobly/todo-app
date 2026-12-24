@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -152,13 +153,44 @@ export const lists = sqliteTable(
   (table) => [index('lists_owner_id_idx').on(table.ownerId)],
 );
 
+const listId = () =>
+  text()
+    .notNull()
+    .references(() => lists.id, { onDelete: 'cascade' });
+
+/** Everyone a list is shared with. The owner is not in here, see `lists.ownerId`. */
+export const listMembers = sqliteTable(
+  'list_members',
+  {
+    listId: listId(),
+    userId: userId(),
+    role: text({ enum: ['view', 'edit'] }).notNull(),
+    /** Order in this person's own overview, smallest first. */
+    position: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.userId] }),
+    index('list_members_user_id_idx').on(table.userId),
+  ],
+);
+
+/** At most one link per list. It works for everyone with an account until it is revoked. */
+export const shareLinks = sqliteTable('share_links', {
+  listId: text()
+    .primaryKey()
+    .references(() => lists.id, { onDelete: 'cascade' }),
+  /** SHA-256 of the token, so a leaked database contains no usable links. */
+  tokenHash: text().notNull().unique(),
+  role: text({ enum: ['view', 'edit'] }).notNull(),
+  createdAt: createdAt(),
+});
+
 export const tasks = sqliteTable(
   'tasks',
   {
     id: id(),
-    listId: text()
-      .notNull()
-      .references(() => lists.id, { onDelete: 'cascade' }),
+    listId: listId(),
     title: text().notNull(),
     notes: text().notNull().default(''),
     priority: text({ enum: ['none', 'low', 'medium', 'high'] })
