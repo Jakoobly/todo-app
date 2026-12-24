@@ -2,6 +2,7 @@ import { and, desc, eq, getTableColumns, isNotNull, lte, ne } from 'drizzle-orm'
 import type { TaskPage, Trash } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
+import { record } from '../history/history.ts';
 import { accessibleTo, ownedBy, requireRole, roleOf } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { keptUntil } from '../retention.ts';
@@ -52,12 +53,15 @@ export function listTrash(db: Database, userId: string): Trash {
 }
 
 export function restoreList(db: Database, userId: string, listId: string) {
-  const { changes } = db
-    .update(lists)
-    .set({ deletedAt: null })
-    .where(and(eq(lists.id, listId), inTrash(userId)))
-    .run();
-  if (changes === 0) throw new Problem(404, gone);
+  db.transaction((tx) => {
+    const { changes } = tx
+      .update(lists)
+      .set({ deletedAt: null })
+      .where(and(eq(lists.id, listId), inTrash(userId)))
+      .run();
+    if (changes === 0) throw new Problem(404, gone);
+    record(tx, { kind: 'list.restored', listId, actorId: userId });
+  });
 }
 
 /** Only the mark is removed, so the task comes back exactly as it was. */
@@ -72,6 +76,7 @@ export function restoreTask(db: Database, userId: string, taskId: string) {
     if (!row) throw new Problem(404, gone);
     requireRole(tx, userId, row.listId, 'edit');
     tx.update(tasks).set({ deletedAt: null }).where(eq(tasks.id, taskId)).run();
+    record(tx, { kind: 'task.restored', listId: row.listId, actorId: userId, task: row });
   });
 }
 

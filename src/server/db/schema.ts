@@ -10,6 +10,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
+import type { Change, HistoryKind } from '../../shared/history.ts';
 import type { Repeat } from '../../shared/repeat.ts';
 
 const id = () =>
@@ -145,6 +146,8 @@ export const lists = sqliteTable(
     name: text().notNull(),
     /** Order in the owner's overview, smallest first. */
     position: integer().notNull().default(0),
+    /** Since when there is at least one member besides the owner. Null for private lists. */
+    sharedSince: instant(),
     /** In the trash since. The tasks stay in the list and come back with it. */
     deletedAt: instant(),
     createdAt: createdAt(),
@@ -260,5 +263,31 @@ export const comments = sqliteTable(
   (table) => [
     index('comments_task_id_idx').on(table.taskId),
     index('comments_author_id_idx').on(table.authorId),
+  ],
+);
+
+/**
+ * Who changed what. Triggers in the migration keep entries from being changed or deleted while
+ * their list and task exist.
+ */
+export const events = sqliteTable(
+  'events',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    listId: listId(),
+    /** The list that a task was moved out of. No reference, because that list may be gone. */
+    fromListId: text(),
+    taskId: text().references(() => tasks.id, { onDelete: 'cascade' }),
+    taskTitle: text(),
+    actorId: text().references(() => users.id, { onDelete: 'set null' }),
+    kind: text().$type<HistoryKind>().notNull(),
+    changes: text({ mode: 'json' }).$type<Change[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('events_list_id_idx').on(table.listId),
+    index('events_from_list_id_idx').on(table.fromListId),
+    index('events_task_id_idx').on(table.taskId),
+    index('events_actor_id_idx').on(table.actorId),
   ],
 );

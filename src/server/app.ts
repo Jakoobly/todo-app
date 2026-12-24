@@ -12,6 +12,7 @@ import type { BackupJob } from './backup/job.ts';
 import { createCommentRoutes } from './comments/routes.ts';
 import type { Database } from './db/database.ts';
 import { Problem } from './problem.ts';
+import { createHistoryRoutes } from './history/routes.ts';
 import { createListRoutes } from './lists/routes.ts';
 import { createSharingRoutes } from './lists/sharing-routes.ts';
 import { createArchiveRoutes } from './tasks/archive-routes.ts';
@@ -72,6 +73,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api', createSharingRoutes({ db, appUrl, logEvent }));
   app.route('/api', createTaskRoutes({ db }));
   app.route('/api', createCommentRoutes({ db }));
+  app.route('/api', createHistoryRoutes({ db }));
   app.route('/api', createArchiveRoutes({ db }));
   app.route('/api', createViewRoutes({ db }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);

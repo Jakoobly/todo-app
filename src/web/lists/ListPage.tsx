@@ -1,10 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Ellipsis, List as ListIcon, Pencil, Trash2, Users } from 'lucide-react';
+import {
+  ArrowUpDown,
+  Ellipsis,
+  History,
+  List as ListIcon,
+  Pencil,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { List } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
+import { HistorySheet } from '../history/HistorySheet.tsx';
 import { Page } from '../layout/Page.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { orderTasks, tasksQuery } from '../tasks/queries.ts';
@@ -33,7 +42,7 @@ export function ListPage() {
   return <NotFoundPage />;
 }
 
-type Open = 'menu' | 'share' | 'rename' | 'order' | 'delete';
+type Open = 'menu' | 'share' | 'history' | 'rename' | 'order' | 'delete';
 
 function ListContent({ list }: { list: List }) {
   const [open, setOpen] = useState<Open>();
@@ -105,6 +114,7 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
     );
   }
   if (open === 'share') return <ShareSheet list={list} onClose={close} />;
+  if (open === 'history') return <HistorySheet path={`/lists/${list.id}`} onClose={close} />;
   if (open === 'order') {
     return <OrderSheet items={tasks} save={(ids) => orderTasks(list.id, ids)} onClose={close} />;
   }
@@ -114,6 +124,11 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
         <Button className="w-full" onClick={() => setOpen('share')}>
           <Users aria-hidden size={18} /> {list.role === 'owner' ? 'Teilen' : 'Mitglieder'}
         </Button>
+        {list.members.length > 1 && (
+          <Button className="w-full" onClick={() => setOpen('history')}>
+            <History aria-hidden size={18} /> Verlauf
+          </Button>
+        )}
         {canEdit && (
           <Button className="w-full" onClick={() => setOpen('rename')}>
             <Pencil aria-hidden size={18} /> Umbenennen

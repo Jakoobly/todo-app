@@ -7,6 +7,8 @@ import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../sha
 import type { Database, Transaction } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
+import { record } from '../history/history.ts';
+import { changesBetween } from './changes.ts';
 import { accessibleTo, isParticipant, isShared, requireRole } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
@@ -137,7 +139,9 @@ export function createTask(
       })
       .returning({ id: tasks.id })
       .get();
-    return toTask(findRow(tx, userId, id));
+    const task = toTask(findRow(tx, userId, id));
+    record(tx, { kind: 'task.created', listId, actorId: userId, task });
+    return task;
   });
 }
 
@@ -242,14 +246,28 @@ export function updateTask(
     const updated = findRow(tx, userId, taskId);
     if (row.status !== 'done' && updated.status === 'done') createFollower(tx, updated);
     if (row.status === 'done' && updated.status !== 'done') removeFollower(tx, updated);
-    return toTask(findRow(tx, userId, taskId));
+    const before = toTask(row);
+    const after = toTask(findRow(tx, userId, taskId));
+    const changes = changesBetween(before, after);
+    if (changes.length > 0) {
+      record(tx, {
+        kind: 'task.changed',
+        listId: targetList,
+        ...(moves ? { fromListId: row.listId } : {}),
+        actorId: userId,
+        task: before,
+        changes,
+      });
+    }
+    return after;
   });
 }
 
 export function trashTask(db: Database, userId: string, taskId: string) {
   db.transaction((tx) => {
-    requireTask(tx, userId, taskId, 'edit');
+    const task = requireTask(tx, userId, taskId, 'edit');
     tx.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, taskId)).run();
+    record(tx, { kind: 'task.deleted', listId: task.listId, actorId: userId, task });
   });
 }
 
@@ -262,9 +280,13 @@ export function orderTasks(db: Database, userId: string, listId: string, ids: st
     if (!ids.every((id) => known.has(id))) {
       throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
     }
-    [...new Set([...ids, ...current])].forEach((id, position) => {
+    const order = [...new Set([...ids, ...current])];
+    order.forEach((id, position) => {
       tx.update(tasks).set({ position }).where(eq(tasks.id, id)).run();
     });
+    if (order.join() !== current.join()) {
+      record(tx, { kind: 'list.ordered', listId, actorId: userId });
+    }
     return listTasks(tx, userId, listId);
   });
 }

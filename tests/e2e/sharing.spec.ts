@@ -169,3 +169,28 @@ test('keeps a conversation at the task and never runs what someone writes', asyn
     .click();
   await expect(other.getByText('Klingt gut')).toHaveCount(0);
 });
+
+test('shows in the history who changed the date', async ({ page, browser, baseURL }) => {
+  const name = await openNewList(page);
+  await add(page, 'Grillen');
+  await row(page, 'Grillen').click();
+  await expect(page.getByRole('button', { name: 'Verlauf' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await shareWith(page, partner.name, 'Bearbeiten');
+
+  const other = await openPartner(browser, baseURL);
+  await other.goto('/listen');
+  await other.getByRole('link', { name }).click();
+  await row(other, 'Grillen').click();
+  await other.getByRole('button', { name: 'Datum' }).click();
+  await other.getByLabel('Datum', { exact: true }).fill('2035-06-01');
+  await other.getByRole('button', { name: 'Sichern' }).click();
+  await expect(row(other, 'Grillen')).toContainText('2035');
+
+  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Verlauf' }).click();
+  const latest = page.getByRole('dialog').getByRole('listitem').first();
+  await expect(latest).toContainText(`${partner.name} hat „Grillen“ geändert`);
+  await expect(latest).toContainText('Termin: keine Angabe → Fr., 1. Juni 2035');
+  await expectNoViolations(page);
+});

@@ -5,6 +5,7 @@ import type { sharePreviewSchema, ShareRole } from '../../shared/lists.ts';
 import type { Contact } from '../../shared/people.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { listMembers, lists, shareLinks, tasks, users } from '../db/schema.ts';
+import { record } from '../history/history.ts';
 import { hashToken } from '../people/links.ts';
 import { Problem } from '../problem.ts';
 import { nextPosition, requireRole } from './lists.ts';
@@ -28,11 +29,15 @@ const isMember = (listId: string, userId: string) =>
 const findMember = (db: Connection, listId: string, userId: string) =>
   db.select().from(listMembers).where(isMember(listId, userId)).get();
 
-const insertMember = (tx: Transaction, listId: string, userId: string, role: ShareRole) =>
-  tx
-    .insert(listMembers)
+function insertMember(tx: Transaction, listId: string, userId: string, role: ShareRole) {
+  tx.insert(listMembers)
     .values({ listId, userId, role, position: nextPosition(userId) })
     .run();
+  tx.update(lists)
+    .set({ sharedSince: new Date() })
+    .where(and(eq(lists.id, listId), isNull(lists.sharedSince)))
+    .run();
+}
 
 export function addMember(
   db: Database,
@@ -52,6 +57,15 @@ export function addMember(
       throw new Problem(409, 'Diese Person ist schon dabei');
     }
     insertMember(tx, listId, userId, role);
+    record(tx, {
+      kind: 'member.added',
+      listId,
+      actorId: ownerId,
+      changes: [
+        { field: 'member', from: null, to: userId },
+        { field: 'role', from: null, to: role },
+      ],
+    });
   });
 }
 
@@ -67,6 +81,15 @@ export function changeRole(
     if (!member) throw new Problem(404, noPerson);
     if (member.role === role) return;
     tx.update(listMembers).set({ role }).where(isMember(listId, userId)).run();
+    record(tx, {
+      kind: 'member.role',
+      listId,
+      actorId: ownerId,
+      changes: [
+        { field: 'member', from: userId, to: userId },
+        { field: 'role', from: member.role, to: role },
+      ],
+    });
     // Leaving and joining again through the link would otherwise bring the old right back.
     if (role === 'view') deleteLink(tx, listId);
   });
@@ -83,6 +106,12 @@ export function removeMember(db: Database, actorId: string, listId: string, user
     if (!findMember(tx, listId, userId)) throw new Problem(404, noPerson);
     dropMember(tx, listId, userId);
     clearAssignments(tx, listId, userId);
+    record(tx, {
+      kind: leaves ? 'member.left' : 'member.removed',
+      listId,
+      actorId,
+      changes: [{ field: 'member', from: userId, to: null }],
+    });
     // The removed person may still have the link.
     if (!leaves) deleteLink(tx, listId);
   });
@@ -90,6 +119,8 @@ export function removeMember(db: Database, actorId: string, listId: string, user
 
 function dropMember(tx: Transaction, listId: string, userId: string) {
   tx.delete(listMembers).where(isMember(listId, userId)).run();
+  const others = tx.select().from(listMembers).where(eq(listMembers.listId, listId)).get();
+  if (!others) tx.update(lists).set({ sharedSince: null }).where(eq(lists.id, listId)).run();
 }
 
 /** Nobody stays responsible for a task that they can no longer see. */
@@ -120,6 +151,12 @@ export function createShareLink(db: Database, ownerId: string, { listId, role, a
     tx.insert(shareLinks)
       .values({ listId, role, tokenHash: hashToken(token) })
       .run();
+    record(tx, {
+      kind: 'link.created',
+      listId,
+      actorId: ownerId,
+      changes: [{ field: 'role', from: null, to: role }],
+    });
   });
   // Browsers never send the part after "#", so the token does not end up in any server log.
   return { url: `${appUrl}/teilen#${token}` };
@@ -128,7 +165,8 @@ export function createShareLink(db: Database, ownerId: string, { listId, role, a
 export function revokeShareLink(db: Database, ownerId: string, listId: string) {
   db.transaction((tx) => {
     requireRole(tx, ownerId, listId, 'owner');
-    deleteLink(tx, listId);
+    if (deleteLink(tx, listId).changes === 0) return;
+    record(tx, { kind: 'link.revoked', listId, actorId: ownerId });
   });
 }
 
@@ -164,7 +202,15 @@ export const previewShareLink = (
 export function joinByLink(db: Database, userId: string, token: string) {
   return db.transaction((tx) => {
     const { listId, role, joined } = findByToken(tx, userId, token);
-    if (!joined) insertMember(tx, listId, userId, role);
+    if (!joined) {
+      insertMember(tx, listId, userId, role);
+      record(tx, {
+        kind: 'member.joined',
+        listId,
+        actorId: userId,
+        changes: [{ field: 'role', from: null, to: role }],
+      });
+    }
     return { listId };
   });
 }
@@ -178,6 +224,12 @@ export function handOverLists(tx: Transaction, userId: string) {
   for (const { listId } of memberships) {
     dropMember(tx, listId, userId);
     clearAssignments(tx, listId, userId);
+    record(tx, {
+      kind: 'member.removed',
+      listId,
+      actorId: null,
+      changes: [{ field: 'member', from: userId, to: null }],
+    });
   }
 
   const owned = tx.select().from(lists).where(eq(lists.ownerId, userId)).all();
@@ -193,6 +245,12 @@ export function handOverLists(tx: Transaction, userId: string) {
     if (!heir) continue;
     dropMember(tx, listId, heir.userId);
     clearAssignments(tx, listId, userId);
+    record(tx, {
+      kind: 'owner.changed',
+      listId,
+      actorId: null,
+      changes: [{ field: 'member', from: userId, to: heir.userId }],
+    });
     tx.update(lists)
       .set({ ownerId: heir.userId, position: heir.position })
       .where(eq(lists.id, listId))

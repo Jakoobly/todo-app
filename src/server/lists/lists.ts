@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { List, ListRole, Member } from '../../shared/lists.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { listMembers, lists, users } from '../db/schema.ts';
+import { record } from '../history/history.ts';
 import { Problem } from '../problem.ts';
 
 type Connection = Database | Transaction;
@@ -126,6 +127,7 @@ export function createList(db: Database, userId: string, name: string): List {
       .values({ ownerId: userId, name, position: nextPosition(userId) })
       .returning({ id: lists.id })
       .get();
+    record(tx, { kind: 'list.created', listId: id, actorId: userId });
     return getList(tx, userId, id);
   });
 }
@@ -133,6 +135,14 @@ export function createList(db: Database, userId: string, name: string): List {
 export function renameList(db: Database, userId: string, listId: string, name: string): List {
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
+    const before = getList(tx, userId, listId);
+    if (before.name === name) return before;
+    record(tx, {
+      kind: 'list.renamed',
+      listId,
+      actorId: userId,
+      changes: [{ field: 'name', from: before.name, to: name }],
+    });
     tx.update(lists).set({ name }).where(eq(lists.id, listId)).run();
     return getList(tx, userId, listId);
   });
@@ -142,6 +152,7 @@ export function renameList(db: Database, userId: string, listId: string, name: s
 export function trashList(db: Database, userId: string, listId: string) {
   db.transaction((tx) => {
     requireRole(tx, userId, listId, 'owner');
+    record(tx, { kind: 'list.deleted', listId, actorId: userId });
     tx.update(lists).set({ deletedAt: new Date() }).where(eq(lists.id, listId)).run();
   });
 }

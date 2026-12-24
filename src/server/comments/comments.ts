@@ -2,6 +2,7 @@ import { asc, count, eq } from 'drizzle-orm';
 import type { Comment } from '../../shared/comments.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { comments, users } from '../db/schema.ts';
+import { record } from '../history/history.ts';
 import { Problem } from '../problem.ts';
 import { requireTask } from '../tasks/tasks.ts';
 
@@ -37,7 +38,7 @@ export function listComments(db: Connection, userId: string, taskId: string): Co
 
 export function addComment(db: Database, userId: string, taskId: string, text: string): Comment[] {
   return db.transaction((tx) => {
-    requireTask(tx, userId, taskId, 'edit');
+    const task = requireTask(tx, userId, taskId, 'edit');
     const existing = tx
       .select({ total: count() })
       .from(comments)
@@ -47,6 +48,7 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
       throw new Problem(409, `Mehr als ${commentsPerTask} Kommentare gehen nicht`);
     }
     tx.insert(comments).values({ taskId, authorId: userId, text }).run();
+    record(tx, { kind: 'comment.added', listId: task.listId, actorId: userId, task });
     return listComments(tx, userId, taskId);
   });
 }
@@ -55,30 +57,32 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
 function requireOwn(tx: Transaction, userId: string, commentId: string) {
   const comment = tx.select().from(comments).where(eq(comments.id, commentId)).get();
   if (!comment) throw new Problem(404, 'Diesen Kommentar gibt es nicht mehr');
-  requireTask(tx, userId, comment.taskId, 'edit');
+  const task = requireTask(tx, userId, comment.taskId, 'edit');
   if (comment.authorId !== userId) {
     throw new Problem(403, 'Du kannst nur eigene Kommentare ändern');
   }
-  return comment;
+  return { task, before: comment.text };
 }
 
 export function editComment(db: Database, userId: string, commentId: string, text: string) {
   return db.transaction((tx) => {
-    const { taskId, text: before } = requireOwn(tx, userId, commentId);
+    const { task, before } = requireOwn(tx, userId, commentId);
     if (text !== before) {
       tx.update(comments)
         .set({ text, editedAt: new Date() })
         .where(eq(comments.id, commentId))
         .run();
+      record(tx, { kind: 'comment.edited', listId: task.listId, actorId: userId, task });
     }
-    return listComments(tx, userId, taskId);
+    return listComments(tx, userId, task.id);
   });
 }
 
 export function deleteComment(db: Database, userId: string, commentId: string) {
   return db.transaction((tx) => {
-    const { taskId } = requireOwn(tx, userId, commentId);
+    const { task } = requireOwn(tx, userId, commentId);
     tx.delete(comments).where(eq(comments.id, commentId)).run();
-    return listComments(tx, userId, taskId);
+    record(tx, { kind: 'comment.deleted', listId: task.listId, actorId: userId, task });
+    return listComments(tx, userId, task.id);
   });
 }

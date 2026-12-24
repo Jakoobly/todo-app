@@ -1,0 +1,22 @@
+import type { Change } from '../../shared/history.ts';
+import type { Task } from '../../shared/tasks.ts';
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Everything that differs between two states of a task, for the history. */
+export function changesBetween(before: Task, after: Task): Change[] {
+  const all: Change[] = [
+    { field: 'title', from: before.title, to: after.title },
+    { field: 'status', from: before.status, to: after.status },
+    { field: 'assignee', from: before.assigneeId, to: after.assigneeId },
+    { field: 'due', from: before.due, to: after.due },
+    { field: 'repeat', from: before.repeat, to: after.repeat },
+    { field: 'priority', from: before.priority, to: after.priority },
+    { field: 'notes', from: before.notes, to: after.notes },
+    { field: 'place', from: before.place, to: after.place },
+  ];
+  const changes = all.filter(({ from, to }) => !same(from, to));
+  return before.listId === after.listId
+    ? changes
+    : [{ field: 'list', from: null, to: null }, ...changes];
+}
