@@ -9,6 +9,7 @@ import type { Health } from '../shared/health.ts';
 import type { Auth } from './auth/auth.ts';
 import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './auth/routes.ts';
 import type { BackupJob } from './backup/job.ts';
+import { createCommentRoutes } from './comments/routes.ts';
 import type { Database } from './db/database.ts';
 import { Problem } from './problem.ts';
 import { createListRoutes } from './lists/routes.ts';
@@ -70,6 +71,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api/lists', createListRoutes({ db }));
   app.route('/api', createSharingRoutes({ db, appUrl, logEvent }));
   app.route('/api', createTaskRoutes({ db }));
+  app.route('/api', createCommentRoutes({ db }));
   app.route('/api', createArchiveRoutes({ db }));
   app.route('/api', createViewRoutes({ db }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);

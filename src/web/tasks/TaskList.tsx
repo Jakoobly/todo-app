@@ -52,7 +52,13 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
           />
         ))}
       </List>
-      {open && <Details task={open} onClose={() => setOpen(undefined)} />}
+      {open && (
+        <Details
+          task={open}
+          current={tasks.find(({ id }) => id === open.id) ?? open}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -63,11 +69,12 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
   return person ? <Avatar name={person.name} /> : null;
 }
 
-const detailsOf = ({ due, status, priority, repeat }: Task, now: Date) => [
+const detailsOf = ({ due, status, priority, repeat, commentCount }: Task, now: Date) => [
   due && dueText(due, now),
   status !== 'done' && repeat && repeatText(repeat),
   (status === 'in_progress' || status === 'waiting') && statusLabels[status],
   priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
+  commentCount > 0 && `${commentCount} ${commentCount === 1 ? 'Kommentar' : 'Kommentare'}`,
 ];
 
 function CheckButton({ task, disabled }: { task: Task; disabled: boolean }) {

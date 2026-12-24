@@ -1,4 +1,4 @@
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -50,3 +50,20 @@ export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps
     </div>
   );
 }
+
+type ActionRowProps = { icon: LucideIcon; label: string; value?: string; onClick: () => void };
+
+/** Looks like a DetailRow, but opens a sheet of its own. */
+export const ActionRow = ({ icon: Icon, label, value, onClick }: ActionRowProps) => (
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    onClick={onClick}
+    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card px-4 text-left"
+  >
+    <Icon aria-hidden size={20} className="shrink-0 text-secondary" />
+    <span className="flex-1">{label}</span>
+    {value && <span className="min-w-0 truncate text-secondary">{value}</span>}
+    <ChevronRight aria-hidden size={18} className="shrink-0 text-secondary" />
+  </button>
+);

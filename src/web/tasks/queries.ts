@@ -16,7 +16,7 @@ import { deviceTimeZone } from './dueText.ts';
 import { showToast } from '../ui/Toast.tsx';
 
 // Every key starts with "tasks", so one change refreshes all views.
-const refreshTasks = () => queryClient.invalidateQueries({ queryKey: ['tasks'] });
+export const refreshTasks = () => queryClient.invalidateQueries({ queryKey: ['tasks'] });
 
 export const tasksQuery = (listId: string) =>
   queryOptions({

@@ -13,6 +13,7 @@ const task: Task = {
   completedAt: null,
   repeat: null,
   assigneeId: null,
+  commentCount: 0,
   due: { date: '2027-01-15', time: '18:00', timeZone: 'Asia/Tokyo', end: null },
   dueAt: '2027-01-15T09:00:00.000Z',
   overdueAt: '2027-01-15T09:00:00.000Z',

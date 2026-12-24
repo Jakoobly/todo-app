@@ -240,3 +240,25 @@ export const tasks = sqliteTable(
     ),
   ],
 );
+
+const taskId = () =>
+  text()
+    .notNull()
+    .references(() => tasks.id, { onDelete: 'cascade' });
+
+export const comments = sqliteTable(
+  'comments',
+  {
+    id: id(),
+    taskId: taskId(),
+    /** Null once the account is deleted. The conversation stays readable for the others. */
+    authorId: text().references(() => users.id, { onDelete: 'set null' }),
+    text: text().notNull(),
+    editedAt: instant(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('comments_task_id_idx').on(table.taskId),
+    index('comments_author_id_idx').on(table.authorId),
+  ],
+);

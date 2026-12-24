@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, isNull, ne, type SQL, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Due } from '../../shared/due.ts';
+import type { ListRole } from '../../shared/lists.ts';
 import type { Repeat } from '../../shared/repeat.ts';
 import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../shared/tasks.ts';
 import type { Database, Transaction } from '../db/database.ts';
@@ -12,7 +13,7 @@ import { nextOccurrence } from './repeat.ts';
 
 type StoredRow = typeof tasks.$inferSelect;
 /** A task together with what its list says about it. */
-type Row = StoredRow & { ownerId: string; shared: number };
+type Row = StoredRow & { ownerId: string; shared: number; commentCount: number };
 type Connection = Database | Transaction;
 
 const dueOf = (row: StoredRow): Due | null =>
@@ -52,19 +53,24 @@ export function toTask(row: Row): Task {
     due,
     repeat,
     assigneeId,
+    commentCount: row.commentCount,
     dueAt: dueAt?.toISOString() ?? null,
     overdueAt: overdueAt?.toISOString() ?? null,
   };
 }
 
+/** What `toTask` needs. Only works together with a join to the list. */
+export const taskColumns = {
+  ...getTableColumns(tasks),
+  ownerId: lists.ownerId,
+  shared: isShared.mapWith(Number),
+  commentCount: sql<number>`(select count(*) from comments c where c.task_id = tasks.id)`,
+};
+
 /** Every read goes through here, so that no query can forget whose tasks these are. */
 export const selectTasks = (db: Connection, userId: string, condition?: SQL) =>
   db
-    .select({
-      ...getTableColumns(tasks),
-      ownerId: lists.ownerId,
-      shared: isShared.mapWith(Number),
-    })
+    .select(taskColumns)
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
     .where(and(accessibleTo(userId), isNull(tasks.deletedAt), condition));
@@ -74,6 +80,13 @@ const chosenOrder = [asc(tasks.position), asc(tasks.createdAt), asc(tasks.id)];
 function findRow(db: Connection, userId: string, taskId: string): Row {
   const row = selectTasks(db, userId, eq(tasks.id, taskId)).get();
   if (!row) throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
+  return row;
+}
+
+/** Finds a task and makes sure that the person has at least the given role in its list. */
+export function requireTask(db: Connection, userId: string, taskId: string, needed: ListRole): Row {
+  const row = findRow(db, userId, taskId);
+  requireRole(db, userId, row.listId, needed);
   return row;
 }
 
@@ -235,8 +248,7 @@ export function updateTask(
 
 export function trashTask(db: Database, userId: string, taskId: string) {
   db.transaction((tx) => {
-    const { listId } = findRow(tx, userId, taskId);
-    requireRole(tx, userId, listId, 'edit');
+    requireTask(tx, userId, taskId, 'edit');
     tx.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, taskId)).run();
   });
 }

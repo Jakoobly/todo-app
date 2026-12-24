@@ -28,16 +28,23 @@ import { dateText, timeText } from './dueText.ts';
 import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
 import { RepeatRow } from './RepeatRow.tsx';
+import { TaskExtras } from './TaskExtras.tsx';
 import { deleteTask, updateTask } from './queries.ts';
 
-type TaskSheetProps = { task: Task; onClose: () => void };
+type TaskSheetProps = {
+  /** As it was when the sheet was opened. The form compares with it. */
+  task: Task;
+  /** The same task with the latest numbers. */
+  current: Task;
+  onClose: () => void;
+};
 
-export function TaskSheet({ task, onClose }: TaskSheetProps) {
+export function TaskSheet({ task, current, onClose }: TaskSheetProps) {
   const [draft, setDraft] = useState(() => draftOf(task));
   const { data: lists = [] } = useQuery(listsQuery);
   const members = lists.find(({ id }) => id === draft.listId)?.members ?? [];
   const targets = lists.filter(({ role }) => role !== 'view');
-  const change = (values: Partial<Draft>) => setDraft((current) => ({ ...current, ...values }));
+  const change = (values: Partial<Draft>) => setDraft((before) => ({ ...before, ...values }));
   const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onClose });
 
   async function save() {
@@ -46,7 +53,25 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
   }
 
   return (
-    <FormSheet title="Details" onClose={onClose} save={save}>
+    <FormSheet
+      title="Details"
+      onClose={onClose}
+      save={save}
+      extras={
+        <>
+          <TaskExtras task={current} canEdit />
+          <Button
+            variant="danger"
+            className="w-full"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            <Trash2 aria-hidden size={18} /> Aufgabe löschen
+          </Button>
+          {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
+        </>
+      }
+    >
       <TextField
         label="Titel"
         name="title"
@@ -132,15 +157,6 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
           />
         </DetailRow>
       </DetailGroup>
-      <Button
-        variant="danger"
-        className="w-full"
-        disabled={remove.isPending}
-        onClick={() => remove.mutate()}
-      >
-        <Trash2 aria-hidden size={18} /> Aufgabe löschen
-      </Button>
-      {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
     </FormSheet>
   );
 }

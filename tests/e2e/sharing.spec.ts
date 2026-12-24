@@ -121,3 +121,51 @@ test('assigns a task that the other person finds and completes', async ({
   await page.reload();
   await expect(page.getByRole('button', { name: `${title} abhaken` })).toHaveCount(0);
 });
+
+test('keeps a conversation at the task and never runs what someone writes', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const name = await openNewList(page);
+  await add(page, 'Kuchen');
+  await shareWith(page, partner.name, 'Bearbeiten');
+  await row(page, 'Kuchen').click();
+  await page.getByRole('button', { name: 'Kommentare' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Kommentare' });
+  const field = sheet.getByLabel('Neuer Kommentar');
+  const code = '<img src=x onerror="document.title=1"> https://example.org/rezept.';
+  await field.fill(code);
+  await sheet.getByRole('button', { name: 'Senden' }).click();
+  await expect(field).toHaveValue('');
+  await expect(sheet.getByRole('listitem')).toContainText(code);
+  await expect(sheet.locator('img')).toHaveCount(0);
+  const link = sheet.getByRole('link');
+  await expect(link).toHaveAttribute('href', 'https://example.org/rezept');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expectNoViolations(page);
+
+  const other = await openPartner(browser, baseURL);
+  await other.goto('/listen');
+  await other.getByRole('link', { name }).click();
+  await expect(row(other, 'Kuchen')).toContainText('1 Kommentar');
+  await row(other, 'Kuchen').click();
+  await other.getByRole('button', { name: 'Kommentare' }).click();
+  await expect(other.getByRole('button', { name: 'Bearbeiten', exact: true })).toHaveCount(0);
+  await other.getByLabel('Neuer Kommentar').fill('Klingt gutt');
+  await other.keyboard.press('Escape');
+  await other.getByRole('button', { name: 'Kommentare' }).click();
+  await other.getByRole('button', { name: 'Senden' }).click();
+  await other.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await other.getByLabel('Kommentar bearbeiten').fill('Klingt gut');
+  await other.getByRole('button', { name: 'Speichern' }).click();
+  await expect(other.getByRole('listitem').filter({ hasText: 'Klingt gut' })).toContainText(
+    'bearbeitet',
+  );
+  await other.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await other
+    .getByRole('dialog', { name: 'Kommentar löschen?' })
+    .getByRole('button', { name: 'Löschen' })
+    .click();
+  await expect(other.getByText('Klingt gut')).toHaveCount(0);
+});

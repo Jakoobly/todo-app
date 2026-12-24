@@ -13,6 +13,8 @@ type FormSheetProps = {
   /** Receives a reader for the fields by name. The sheet closes once it succeeds. */
   save: (text: (name: string) => string) => Promise<unknown>;
   children: ReactNode;
+  /** Stands below the form and is not part of it, because it is saved on its own. */
+  extras?: ReactNode;
 };
 
 const contentOf = (form: HTMLFormElement | null) =>
@@ -22,7 +24,7 @@ const contentOf = (form: HTMLFormElement | null) =>
  * A sheet with "Abbrechen" and "Sichern". Input stays in place when saving fails, and closing asks
  * first if something was changed. That only notices fields that have a name.
  */
-export function FormSheet({ title, onClose, save, children }: FormSheetProps) {
+export function FormSheet({ title, onClose, save, children, extras }: FormSheetProps) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const initial = useRef('');
@@ -52,6 +54,7 @@ export function FormSheet({ title, onClose, save, children }: FormSheetProps) {
         {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
         {children}
       </form>
+      {extras}
       <Dialog
         open={asking}
         title="Änderungen verwerfen?"

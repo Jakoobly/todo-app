@@ -8,13 +8,14 @@ import { Segmented } from '../ui/Segmented.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { dueText } from './dueText.ts';
 import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
+import { TaskExtras } from './TaskExtras.tsx';
 import { updateTask } from './queries.ts';
 import { repeatText } from './repeatDraft.ts';
 
-type TaskInfoSheetProps = { task: Task; onClose: () => void };
+type TaskInfoSheetProps = { current: Task; onClose: () => void };
 
 /** The details for people who may only look at the list. */
-export function TaskInfoSheet({ task, onClose }: TaskInfoSheetProps) {
+export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
   const me = useMe();
   const { data: lists = [] } = useQuery(listsQuery);
   const members = lists.find(({ id }) => id === task.listId)?.members ?? [];
@@ -43,6 +44,7 @@ export function TaskInfoSheet({ task, onClose }: TaskInfoSheetProps) {
           ))}
         </dl>
       )}
+      <TaskExtras task={task} canEdit={false} />
       <p className="px-1 text-sm text-secondary">
         {isMine
           ? 'Du bist zuständig und darfst den Status ändern, sonst nur ansehen.'

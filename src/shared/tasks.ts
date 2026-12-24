@@ -47,6 +47,7 @@ export const taskSchema = z.object({
   ...fields,
   status: statusSchema,
   completedAt: z.iso.datetime().nullable(),
+  commentCount: z.int(),
   /** When the task begins or, without a time, when its day is over. For comparing with "now". */
   dueAt: z.iso.datetime().nullable(),
   /** From here on the task counts as overdue. */
