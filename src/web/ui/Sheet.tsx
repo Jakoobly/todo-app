@@ -6,6 +6,8 @@ type SheetProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Mostly text to read. The keyboard can then scroll it even without anything to focus inside. */
+  reading?: boolean;
   /** Turns the sheet into a form: "Sichern" submits the form with this id, "Abbrechen" closes. */
   form?: { id: string; busy: boolean };
 };
@@ -16,7 +18,7 @@ const action = 'min-h-11 cursor-pointer rounded-control px-3 disabled:opacity-45
  * Holds everything that is only needed now and then, so that pages stay almost empty.
  * Slides up from the bottom on phones and is a centered window on larger screens.
  */
-export function Sheet({ open, title, onClose, children, form }: SheetProps) {
+export function Sheet({ open, title, onClose, children, reading, form }: SheetProps) {
   const ref = useModal(open);
   const titleId = useId();
 
@@ -67,7 +69,10 @@ export function Sheet({ open, title, onClose, children, form }: SheetProps) {
             </button>
           )}
         </header>
-        <div className="space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <div
+          {...(reading ? { role: 'region', 'aria-labelledby': titleId, tabIndex: 0 } : {})}
+          className="space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+        >
           {children}
         </div>
       </div>

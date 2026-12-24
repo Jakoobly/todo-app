@@ -31,7 +31,7 @@ npm run build
 npm start
 ```
 
-Mit Docker, Sicherung und Tests am Handy: [docs/betrieb.md](docs/betrieb.md). Checkliste zum Ausprobieren: [docs/abnahme-sprint-1.md](docs/abnahme-sprint-1.md)
+Mit Docker, Sicherung und Tests am Handy: [docs/betrieb.md](docs/betrieb.md). Checklisten zum Ausprobieren: [Sprint 1](docs/abnahme-sprint-1.md), [Sprint 2](docs/abnahme-sprint-2.md)
 
 ## Prüfen
 

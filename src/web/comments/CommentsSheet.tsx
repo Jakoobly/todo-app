@@ -23,7 +23,7 @@ export function CommentsSheet({ task, canWrite, onClose }: CommentsSheetProps) {
   const { data: comments, error, isPending, refetch } = useQuery(commentsQuery(task.id));
 
   return (
-    <Sheet open title="Kommentare" onClose={onClose}>
+    <Sheet open reading={!canWrite} title="Kommentare" onClose={onClose}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {comments?.length === 0 && (

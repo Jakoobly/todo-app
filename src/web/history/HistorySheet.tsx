@@ -27,7 +27,7 @@ export function HistorySheet({ path, onClose }: HistorySheetProps) {
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];
 
   return (
-    <Sheet open title="Verlauf" onClose={onClose}>
+    <Sheet open reading title="Verlauf" onClose={onClose}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {data && entries.length === 0 && (
