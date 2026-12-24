@@ -4,6 +4,7 @@ import type { Database, Transaction } from '../db/database.ts';
 import { comments, users } from '../db/schema.ts';
 import { record } from '../history/history.ts';
 import { Problem } from '../problem.ts';
+import { touch } from '../tasks/goals.ts';
 import { requireTask } from '../tasks/tasks.ts';
 
 type Connection = Database | Transaction;
@@ -47,6 +48,7 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
     if (existing && existing.total >= commentsPerTask) {
       throw new Problem(409, `Mehr als ${commentsPerTask} Kommentare gehen nicht`);
     }
+    touch(tx, taskId);
     tx.insert(comments).values({ taskId, authorId: userId, text }).run();
     record(tx, { kind: 'comment.added', listId: task.listId, actorId: userId, task });
     return listComments(tx, userId, taskId);

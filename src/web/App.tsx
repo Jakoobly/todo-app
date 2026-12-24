@@ -11,6 +11,7 @@ import { ListPage } from './lists/ListPage.tsx';
 import { ListsPage } from './lists/ListsPage.tsx';
 import { ArchivePage } from './tasks/ArchivePage.tsx';
 import { AssignedPage } from './tasks/AssignedPage.tsx';
+import { GoalPage } from './tasks/GoalPage.tsx';
 import { PlannedPage } from './tasks/PlannedPage.tsx';
 import { SearchPage } from './tasks/SearchPage.tsx';
 import { TodayPage } from './tasks/TodayPage.tsx';
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
       { path: 'zugewiesen', element: <AssignedPage /> },
       { path: 'listen', element: <ListsPage /> },
       { path: 'listen/:id', element: <ListPage /> },
+      { path: 'aufgaben/:id', element: <GoalPage /> },
       { path: 'teilen', element: <JoinPage /> },
       { path: 'erledigt', element: <ArchivePage /> },
       { path: 'papierkorb', element: <TrashPage /> },

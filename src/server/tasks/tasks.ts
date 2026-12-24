@@ -3,19 +3,44 @@ import type { z } from 'zod';
 import type { Due } from '../../shared/due.ts';
 import type { ListRole } from '../../shared/lists.ts';
 import type { Repeat } from '../../shared/repeat.ts';
-import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../shared/tasks.ts';
+import {
+  type createTaskSchema,
+  maxLevel,
+  type Status,
+  type Task,
+  type TaskWithSubtasks,
+  type updateTaskSchema,
+} from '../../shared/tasks.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
 import { record } from '../history/history.ts';
+import {
+  ancestorsOf,
+  completeDescendants,
+  descendantsOf,
+  markDeleted,
+  reopen,
+  reopenRelated,
+  type StoredRow,
+  touch,
+} from './goals.ts';
 import { changesBetween } from './changes.ts';
-import { accessibleTo, isParticipant, isShared, requireRole } from '../lists/lists.ts';
+import { accessibleTo, isParticipant, isShared, requireRole, roleOf } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
 
-type StoredRow = typeof tasks.$inferSelect;
 /** A task together with what its list says about it. */
-type Row = StoredRow & { ownerId: string; shared: number; commentCount: number };
+type Row = StoredRow & {
+  ownerId: string;
+  shared: number;
+  commentCount: number;
+  subtaskTotal: number;
+  subtaskDone: number;
+  parentTitle: string | null;
+  parentStatus: Status | null;
+  parentReady: number;
+};
 type Connection = Database | Transaction;
 
 const dueOf = (row: StoredRow): Due | null =>
@@ -56,23 +81,48 @@ export function toTask(row: Row): Task {
     repeat,
     assigneeId,
     commentCount: row.commentCount,
+    level: row.level,
+    subtasks: { done: row.subtaskDone, total: row.subtaskTotal },
+    parent:
+      row.parentId && row.parentTitle !== null && row.parentStatus
+        ? {
+            id: row.parentId,
+            title: row.parentTitle,
+            status: row.parentStatus,
+            ready: row.parentReady === 1,
+          }
+        : null,
     dueAt: dueAt?.toISOString() ?? null,
     overdueAt: overdueAt?.toISOString() ?? null,
   };
 }
 
-/** What `toTask` needs. Only works together with a join to the list. */
-export const taskColumns = {
+const parent = (column: 'title' | 'status') =>
+  sql`(select p.${sql.raw(column)} from tasks p where p.id = tasks.parent_id)`;
+
+/** What `toTask` needs, as this person sees it. Only works together with a join to the list. */
+export const taskColumns = (userId: string) => ({
   ...getTableColumns(tasks),
   ownerId: lists.ownerId,
   shared: isShared.mapWith(Number),
   commentCount: sql<number>`(select count(*) from comments c where c.task_id = tasks.id)`,
-};
+  subtaskTotal: sql<number>`(select count(*) from tasks s
+    where s.parent_id = tasks.id and s.deleted_at is null)`,
+  subtaskDone: sql<number>`(select count(*) from tasks s
+    where s.parent_id = tasks.id and s.deleted_at is null and s.status = 'done')`,
+  parentTitle: sql<string | null>`${parent('title')}`,
+  parentStatus: sql<Status | null>`${parent('status')}`,
+  parentReady: sql<number>`exists (select 1 from tasks p
+    where p.id = tasks.parent_id and p.status <> 'done'
+      and (p.assignee_id = ${userId} or ${roleOf(userId)} <> 'view')
+      and not exists (select 1 from tasks s
+        where s.parent_id = p.id and s.deleted_at is null and s.status <> 'done'))`,
+});
 
 /** Every read goes through here, so that no query can forget whose tasks these are. */
 export const selectTasks = (db: Connection, userId: string, condition?: SQL) =>
   db
-    .select(taskColumns)
+    .select(taskColumns(userId))
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
     .where(and(accessibleTo(userId), isNull(tasks.deletedAt), condition));
@@ -92,7 +142,9 @@ export function requireTask(db: Connection, userId: string, taskId: string, need
   return row;
 }
 
-const openIn = (listId: string) => and(eq(tasks.listId, listId), ne(tasks.status, 'done'));
+/** Subtasks are shown with their goal, not in the list. */
+const openIn = (listId: string) =>
+  and(eq(tasks.listId, listId), isNull(tasks.parentId), ne(tasks.status, 'done'));
 
 export function listTasks(db: Connection, userId: string, listId: string): Task[] {
   requireRole(db, userId, listId, 'view');
@@ -100,6 +152,16 @@ export function listTasks(db: Connection, userId: string, listId: string): Task[
     .orderBy(...chosenOrder)
     .all()
     .map(toTask);
+}
+
+/** A task with its direct subtasks, including those that are done. */
+export function readTask(db: Connection, userId: string, taskId: string): TaskWithSubtasks {
+  const task = toTask(findRow(db, userId, taskId));
+  const subtasks = selectTasks(db, userId, eq(tasks.parentId, taskId))
+    .orderBy(...chosenOrder)
+    .all()
+    .map(toTask);
+  return { task, subtasks };
 }
 
 const endOfList = (listId: string) =>
@@ -111,6 +173,7 @@ function requireParticipant(db: Connection, listId: string, userId: string | nul
   }
 }
 
+export const goalsNeverRepeat = 'Ein Ziel mit Untertickets kann sich nicht wiederholen';
 const repeatNeedsDate = 'Eine Wiederholung braucht ein Datum';
 
 function checkDue(due: Due | null | undefined) {
@@ -128,11 +191,13 @@ export function createTask(
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
     requireParticipant(tx, listId, values.assigneeId);
+    const level = values.parentId ? prepareGoal(tx, userId, values.parentId, listId) : 0;
     const { id } = tx
       .insert(tasks)
       .values({
         ...values,
         listId,
+        level,
         ...dueColumns(due),
         repeatAnchor: values.repeat && due ? due.date : null,
         position: endOfList(listId),
@@ -143,6 +208,19 @@ export function createTask(
     record(tx, { kind: 'task.created', listId, actorId: userId, task });
     return task;
   });
+}
+
+/** Checks whether the task can take a subtask and returns the level of that subtask. */
+function prepareGoal(tx: Transaction, userId: string, goalId: string, listId: string): number {
+  const goal = findRow(tx, userId, goalId);
+  if (goal.listId !== listId) {
+    throw new Problem(400, 'Ein Unterticket gehört in die Liste seines Ziels');
+  }
+  if (goal.repeat) throw new Problem(400, goalsNeverRepeat);
+  if (goal.level >= maxLevel) throw new Problem(400, 'Hier geht keine weitere Ebene');
+  touch(tx, goalId);
+  reopen(tx, [goal, ...ancestorsOf(tx, goal)]);
+  return goal.level + 1;
 }
 
 /** Completing twice keeps the first time, for example after a double tap. */
@@ -169,6 +247,8 @@ function createFollower(tx: Transaction, row: StoredRow) {
   tx.insert(tasks)
     .values({
       listId: row.listId,
+      parentId: row.parentId,
+      level: row.level,
       title: row.title,
       notes: row.notes,
       priority: row.priority,
@@ -207,6 +287,18 @@ function removeFollower(tx: Transaction, row: StoredRow) {
       })
       .where(isFollower)
       .run();
+    markDeleted(tx, descendantsOf(tx, follower.id), new Date());
+  }
+}
+
+/** Everything below a goal moves along. */
+function moveDescendants(tx: Transaction, goal: StoredRow) {
+  for (const { id, assigneeId } of descendantsOf(tx, goal.id)) {
+    const stays = isParticipant(tx, goal.listId, assigneeId);
+    tx.update(tasks)
+      .set({ listId: goal.listId, assigneeId: stays ? assigneeId : null })
+      .where(eq(tasks.id, id))
+      .run();
   }
 }
 
@@ -216,7 +308,7 @@ export function updateTask(
   taskId: string,
   change: z.output<typeof updateTaskSchema>,
 ): Task {
-  const { due, listId, status, repeat, assigneeId, ...values } = change;
+  const { due, listId, status, repeat, assigneeId, completeSubtasks, ...values } = change;
   checkDue(due);
   return db.transaction((tx) => {
     const row = findRow(tx, userId, taskId);
@@ -226,6 +318,10 @@ export function updateTask(
     const moves = listId !== undefined && listId !== row.listId;
     const targetList = moves ? listId : row.listId;
     if (moves) requireRole(tx, userId, targetList, 'edit');
+    if (moves && row.parentId) {
+      throw new Problem(400, 'Ein Unterticket bleibt in der Liste seines Ziels');
+    }
+    if (repeat && row.subtaskTotal > 0) throw new Problem(400, goalsNeverRepeat);
     if (assigneeId) requireParticipant(tx, targetList, assigneeId);
     const nextAssignee = assigneeId === undefined ? row.assigneeId : assigneeId;
     const nextRepeat = repeat === undefined ? row.repeat : repeat;
@@ -244,8 +340,15 @@ export function updateTask(
       .where(eq(tasks.id, taskId))
       .run();
     const updated = findRow(tx, userId, taskId);
-    if (row.status !== 'done' && updated.status === 'done') createFollower(tx, updated);
-    if (row.status === 'done' && updated.status !== 'done') removeFollower(tx, updated);
+    if (row.status !== 'done' && updated.status === 'done') {
+      completeDescendants(tx, updated, completeSubtasks === true);
+      createFollower(tx, updated);
+    }
+    if (row.status === 'done' && updated.status !== 'done') {
+      removeFollower(tx, updated);
+      if (reopenRelated(tx, row)) requireRole(tx, userId, row.listId, 'edit');
+    }
+    if (moves) moveDescendants(tx, updated);
     const before = toTask(row);
     const after = toTask(findRow(tx, userId, taskId));
     const changes = changesBetween(before, after);
@@ -266,7 +369,7 @@ export function updateTask(
 export function trashTask(db: Database, userId: string, taskId: string) {
   db.transaction((tx) => {
     const task = requireTask(tx, userId, taskId, 'edit');
-    tx.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, taskId)).run();
+    markDeleted(tx, [task, ...descendantsOf(tx, taskId)], new Date());
     record(tx, { kind: 'task.deleted', listId: task.listId, actorId: userId, task });
   });
 }

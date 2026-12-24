@@ -1,0 +1,15 @@
+import type { Task } from '../../shared/tasks.ts';
+
+export const isGoal = ({ subtasks }: Task) => subtasks.total > 0;
+
+export const progressText = ({ done, total }: Task['subtasks']) => `${done} von ${total} erledigt`;
+
+/** Only a picture of the number that always stands next to it as text. */
+export const ProgressBar = ({ done, total }: Task['subtasks']) => (
+  <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-subtle">
+    <span
+      className="block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
+      style={{ width: `${(done / total) * 100}%` }}
+    />
+  </span>
+);

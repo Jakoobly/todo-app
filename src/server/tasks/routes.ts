@@ -4,7 +4,7 @@ import { createTaskSchema, updateTaskSchema } from '../../shared/tasks.ts';
 import type { AppEnv } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
 import { readBody } from '../problem.ts';
-import { createTask, listTasks, orderTasks, trashTask, updateTask } from './tasks.ts';
+import { createTask, listTasks, orderTasks, readTask, trashTask, updateTask } from './tasks.ts';
 
 const invalid = 'Bitte prüfe deine Angaben';
 
@@ -22,6 +22,8 @@ export function createTaskRoutes({ db }: { db: Database }) {
     const input = await readBody(c, createTaskSchema, invalid);
     return c.json(createTask(db, c.get('user').id, input), 201);
   });
+
+  app.get('/tasks/:id', (c) => c.json(readTask(db, c.get('user').id, c.req.param('id'))));
 
   app.patch('/tasks/:id', async (c) => {
     const input = await readBody(c, updateTaskSchema, invalid);

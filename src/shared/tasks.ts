@@ -32,12 +32,23 @@ export const createTaskSchema = z.object({
   due: fields.due.default(null),
   repeat: fields.repeat.default(null),
   assigneeId: fields.assigneeId.default(null),
+  /** Turns the task with this id into a goal. */
+  parentId: z.string().max(64).nullable().default(null),
 });
 export type NewTask = z.input<typeof createTaskSchema>;
 
+/** How many levels of subtasks a goal can have below it. */
+export const maxLevel = 1;
+
 /** Only what is sent changes, so two devices can edit different fields of the same task. */
 export const updateTaskSchema = z
-  .object({ ...fields, status: statusSchema, listId: z.string().max(64) })
+  .object({
+    ...fields,
+    status: statusSchema,
+    listId: z.string().max(64),
+    /** Together with the status "done": also completes everything below that is still open. */
+    completeSubtasks: z.literal(true),
+  })
   .partial();
 export type TaskChange = z.input<typeof updateTaskSchema>;
 
@@ -48,6 +59,18 @@ export const taskSchema = z.object({
   status: statusSchema,
   completedAt: z.iso.datetime().nullable(),
   commentCount: z.int(),
+  level: z.int(),
+  /** Direct subtasks. A task with at least one is a goal. */
+  subtasks: z.object({ done: z.int(), total: z.int() }),
+  parent: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      status: statusSchema,
+      /** All its subtasks are done, and this person may complete it. */
+      ready: z.boolean(),
+    })
+    .nullable(),
   /** When the task begins or, without a time, when its day is over. For comparing with "now". */
   dueAt: z.iso.datetime().nullable(),
   /** From here on the task counts as overdue. */
@@ -56,6 +79,9 @@ export const taskSchema = z.object({
 export type Task = z.infer<typeof taskSchema>;
 
 export const tasksSchema = z.array(taskSchema);
+
+export const taskWithSubtasksSchema = z.object({ task: taskSchema, subtasks: tasksSchema });
+export type TaskWithSubtasks = z.infer<typeof taskWithSubtasksSchema>;
 
 /** Part of a longer list, for the archive and the search. */
 export const taskPageSchema = z.object({ tasks: tasksSchema, hasMore: z.boolean() });

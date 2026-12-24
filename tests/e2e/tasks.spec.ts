@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { add, expectNoViolations, openNewList, row } from './helpers.ts';
+import { add, addSubtasks, expectNoViolations, openNewList, row } from './helpers.ts';
 
 test('adds a task with one tap and edits the details in a sheet', async ({ page }) => {
   await openNewList(page);
@@ -218,4 +218,60 @@ test('shows tasks of all lists by day and finds them', async ({ page }) => {
   await expect(page.getByText('Nichts gefunden')).toBeVisible();
   await page.getByLabel('Auch Erledigtes').check();
   await expect(row(page, `Müll ${mark}`)).toContainText('Erledigt');
+});
+
+test('a goal collects subtasks and asks before it is done', async ({ page }, { project }) => {
+  // The archive is shared by all tests, so the name has to be unique there.
+  const goal = `Sommerfest ${project.name}`;
+  await openNewList(page);
+  await add(page, 'Sommerfest');
+  await row(page, 'Sommerfest').click();
+  // Unsaved input is not lost without a question.
+  await page.getByLabel('Titel').fill(goal);
+  await page.getByRole('button', { name: 'Untertickets' }).click();
+  await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await row(page, goal).click();
+  await page.getByRole('button', { name: 'Untertickets' }).click();
+
+  await expect(page.getByRole('heading', { name: goal })).toBeVisible();
+  await expect(page.getByText('Noch keine Untertickets')).toBeVisible();
+  await addSubtasks(page, 'Ort buchen', 'Getränke kaufen');
+  await expect(page.getByText('0 von 2 erledigt')).toBeVisible();
+  await expectNoViolations(page);
+
+  const check = (title: string) => page.getByRole('button', { name: `${title} abhaken` }).click();
+  await check('Ort buchen');
+  await expect(page.getByText('1 von 2 erledigt')).toBeVisible();
+  await check('Getränke kaufen');
+  const question = page.getByRole('dialog', { name: 'Ist das Ziel fertig?' });
+  await expect(question).toContainText(goal);
+  await expectNoViolations(page);
+  await question.getByRole('button', { name: 'Noch nicht' }).click();
+  await expect(page.getByText('2 von 2 erledigt')).toBeVisible();
+
+  await addSubtasks(page, 'Musik');
+  await check(goal);
+  const open = page.getByRole('dialog', { name: 'Untertickets mit erledigen?' });
+  await expect(open).toContainText('Ein Unterticket ist noch offen.');
+  await open.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page.getByText('2 von 3 erledigt')).toBeVisible();
+
+  await page.getByRole('main').getByRole('link').first().click();
+  await expect(page.getByRole('link', { name: goal })).toContainText('2 von 3 erledigt');
+  await check(goal);
+  await open.getByRole('button', { name: 'Alle erledigen' }).click();
+  await expect(page.getByRole('link', { name: goal })).toBeHidden();
+  await page.goto('/erledigt');
+  await page.getByRole('link', { name: goal }).click();
+  await expect(page.getByRole('heading', { name: goal })).toBeVisible();
+  await expect(page.getByText('3 von 3 erledigt')).toBeVisible();
+
+  // Deleting leads back to the list, and the way back brings everything.
+  await page.getByRole('button', { name: 'Details' }).click();
+  await page.getByRole('button', { name: 'Ziel mit Untertickets löschen' }).click();
+  await expect(page).toHaveURL(/listen/);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.goto('/erledigt');
+  await expect(page.getByRole('link', { name: goal })).toBeVisible();
 });

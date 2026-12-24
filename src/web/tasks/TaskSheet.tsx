@@ -29,7 +29,8 @@ import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
 import { RepeatRow } from './RepeatRow.tsx';
 import { TaskExtras } from './TaskExtras.tsx';
-import { deleteTask, updateTask } from './queries.ts';
+import { isGoal } from './Progress.tsx';
+import { askForSubtasks, deleteTask, hasOpenSubtasks, updateTask } from './queries.ts';
 
 type TaskSheetProps = {
   /** As it was when the sheet was opened. The form compares with it. */
@@ -37,19 +38,25 @@ type TaskSheetProps = {
   /** The same task with the latest numbers. */
   current: Task;
   onClose: () => void;
+  onDeleted: () => void;
 };
 
-export function TaskSheet({ task, current, onClose }: TaskSheetProps) {
+export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps) {
   const [draft, setDraft] = useState(() => draftOf(task));
   const { data: lists = [] } = useQuery(listsQuery);
   const members = lists.find(({ id }) => id === draft.listId)?.members ?? [];
   const targets = lists.filter(({ role }) => role !== 'view');
   const change = (values: Partial<Draft>) => setDraft((before) => ({ ...before, ...values }));
-  const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onClose });
+  const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onDeleted });
 
   async function save() {
     const changes: TaskChange = changesOf(task, draft);
+    if (changes.status === 'done' && hasOpenSubtasks(current)) {
+      if (!(await askForSubtasks(current))) return false;
+      changes.completeSubtasks = true;
+    }
     if (Object.keys(changes).length > 0) await updateTask(task.id, changes);
+    return true;
   }
 
   return (
@@ -59,14 +66,15 @@ export function TaskSheet({ task, current, onClose }: TaskSheetProps) {
       save={save}
       extras={
         <>
-          <TaskExtras task={current} canEdit />
+          <TaskExtras task={current} />
           <Button
             variant="danger"
             className="w-full"
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            <Trash2 aria-hidden size={18} /> Aufgabe löschen
+            <Trash2 aria-hidden size={18} />{' '}
+            {isGoal(current) ? 'Ziel mit Untertickets löschen' : 'Aufgabe löschen'}
           </Button>
           {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
         </>
@@ -84,11 +92,14 @@ export function TaskSheet({ task, current, onClose }: TaskSheetProps) {
       <DetailGroup>
         <DateRow draft={draft} change={change} />
         <TimeRow draft={draft} change={change} />
-        <RepeatRow
-          draft={draft.repeat}
-          // A repetition needs a day to start from.
-          change={(repeat) => change({ repeat, ...(draft.date ? {} : { date: dateIn(0) }) })}
-        />
+        {/* A goal cannot repeat. */}
+        {!isGoal(current) && (
+          <RepeatRow
+            draft={draft.repeat}
+            // A repetition needs a day to start from.
+            change={(repeat) => change({ repeat, ...(draft.date ? {} : { date: dateIn(0) }) })}
+          />
+        )}
       </DetailGroup>
       <DetailGroup>
         {members.length > 1 && <AssigneeRow draft={draft} change={change} members={members} />}
@@ -114,26 +125,29 @@ export function TaskSheet({ task, current, onClose }: TaskSheetProps) {
             onChange={(priority) => change({ priority })}
           />
         </DetailRow>
-        <DetailRow
-          icon={ListIcon}
-          label="Liste"
-          value={lists.find(({ id }) => id === draft.listId)?.name ?? ''}
-        >
-          <Select
+        {/* A subtask stays in the list of its goal. */}
+        {!task.parent && (
+          <DetailRow
+            icon={ListIcon}
             label="Liste"
-            name="listId"
-            value={draft.listId}
-            onChange={(event) => change({ listId: event.target.value })}
+            value={lists.find(({ id }) => id === draft.listId)?.name ?? ''}
           >
-            {/* Until the lists are loaded, the field needs an entry for its value. */}
-            {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}
-            {targets.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </DetailRow>
+            <Select
+              label="Liste"
+              name="listId"
+              value={draft.listId}
+              onChange={(event) => change({ listId: event.target.value })}
+            >
+              {/* Until the lists are loaded, the field needs an entry for its value. */}
+              {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}
+              {targets.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </DetailRow>
+        )}
       </DetailGroup>
       <DetailGroup>
         <DetailRow icon={StickyNote} label="Notizen" value={draft.notes}>

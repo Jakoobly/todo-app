@@ -3,16 +3,19 @@ import { z } from 'zod';
 import {
   taskPageSchema,
   type NewTask,
+  type Status,
   type Task,
   type TaskChange,
   taskSchema,
   tasksSchema,
+  taskWithSubtasksSchema,
   trashSchema,
 } from '../../shared/tasks.ts';
 import { api, errorText } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
 import { refreshInterval } from '../lists/queries.ts';
 import { deviceTimeZone } from './dueText.ts';
+import { ask } from '../ui/Question.tsx';
 import { showToast } from '../ui/Toast.tsx';
 
 // Every key starts with "tasks", so one change refreshes all views.
@@ -22,6 +25,14 @@ export const tasksQuery = (listId: string) =>
   queryOptions({
     queryKey: ['tasks', 'list', listId],
     queryFn: () => api(`/lists/${listId}/tasks`, tasksSchema),
+    refetchInterval: refreshInterval,
+  });
+
+/** A task with its subtasks. */
+export const goalQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['tasks', 'goal', id],
+    queryFn: () => api(`/tasks/${id}`, taskWithSubtasksSchema),
     refetchInterval: refreshInterval,
   });
 
@@ -66,7 +77,32 @@ export async function createTask(task: NewTask) {
 export async function updateTask(id: string, change: TaskChange) {
   const task = await api(`/tasks/${id}`, taskSchema, { method: 'PATCH', body: change });
   await refreshTasks();
+  // Nobody waits for the answer, because the change itself is done.
+  if (change.status === 'done' && task.parent?.ready) void askIfReady(task.parent);
   return task;
+}
+
+/** After the last open subtask. A goal is never completed without this answer. */
+async function askIfReady({ id, title, status }: NonNullable<Task['parent']>) {
+  const ready = await ask({
+    title: 'Ist das Ziel fertig?',
+    text: `Alle Untertickets von „${title}“ sind erledigt.`,
+    yes: 'Ziel abschließen',
+    no: 'Noch nicht',
+  });
+  if (ready) await setStatus(id, { status: 'done' }, 'Ziel erledigt', status);
+}
+
+export const hasOpenSubtasks = ({ subtasks }: Task) => subtasks.done < subtasks.total;
+
+export function askForSubtasks({ subtasks: { done, total } }: Task) {
+  const open = total - done;
+  return ask({
+    title: 'Untertickets mit erledigen?',
+    text: open === 1 ? 'Ein Unterticket ist noch offen.' : `${open} Untertickets sind noch offen.`,
+    yes: 'Alle erledigen',
+    no: 'Abbrechen',
+  });
 }
 
 export async function orderTasks(listId: string, ids: string[]) {
@@ -90,19 +126,30 @@ export async function deleteTask(id: string) {
   });
 }
 
-/** Checks a task off or opens it again. Both can be undone right away. */
-export async function toggleDone(task: Task) {
-  const done = task.status === 'done';
+/** Sets the status right away and offers the way back. */
+async function setStatus(id: string, change: TaskChange, text: string, before: Status) {
   try {
-    await updateTask(task.id, { status: done ? 'open' : 'done' });
+    await updateTask(id, change);
     showToast({
-      text: done ? 'Wieder offen' : 'Erledigt',
+      text,
       action: {
         label: 'Rückgängig',
-        run: () => void updateTask(task.id, { status: task.status }).catch(report),
+        run: () => void updateTask(id, { status: before }).catch(report),
       },
     });
   } catch (error) {
     report(error);
   }
+}
+
+/** Checks a task off or opens it again. */
+export async function toggleDone(task: Task, canEdit: boolean) {
+  if (task.status === 'done') {
+    return setStatus(task.id, { status: 'open' }, 'Wieder offen', 'done');
+  }
+  // Without the right to edit, the server refuses and says why.
+  const asks = canEdit && hasOpenSubtasks(task);
+  if (asks && !(await askForSubtasks(task))) return undefined;
+  const change: TaskChange = { status: 'done', ...(asks ? { completeSubtasks: true } : {}) };
+  return setStatus(task.id, change, 'Erledigt', task.status);
 }

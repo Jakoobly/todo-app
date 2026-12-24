@@ -10,6 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { QuestionDialog } from '../ui/Question.tsx';
 import { Toast } from '../ui/Toast.tsx';
 import { Notices } from '../pwa/Notices.tsx';
 
@@ -92,6 +93,7 @@ export function AppLayout() {
         </ul>
       </nav>
       <Toast />
+      <QuestionDialog />
       <ScrollRestoration />
     </div>
   );

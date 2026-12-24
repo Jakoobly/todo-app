@@ -15,6 +15,11 @@ export function changesBetween(before: Task, after: Task): Change[] {
     { field: 'notes', from: before.notes, to: after.notes },
     { field: 'place', from: before.place, to: after.place },
   ];
+  if (before.parent && after.parent) {
+    all.push({ field: 'goal', from: before.parent.status, to: after.parent.status });
+  }
+  // Only counts what this change did, because both states come from the same transaction.
+  all.push({ field: 'subtasks', from: before.subtasks.done, to: after.subtasks.done });
   const changes = all.filter(({ from, to }) => !same(from, to));
   return before.listId === after.listId
     ? changes

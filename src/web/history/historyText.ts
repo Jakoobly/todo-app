@@ -77,6 +77,10 @@ function valuesOf(change: Change): [label: string, from: string, to: string] | u
         change.from ? roleLabels[change.from] : '',
         change.to ? roleLabels[change.to] : '',
       ];
+    case 'subtasks':
+      return ['Untertickets erledigt', String(change.from), String(change.to)];
+    case 'goal':
+      return ['Ziel', statusLabels[change.from], statusLabels[change.to]];
     case 'member':
     case 'list':
       // Already part of the sentence.

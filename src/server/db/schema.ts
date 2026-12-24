@@ -194,6 +194,10 @@ export const tasks = sqliteTable(
   {
     id: id(),
     listId: listId(),
+    /** The goal that this task is part of. Always in the same list. */
+    parentId: text().references((): AnySQLiteColumn => tasks.id, { onDelete: 'cascade' }),
+    /** How many tasks are above it. Never changes, because a task stays with its goal. */
+    level: integer().notNull().default(0),
     title: text().notNull(),
     notes: text().notNull().default(''),
     priority: text({ enum: ['none', 'low', 'medium', 'high'] })
@@ -231,6 +235,7 @@ export const tasks = sqliteTable(
   },
   (table) => [
     index('tasks_list_id_idx').on(table.listId),
+    index('tasks_parent_id_idx').on(table.parentId),
     index('tasks_assignee_id_idx').on(table.assigneeId),
     uniqueIndex('tasks_repeated_from_id_idx').on(table.repeatedFromId),
     check(

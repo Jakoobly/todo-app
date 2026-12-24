@@ -44,7 +44,7 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
           ))}
         </dl>
       )}
-      <TaskExtras task={task} canEdit={false} />
+      <TaskExtras task={task} />
       <p className="px-1 text-sm text-secondary">
         {isMine
           ? 'Du bist zuständig und darfst den Status ändern, sonst nur ansehen.'

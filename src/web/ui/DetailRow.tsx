@@ -51,13 +51,25 @@ export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps
   );
 }
 
-type ActionRowProps = { icon: LucideIcon; label: string; value?: string; onClick: () => void };
+type ActionRowProps = {
+  icon: LucideIcon;
+  label: string;
+  value?: string;
+  opens?: 'dialog' | 'page';
+  onClick: () => void;
+};
 
-/** Looks like a DetailRow, but opens a sheet of its own. */
-export const ActionRow = ({ icon: Icon, label, value, onClick }: ActionRowProps) => (
+/** Looks like a DetailRow, but opens a sheet of its own or another page. */
+export const ActionRow = ({
+  icon: Icon,
+  label,
+  value,
+  opens = 'dialog',
+  onClick,
+}: ActionRowProps) => (
   <button
     type="button"
-    aria-haspopup="dialog"
+    aria-haspopup={opens === 'dialog' ? 'dialog' : undefined}
     onClick={onClick}
     className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card px-4 text-left"
   >

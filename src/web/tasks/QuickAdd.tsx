@@ -6,13 +6,14 @@ import { errorText } from '../api/client.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { createTask } from './queries.ts';
 
-type QuickAddProps = { listId: string; due?: Due; label?: string };
+type QuickAddProps = { listId: string; parentId?: string; due?: Due; label?: string };
 
 /** One tap, type, Enter. The field stays active for the next task. */
-export function QuickAdd({ listId, due, label = 'Neue Aufgabe' }: QuickAddProps) {
+export function QuickAdd({ listId, parentId, due, label = 'Neue Aufgabe' }: QuickAddProps) {
   const input = useRef<HTMLInputElement>(null);
   const { mutate, error, isPending } = useMutation({
-    mutationFn: (title: string) => createTask({ listId, title, ...(due ? { due } : {}) }),
+    mutationFn: (title: string) =>
+      createTask({ listId, title, ...(parentId ? { parentId } : {}), ...(due ? { due } : {}) }),
     // The text only disappears once the server has it.
     onSuccess: () => {
       if (input.current) input.current.value = '';

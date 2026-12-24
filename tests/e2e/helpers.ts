@@ -16,8 +16,8 @@ export async function openNewList(page: Page) {
   return name;
 }
 
-export async function add(page: Page, ...titles: string[]) {
-  const field = page.getByLabel('Neue Aufgabe');
+async function addTo(page: Page, label: string, titles: string[]) {
+  const field = page.getByLabel(label);
   for (const title of titles) {
     await field.fill(title);
     await field.press('Enter');
@@ -25,6 +25,10 @@ export async function add(page: Page, ...titles: string[]) {
     await expect(field).toHaveValue('');
   }
 }
+
+export const add = (page: Page, ...titles: string[]) => addTo(page, 'Neue Aufgabe', titles);
+export const addSubtasks = (page: Page, ...titles: string[]) =>
+  addTo(page, 'Neues Unterticket', titles);
 
 export const row = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ hasText: title }).getByRole('button').last();

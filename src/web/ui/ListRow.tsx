@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { type Status, StatusDot } from './StatusDot.tsx';
 
 type ListRowProps = {
@@ -10,7 +11,11 @@ type ListRowProps = {
   leading?: ReactNode;
   /** Short mark at the end, for example a person. */
   trailing?: ReactNode;
-  /** Opens the details. Without it the row is plain text. */
+  /** Stands below the text over its whole width, for example a progress bar. */
+  below?: ReactNode;
+  /** Leads to another page instead of opening the details. */
+  to?: string;
+  /** Opens the details. Without `to` and `onOpen` the row is plain text. */
   onOpen?: () => void;
   /** The tap acts at once instead of opening a dialog. */
   plain?: boolean;
@@ -23,7 +28,7 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 export function ListRow(props: ListRowProps) {
-  const { title, detail, status, leading, trailing, onOpen, plain } = props;
+  const { title, detail, status, leading, trailing, below, to, onOpen, plain } = props;
   const text = (
     <>
       <span className="block wrap-anywhere">{title}</span>
@@ -33,22 +38,30 @@ export function ListRow(props: ListRowProps) {
           {detail && <span className="wrap-anywhere">{detail}</span>}
         </span>
       )}
+      {below}
     </>
   );
+  const target = 'min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left';
 
   return (
     <li className="flex items-center gap-3 px-4">
       {leading}
-      {onOpen ? (
+      {to && (
+        <Link to={to} className={`${target} flex flex-col justify-center`}>
+          {text}
+        </Link>
+      )}
+      {!to && onOpen && (
         <button
           type="button"
           onClick={onOpen}
           aria-haspopup={plain ? undefined : 'dialog'}
-          className="min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left"
+          className={target}
         >
           {text}
         </button>
-      ) : (
+      )}
+      {!to && !onOpen && (
         <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
       )}
       {trailing}
