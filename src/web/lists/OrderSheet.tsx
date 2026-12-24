@@ -1,55 +1,118 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { type PointerEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { Heading, Order } from '../../shared/lists.ts';
 import { FormSheet } from '../ui/FormSheet.tsx';
+import { type Line, linesOf, move, neighboursOf, orderOf } from './moves.ts';
 
-type Item = { id: string; title: string };
 type OrderSheetProps = {
-  items: Item[];
-  save: (ids: string[]) => Promise<unknown>;
+  items: { id: string; title: string; headingId: string | null }[];
+  headings: Heading[];
+  save: (order: Order) => Promise<unknown>;
   onClose: () => void;
 };
 
 const button =
-  'inline-flex size-11 cursor-pointer items-center justify-center rounded-control hover:bg-subtle disabled:cursor-default disabled:opacity-30';
+  'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control hover:bg-subtle disabled:cursor-default disabled:opacity-30';
 
-/** Moves entries with buttons, which works the same with a finger, a mouse and the keyboard. */
-export function OrderSheet({ items, save, onClose }: OrderSheetProps) {
-  const [order, setOrder] = useState(items);
+/** Moves entries by dragging the handle or with the buttons, which also work with the keyboard. */
+export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) {
+  const [lines, setLines] = useState(() => linesOf(items, headings));
   const [announcement, setAnnouncement] = useState('');
+  const [dragged, setDragged] = useState<string>();
+  const rows = useRef(new Map<string, HTMLLIElement>());
 
-  function move(item: Item, step: 1 | -1, target: HTMLButtonElement) {
-    const position = order.indexOf(item) + step;
-    const others = order.filter((other) => other !== item);
-    // The browser drops the focus when a row changes its place, so it is set again right after.
+  /** Returns whether there was still something to change places with. */
+  function step(line: Line, direction: 1 | -1): boolean {
+    const next = move(lines, line.id, direction);
+    if (next === lines) return false;
+    const heading = next
+      .slice(0, next.indexOf(line))
+      .findLast(({ isHeading }) => isHeading && !line.isHeading);
+    const place = `Zeile ${next.indexOf(line) + 1} von ${next.length}`;
+    // Everything has to be in its new place before the focus is set or the next step is measured.
     flushSync(() => {
-      setOrder([...others.slice(0, position), item, ...others.slice(position)]);
-      setAnnouncement(`${item.title} ist jetzt an Stelle ${position + 1} von ${order.length}`);
+      setLines(next);
+      setAnnouncement(
+        `${line.title} ist jetzt in ${place}${heading ? `, unter ${heading.title}` : ''}`,
+      );
     });
-    target.focus();
+    return true;
   }
 
+  function drag({ clientY }: PointerEvent) {
+    const start = lines.findIndex(({ id }) => id === dragged);
+    const line = lines[start];
+    const row = line && rows.current.get(line.id);
+    if (!row) return;
+    const { top } = row.getBoundingClientRect();
+    const heightBelow = neighboursOf(lines, start, 1)
+      .map(({ id }) => rows.current.get(id)?.offsetHeight ?? 0)
+      .reduce((sum, height) => sum + height, 0);
+    // Only once the finger is where the row would then be. Otherwise it would jump back and forth.
+    if (clientY < top) step(line, -1);
+    else if (heightBelow > 0 && clientY > top + heightBelow) step(line, 1);
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  const drop = () => setDragged(undefined);
+
   return (
-    <FormSheet title="Reihenfolge" onClose={onClose} save={() => save(order.map(({ id }) => id))}>
-      <input type="hidden" name="order" value={order.map(({ id }) => id).join()} />
-      <ol className="divide-y divide-line rounded-card bg-surface">
-        {order.map((item, index) => (
-          <li key={item.id} className="flex min-h-12 items-center gap-1 pr-1 pl-4">
-            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+    <FormSheet title="Reihenfolge" onClose={onClose} save={() => save(orderOf(lines))}>
+      <input type="hidden" name="order" value={JSON.stringify(orderOf(lines))} />
+      <ol
+        // The list keeps the pointer, because the row itself changes its place while it is dragged.
+        onPointerMove={dragged ? drag : undefined}
+        onPointerUp={drop}
+        onPointerCancel={drop}
+        className={`divide-y divide-line rounded-card bg-surface ${dragged ? 'select-none' : ''}`}
+      >
+        {lines.map((line, index) => (
+          <li
+            key={line.id}
+            ref={(row) => {
+              if (row) rows.current.set(line.id, row);
+              return () => void rows.current.delete(line.id);
+            }}
+            className={`flex min-h-12 items-center pr-1 ${dragged === line.id ? 'bg-subtle' : ''}`}
+          >
+            <span
+              aria-hidden
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.currentTarget.closest('ol')?.setPointerCapture(event.pointerId);
+                setDragged(line.id);
+              }}
+              className="inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-secondary"
+            >
+              <GripVertical size={20} />
+            </span>
+            <span
+              className={`min-w-0 flex-1 truncate ${line.isHeading ? 'font-semibold' : 'pl-2'}`}
+            >
+              {line.title}
+            </span>
             <button
               type="button"
-              aria-label={`${item.title} nach oben`}
-              disabled={index === 0}
-              onClick={(event) => move(item, -1, event.currentTarget)}
+              aria-label={`${line.title} nach oben`}
+              disabled={neighboursOf(lines, index, -1).length === 0}
+              onClick={(event) => {
+                const target = event.currentTarget;
+                // The browser drops the focus when a row changes its place.
+                if (step(line, -1)) target.focus();
+              }}
               className={button}
             >
               <ArrowUp aria-hidden size={20} />
             </button>
             <button
               type="button"
-              aria-label={`${item.title} nach unten`}
-              disabled={index === order.length - 1}
-              onClick={(event) => move(item, 1, event.currentTarget)}
+              aria-label={`${line.title} nach unten`}
+              disabled={neighboursOf(lines, index, 1).length === 0}
+              onClick={(event) => {
+                const target = event.currentTarget;
+                if (step(line, 1)) target.focus();
+              }}
               className={button}
             >
               <ArrowDown aria-hidden size={20} />

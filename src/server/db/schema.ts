@@ -136,6 +136,20 @@ export const links = sqliteTable('links', {
   createdAt: createdAt(),
 });
 
+/** Groups of lists. They belong to one person and are invisible to everyone else. */
+export const listGroups = sqliteTable(
+  'list_groups',
+  {
+    id: id(),
+    userId: userId(),
+    name: text().notNull(),
+    position: integer().notNull().default(0),
+    collapsed: integer({ mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [index('list_groups_user_id_idx').on(table.userId)],
+);
+
 export const lists = sqliteTable(
   'lists',
   {
@@ -146,6 +160,8 @@ export const lists = sqliteTable(
     name: text().notNull(),
     /** Order in the owner's overview, smallest first. */
     position: integer().notNull().default(0),
+    /** Group in the owner's overview. */
+    groupId: text().references(() => listGroups.id, { onDelete: 'set null' }),
     /** Since when there is at least one member besides the owner. Null for private lists. */
     sharedSince: instant(),
     /** In the trash since. The tasks stay in the list and come back with it. */
@@ -153,7 +169,10 @@ export const lists = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index('lists_owner_id_idx').on(table.ownerId)],
+  (table) => [
+    index('lists_owner_id_idx').on(table.ownerId),
+    index('lists_group_id_idx').on(table.groupId),
+  ],
 );
 
 const listId = () =>
@@ -170,11 +189,14 @@ export const listMembers = sqliteTable(
     role: text({ enum: ['view', 'edit'] }).notNull(),
     /** Order in this person's own overview, smallest first. */
     position: integer().notNull().default(0),
+    /** Group in this person's own overview. */
+    groupId: text().references(() => listGroups.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.listId, table.userId] }),
     index('list_members_user_id_idx').on(table.userId),
+    index('list_members_group_id_idx').on(table.groupId),
   ],
 );
 
@@ -189,6 +211,19 @@ export const shareLinks = sqliteTable('share_links', {
   createdAt: createdAt(),
 });
 
+/** Parts of a list, the same for all its members. */
+export const sections = sqliteTable(
+  'sections',
+  {
+    id: id(),
+    listId: listId(),
+    name: text().notNull(),
+    position: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [index('sections_list_id_idx').on(table.listId)],
+);
+
 export const tasks = sqliteTable(
   'tasks',
   {
@@ -196,6 +231,8 @@ export const tasks = sqliteTable(
     listId: listId(),
     /** The goal that this task is part of. Always in the same list. */
     parentId: text().references((): AnySQLiteColumn => tasks.id, { onDelete: 'cascade' }),
+    /** Always in the same list. Subtasks have none, because they appear with their goal. */
+    sectionId: text().references(() => sections.id, { onDelete: 'set null' }),
     /** How many tasks are above it. Never changes, because a task stays with its goal. */
     level: integer().notNull().default(0),
     title: text().notNull(),
@@ -235,6 +272,7 @@ export const tasks = sqliteTable(
   },
   (table) => [
     index('tasks_list_id_idx').on(table.listId),
+    index('tasks_section_id_idx').on(table.sectionId),
     index('tasks_parent_id_idx').on(table.parentId),
     index('tasks_assignee_id_idx').on(table.assigneeId),
     uniqueIndex('tasks_repeated_from_id_idx').on(table.repeatedFromId),

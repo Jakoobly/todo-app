@@ -15,8 +15,8 @@ export function createTaskRoutes({ db }: { db: Database }) {
   app.get('/lists/:id/tasks', (c) => c.json(listTasks(db, c.get('user').id, c.req.param('id'))));
 
   app.post('/lists/:id/tasks/order', async (c) => {
-    const { ids } = await readBody(c, orderSchema, 'Ungültige Reihenfolge');
-    return c.json(orderTasks(db, c.get('user').id, c.req.param('id'), ids));
+    const order = await readBody(c, orderSchema, 'Ungültige Reihenfolge');
+    return c.json(orderTasks(db, c.get('user').id, c.req.param('id'), order));
   });
 
   app.post('/tasks', async (c) => {

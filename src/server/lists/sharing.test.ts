@@ -151,6 +151,8 @@ describe('sharing', () => {
       id: alex.listId,
       name: 'Aufgaben',
       role: 'edit',
+      groupId: null,
+      sections: [],
       members: [
         { id: alex.id, name: 'Alex', role: 'owner' },
         { id: bea.id, name: 'Bea', role: 'edit' },

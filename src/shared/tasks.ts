@@ -20,6 +20,8 @@ const fields = {
   repeat: repeatSchema.nullable(),
   /** Who takes care of it. In private lists this is always the owner. */
   assigneeId: z.string().max(64).nullable(),
+  /** Part of the list. */
+  sectionId: z.string().max(64).nullable(),
 };
 
 /** A new task needs nothing but a title. */
@@ -32,6 +34,7 @@ export const createTaskSchema = z.object({
   due: fields.due.default(null),
   repeat: fields.repeat.default(null),
   assigneeId: fields.assigneeId.default(null),
+  sectionId: fields.sectionId.default(null),
   /** Turns the task with this id into a goal. */
   parentId: z.string().max(64).nullable().default(null),
 });

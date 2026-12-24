@@ -13,6 +13,7 @@ const task: Task = {
   completedAt: null,
   repeat: null,
   assigneeId: null,
+  sectionId: null,
   commentCount: 0,
   level: 0,
   subtasks: { done: 0, total: 0 },

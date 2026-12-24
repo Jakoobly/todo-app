@@ -1,9 +1,12 @@
 import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
-import type { List, ListRole, Member } from '../../shared/lists.ts';
+import type { z } from 'zod';
+import type { List, ListRole, Member, orderSchema } from '../../shared/lists.ts';
 import type { Database, Transaction } from '../db/database.ts';
-import { listMembers, lists, users } from '../db/schema.ts';
+import { listGroups, listMembers, lists, sections, users } from '../db/schema.ts';
 import { record } from '../history/history.ts';
 import { Problem } from '../problem.ts';
+import { listGroupsOf, requireGroup } from './groups.ts';
+import { checkOrder } from './order.ts';
 
 type Connection = Database | Transaction;
 
@@ -11,7 +14,7 @@ type Connection = Database | Transaction;
 export const ownedBy = (userId: string) => eq(lists.ownerId, userId);
 
 // Written out, because Drizzle would shorten the column names inside a selection.
-const membership = (userId: string, column: 'role' | 'position') =>
+const membership = (userId: string, column: 'role' | 'position' | 'group_id') =>
   sql`(select m.${sql.raw(column)} from list_members m where m.list_id = lists.id and m.user_id = ${userId})`;
 
 /** What the person may do with a list. Null for lists that are not shared with them. */
@@ -67,17 +70,40 @@ export function requireRole(
 function selectLists(db: Connection, userId: string, condition?: SQL): List[] {
   const position = sql`case when lists.owner_id = ${userId} then lists.position else ${membership(userId, 'position')} end`;
   const rows = db
-    .select({ id: lists.id, name: lists.name, role: roleOf(userId) })
+    .select({
+      id: lists.id,
+      name: lists.name,
+      role: roleOf(userId),
+      groupId: sql<
+        string | null
+      >`case when lists.owner_id = ${userId} then lists.group_id else ${membership(userId, 'group_id')} end`,
+    })
     .from(lists)
     .where(and(accessibleTo(userId), condition))
     .orderBy(asc(position), asc(lists.createdAt), asc(lists.id))
     .all();
-  const members = membersOf(
-    db,
-    rows.map(({ id }) => id),
+  const ids = rows.map(({ id }) => id);
+  const members = membersOf(db, ids);
+  const parts = Map.groupBy(
+    db
+      .select()
+      .from(sections)
+      .where(inArray(sections.listId, ids))
+      .orderBy(asc(sections.position), asc(sections.createdAt), asc(sections.id))
+      .all(),
+    ({ listId }) => listId,
   );
-  return rows.flatMap(({ id, name, role }) =>
-    role ? [{ id, name, role, members: members.get(id) ?? [] }] : [],
+  return rows.flatMap(({ role, ...list }) =>
+    role
+      ? [
+          {
+            ...list,
+            role,
+            members: members.get(list.id) ?? [],
+            sections: (parts.get(list.id) ?? []).map(({ id, name }) => ({ id, name })),
+          },
+        ]
+      : [],
   );
 }
 
@@ -157,25 +183,46 @@ export function trashList(db: Database, userId: string, listId: string) {
   });
 }
 
-/**
- * Puts the lists into the given order, only for this person. Lists that are missing, for example
- * because another device just added them, follow at the end.
- */
-export function orderLists(db: Database, userId: string, ids: string[]): List[] {
+type Place = Partial<Pick<typeof lists.$inferSelect, 'position' | 'groupId'>>;
+
+/** Order and group are personal, so members keep theirs next to their membership. */
+function place(tx: Transaction, userId: string, { id, role }: List, values: Place) {
+  if (role === 'owner') {
+    tx.update(lists).set(values).where(eq(lists.id, id)).run();
+  } else {
+    tx.update(listMembers)
+      .set(values)
+      .where(and(eq(listMembers.listId, id), eq(listMembers.userId, userId)))
+      .run();
+  }
+}
+
+export function chooseGroup(db: Database, userId: string, listId: string, groupId: string | null) {
   return db.transaction((tx) => {
-    const current = new Map(listLists(tx, userId).map(({ id, role }) => [id, role]));
-    if (!ids.every((id) => current.has(id))) {
-      throw new Problem(404, 'Diese Liste gibt es nicht mehr');
-    }
-    [...new Set([...ids, ...current.keys()])].forEach((id, position) => {
-      if (current.get(id) === 'owner') {
-        tx.update(lists).set({ position }).where(eq(lists.id, id)).run();
-      } else {
-        tx.update(listMembers)
-          .set({ position })
-          .where(and(eq(listMembers.listId, id), eq(listMembers.userId, userId)))
-          .run();
-      }
+    const list = getList(tx, userId, listId);
+    if (groupId) requireGroup(tx, userId, groupId);
+    place(tx, userId, list, { groupId });
+    return getList(tx, userId, listId);
+  });
+}
+
+/**
+ * Puts the lists and groups into the given order, only for this person. Lists that are missing, for
+ * example because another device just added them, follow at the end.
+ */
+export function orderLists(db: Database, userId: string, order: z.output<typeof orderSchema>) {
+  return db.transaction((tx) => {
+    const current = new Map(listLists(tx, userId).map((list) => [list.id, list]));
+    const groups = listGroupsOf(tx, userId).map(({ id }) => id);
+    checkOrder(order, new Set(current.keys()), new Set(groups));
+    [...new Set([...order.ids, ...current.keys()])].forEach((id, position) => {
+      const list = current.get(id);
+      const groupId = order.under[id];
+      if (list)
+        place(tx, userId, list, { position, ...(groupId === undefined ? {} : { groupId }) });
+    });
+    [...new Set([...order.headings, ...groups])].forEach((id, position) => {
+      tx.update(listGroups).set({ position }).where(eq(listGroups.id, id)).run();
     });
     return listLists(tx, userId);
   });

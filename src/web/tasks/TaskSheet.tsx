@@ -6,6 +6,7 @@ import {
   Flag,
   List as ListIcon,
   MapPin,
+  Rows3,
   UserRound,
   StickyNote,
   Trash2,
@@ -45,7 +46,9 @@ type TaskSheetProps = {
 export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps) {
   const [draft, setDraft] = useState(() => draftOf(task));
   const { data: lists = [] } = useQuery(listsQuery);
-  const members = lists.find(({ id }) => id === draft.listId)?.members ?? [];
+  const list = lists.find(({ id }) => id === draft.listId);
+  const members = list?.members ?? [];
+  const sections = list?.sections ?? [];
   const targets = lists.filter(({ role }) => role !== 'view');
   const change = (values: Partial<Draft>) => setDraft((before) => ({ ...before, ...values }));
   const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onDeleted });
@@ -130,18 +133,35 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
             onChange={(priority) => change({ priority })}
           />
         </DetailRow>
+        {!task.parent && sections.length > 0 && (
+          <DetailRow
+            icon={Rows3}
+            label="Abschnitt"
+            value={sections.find(({ id }) => id === draft.sectionId)?.name ?? ''}
+          >
+            <Select
+              label="Abschnitt"
+              name="sectionId"
+              value={draft.sectionId}
+              onChange={(event) => change({ sectionId: event.target.value })}
+            >
+              <option value="">Ohne Abschnitt</option>
+              {sections.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </DetailRow>
+        )}
         {/* A subtask stays in the list of its goal. */}
         {!task.parent && (
-          <DetailRow
-            icon={ListIcon}
-            label="Liste"
-            value={lists.find(({ id }) => id === draft.listId)?.name ?? ''}
-          >
+          <DetailRow icon={ListIcon} label="Liste" value={list?.name ?? ''}>
             <Select
               label="Liste"
               name="listId"
               value={draft.listId}
-              onChange={(event) => change({ listId: event.target.value })}
+              onChange={(event) => change({ listId: event.target.value, sectionId: '' })}
             >
               {/* Until the lists are loaded, the field needs an entry for its value. */}
               {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}

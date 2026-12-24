@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { Due } from '../../shared/due.ts';
 import type { ListRole } from '../../shared/lists.ts';
 import type { Repeat } from '../../shared/repeat.ts';
+import type { orderSchema } from '../../shared/lists.ts';
 import {
   type createTaskSchema,
   maxLevel,
@@ -12,7 +13,7 @@ import {
   type updateTaskSchema,
 } from '../../shared/tasks.ts';
 import type { Database, Transaction } from '../db/database.ts';
-import { lists, tasks } from '../db/schema.ts';
+import { lists, sections, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
 import { record } from '../history/history.ts';
 import {
@@ -28,6 +29,8 @@ import {
 import { changesBetween } from './changes.ts';
 import { dropForeignDependencies, setDependencies } from './dependencies.ts';
 import { accessibleTo, isParticipant, isShared, requireRole, roleOf } from '../lists/lists.ts';
+import { checkOrder } from '../lists/order.ts';
+import { requireSection, sectionIds } from '../lists/sections.ts';
 import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
 
@@ -42,6 +45,7 @@ type Row = StoredRow & {
   parentStatus: Status | null;
   parentReady: number;
   after: Task['after'];
+  sectionName: string | null;
 };
 type Connection = Database | Transaction;
 
@@ -83,6 +87,7 @@ export function toTask(row: Row): Task {
     repeat,
     assigneeId,
     commentCount: row.commentCount,
+    sectionId: row.sectionId,
     level: row.level,
     subtasks: { done: row.subtaskDone, total: row.subtaskTotal },
     parent:
@@ -113,6 +118,7 @@ export const taskColumns = (userId: string) => ({
     where s.parent_id = tasks.id and s.deleted_at is null)`,
   subtaskDone: sql<number>`(select count(*) from tasks s
     where s.parent_id = tasks.id and s.deleted_at is null and s.status = 'done')`,
+  sectionName: sql<string | null>`(select s.name from sections s where s.id = tasks.section_id)`,
   parentTitle: sql<string | null>`${parent('title')}`,
   parentStatus: sql<Status | null>`${parent('status')}`,
   parentReady: sql<number>`exists (select 1 from tasks p
@@ -203,6 +209,9 @@ export function createTask(
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
     requireParticipant(tx, listId, values.assigneeId);
+    // Subtasks appear with their goal, whatever section that is in.
+    if (values.parentId) values.sectionId = null;
+    if (values.sectionId) requireSection(tx, listId, values.sectionId);
     const level = values.parentId ? prepareGoal(tx, userId, values.parentId, listId) : 0;
     const { id } = tx
       .insert(tasks)
@@ -260,6 +269,7 @@ function createFollower(tx: Transaction, row: StoredRow) {
     .values({
       listId: row.listId,
       parentId: row.parentId,
+      sectionId: row.sectionId,
       level: row.level,
       title: row.title,
       notes: row.notes,
@@ -303,6 +313,9 @@ function removeFollower(tx: Transaction, row: StoredRow) {
   }
 }
 
+/** The history needs the name, because a section can be renamed or deleted later. */
+const named = (row: Row) => ({ ...toTask(row), sectionName: row.sectionName ?? '' });
+
 /** Everything below a goal moves along. */
 function moveDescendants(tx: Transaction, goal: StoredRow) {
   for (const { id, assigneeId } of descendantsOf(tx, goal.id)) {
@@ -344,6 +357,10 @@ export function updateTask(
     }
     if (repeat && row.subtaskTotal > 0) throw new Problem(400, goalsNeverRepeat);
     if (assigneeId) requireParticipant(tx, targetList, assigneeId);
+    if (values.sectionId) {
+      if (row.parentId) throw new Problem(400, 'Ein Unterticket steht bei seinem Ziel');
+      requireSection(tx, targetList, values.sectionId);
+    }
     const nextAssignee = assigneeId === undefined ? row.assigneeId : assigneeId;
     const nextRepeat = repeat === undefined ? row.repeat : repeat;
     const nextDate = due === undefined ? row.dueDate : (due?.date ?? null);
@@ -351,11 +368,11 @@ export function updateTask(
       .set({
         // Always present, so that an empty change is still a valid statement.
         updatedAt: new Date(),
+        ...(moves ? { listId, position: endOfList(listId), sectionId: null } : {}),
         ...values,
         ...(status === undefined ? {} : statusColumns(row, status)),
         ...(due === undefined ? {} : dueColumns(due)),
         ...repeatColumns(row, nextRepeat, nextDate),
-        ...(moves ? { listId, position: endOfList(listId) } : {}),
         assigneeId: isParticipant(tx, targetList, nextAssignee) ? nextAssignee : null,
       })
       .where(eq(tasks.id, taskId))
@@ -374,20 +391,19 @@ export function updateTask(
       removeFollower(tx, updated);
       if (reopenRelated(tx, row)) requireRole(tx, userId, row.listId, 'edit');
     }
-    const before = toTask(row);
-    const after = toTask(findRow(tx, userId, taskId));
-    const changes = changesBetween(before, after);
+    const after = findRow(tx, userId, taskId);
+    const changes = changesBetween(named(row), named(after));
     if (changes.length > 0) {
       record(tx, {
         kind: 'task.changed',
         listId: targetList,
         ...(moves ? { fromListId: row.listId } : {}),
         actorId: userId,
-        task: before,
+        task: row,
         changes,
       });
     }
-    return after;
+    return toTask(after);
   });
 }
 
@@ -400,19 +416,35 @@ export function trashTask(db: Database, userId: string, taskId: string) {
 }
 
 /** Same rules as for lists: unknown ids are refused, missing ones follow at the end. */
-export function orderTasks(db: Database, userId: string, listId: string, ids: string[]): Task[] {
+export function orderTasks(
+  db: Database,
+  userId: string,
+  listId: string,
+  order: z.output<typeof orderSchema>,
+): Task[] {
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
-    const current = listTasks(tx, userId, listId).map(({ id }) => id);
-    const known = new Set(current);
-    if (!ids.every((id) => known.has(id))) {
-      throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
-    }
-    const order = [...new Set([...ids, ...current])];
-    order.forEach((id, position) => {
-      tx.update(tasks).set({ position }).where(eq(tasks.id, id)).run();
+    const current = listTasks(tx, userId, listId);
+    const ids = current.map(({ id }) => id);
+    const parts = sectionIds(tx, listId);
+    checkOrder(order, new Set(ids), new Set(parts));
+    const nextIds = [...new Set([...order.ids, ...ids])];
+    nextIds.forEach((id, position) => {
+      const sectionId = order.under[id];
+      tx.update(tasks)
+        .set({ position, ...(sectionId === undefined ? {} : { sectionId }) })
+        .where(eq(tasks.id, id))
+        .run();
     });
-    if (order.join() !== current.join()) {
+    const nextParts = [...new Set([...order.headings, ...parts])];
+    nextParts.forEach((id, position) => {
+      tx.update(sections).set({ position }).where(eq(sections.id, id)).run();
+    });
+    const moved = current.some(({ id, sectionId }) => {
+      const next = order.under[id];
+      return next !== undefined && next !== sectionId;
+    });
+    if (moved || nextIds.join() !== ids.join() || nextParts.join() !== parts.join()) {
       record(tx, { kind: 'list.ordered', listId, actorId: userId });
     }
     return listTasks(tx, userId, listId);

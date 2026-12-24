@@ -37,6 +37,9 @@ describe('every change', () => {
     const comment = async () =>
       commentsSchema.parse(await (await alex.send('GET', `/tasks/${a.id}/comments`)).json())[0]?.id;
 
+    const section = async () =>
+      (await alex.lists()).find(({ id }) => id === alex.listId)?.sections[0]?.id;
+
     const actions: [string, () => Response | Promise<Response>][] = [
       ['list.created', () => alex.send('POST', '/lists', { name: 'Neu' })],
       ['list.renamed', () => bea.send('PATCH', list, { name: 'Gemeinsam' })],
@@ -50,6 +53,13 @@ describe('every change', () => {
       ['link.revoked', () => alex.send('DELETE', `${list}/link`)],
       ['task.created', () => bea.send('POST', '/tasks', { listId: alex.listId, title: 'C' })],
       ['list.ordered', () => bea.send('POST', `${list}/tasks/order`, { ids: [b.id, a.id] })],
+      ['section.created', () => bea.send('POST', `${list}/sections`, { name: 'Eins' })],
+      [
+        'section.renamed',
+        async () => bea.send('PATCH', `${list}/sections/${await section()}`, { name: 'Zwei' }),
+      ],
+      ['task.changed', async () => bea.change(b.id, { sectionId: (await section()) ?? '' })],
+      ['section.deleted', async () => bea.send('DELETE', `${list}/sections/${await section()}`)],
       ['task.changed', () => bea.change(a.id, { title: 'A2', notes: 'Neu', priority: 'high' })],
       ['task.changed', () => bea.change(a.id, { assigneeId: bea.id })],
       ['task.changed', () => alex.send('PATCH', `/tasks/${a.id}`, { due, repeat })],

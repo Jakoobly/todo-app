@@ -16,6 +16,7 @@ export const draftOf = ({
   due,
   repeat,
   assigneeId,
+  sectionId,
   after,
 }: Task) => ({
   title,
@@ -25,6 +26,7 @@ export const draftOf = ({
   place,
   listId,
   assigneeId: assigneeId ?? '',
+  sectionId: sectionId ?? '',
   date: due?.date ?? '',
   time: due?.time ?? '',
   endDate: due?.end?.date ?? '',
@@ -42,7 +44,7 @@ function dueOf({ date, time, endDate, endTime }: Draft, timeZone: string): Due |
 
 /** Only the fields that differ, so that changes from another device to other fields survive. */
 export function changesOf(task: Task, draft: Draft): TaskChange {
-  const { title, notes, priority, status, place, listId, assigneeId } = draft;
+  const { title, notes, priority, status, place, listId, assigneeId, sectionId } = draft;
   // An existing task keeps its time zone, even when it is edited while travelling.
   const due = dueOf(draft, task.due?.timeZone ?? deviceTimeZone());
   const repeat = due && repeatOf(draft.repeat);
@@ -54,6 +56,7 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
     place: place.trim(),
     listId,
     assigneeId: assigneeId || null,
+    sectionId: sectionId || null,
     due,
     repeat,
   };

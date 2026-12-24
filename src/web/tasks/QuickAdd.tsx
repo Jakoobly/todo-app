@@ -6,14 +6,20 @@ import { errorText } from '../api/client.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { createTask } from './queries.ts';
 
-type QuickAddProps = { listId: string; parentId?: string; due?: Due; label?: string };
+type QuickAddProps = {
+  listId: string;
+  parentId?: string;
+  sectionId?: string;
+  due?: Due;
+  label?: string;
+  focused?: boolean;
+};
 
 /** One tap, type, Enter. The field stays active for the next task. */
-export function QuickAdd({ listId, parentId, due, label = 'Neue Aufgabe' }: QuickAddProps) {
+export function QuickAdd({ label = 'Neue Aufgabe', focused = false, ...task }: QuickAddProps) {
   const input = useRef<HTMLInputElement>(null);
   const { mutate, error, isPending } = useMutation({
-    mutationFn: (title: string) =>
-      createTask({ listId, title, ...(parentId ? { parentId } : {}), ...(due ? { due } : {}) }),
+    mutationFn: (title: string) => createTask({ ...task, title }),
     // The text only disappears once the server has it.
     onSuccess: () => {
       if (input.current) input.current.value = '';
@@ -33,6 +39,8 @@ export function QuickAdd({ listId, parentId, due, label = 'Neue Aufgabe' }: Quic
         <Plus aria-hidden size={22} className="shrink-0 text-secondary" />
         <input
           ref={input}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- only set for a field that was just asked for
+          autoFocus={focused}
           aria-label={label}
           placeholder={label}
           maxLength={300}

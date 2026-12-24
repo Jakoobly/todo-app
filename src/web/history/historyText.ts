@@ -6,6 +6,8 @@ import { repeatText } from '../tasks/repeatDraft.ts';
 
 const memberIn = (changes: Change[]) => changes.find(({ field }) => field === 'member');
 
+const nameIn = (changes: Change[]) => changes.find(({ field }) => field === 'name');
+
 /** What someone did, to be read after their name. */
 const actions: Record<HistoryKind, (entry: HistoryEntry) => string> = {
   'list.created': () => 'hat die Liste angelegt',
@@ -13,6 +15,9 @@ const actions: Record<HistoryKind, (entry: HistoryEntry) => string> = {
   'list.deleted': () => 'hat die Liste gelöscht',
   'list.restored': () => 'hat die Liste wiederhergestellt',
   'list.ordered': () => 'hat die Reihenfolge geändert',
+  'section.created': ({ changes }) => `hat den Abschnitt „${nameIn(changes)?.to}“ angelegt`,
+  'section.renamed': () => 'hat einen Abschnitt umbenannt',
+  'section.deleted': ({ changes }) => `hat den Abschnitt „${nameIn(changes)?.from}“ gelöscht`,
   'member.added': ({ changes }) => `hat ${memberIn(changes)?.to} hinzugefügt`,
   'member.joined': () => 'ist über den Link beigetreten',
   'member.role': ({ changes }) => `hat die Rechte von ${memberIn(changes)?.to} geändert`,
@@ -79,6 +84,8 @@ function valuesOf(change: Change): [label: string, from: string, to: string] | u
       ];
     case 'after':
       return ['Erst nach', change.from, change.to];
+    case 'section':
+      return ['Abschnitt', change.from, change.to];
     case 'subtasks':
       return ['Untertickets erledigt', String(change.from), String(change.to)];
     case 'goal':
@@ -91,10 +98,11 @@ function valuesOf(change: Change): [label: string, from: string, to: string] | u
 }
 
 /** One line per changed field, for example "Ort: Büro → Zuhause". */
-export const changeTexts = ({ changes }: HistoryEntry): string[] =>
+export const changeTexts = ({ kind, changes }: HistoryEntry): string[] =>
   changes.flatMap((change) => {
     const values = valuesOf(change);
-    if (!values) return [];
+    // The sentence already names a section that is new or gone.
+    if (!values || kind === 'section.created' || kind === 'section.deleted') return [];
     const [label, from, to] = values;
     // A right that was given for the first time has no old value.
     if (change.field === 'role' && !from) return [`${label}: ${to}`];

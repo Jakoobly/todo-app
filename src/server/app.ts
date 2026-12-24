@@ -13,6 +13,7 @@ import { createCommentRoutes } from './comments/routes.ts';
 import type { Database } from './db/database.ts';
 import { Problem } from './problem.ts';
 import { createHistoryRoutes } from './history/routes.ts';
+import { createHeadingRoutes } from './lists/heading-routes.ts';
 import { createListRoutes } from './lists/routes.ts';
 import { createSharingRoutes } from './lists/sharing-routes.ts';
 import { createArchiveRoutes } from './tasks/archive-routes.ts';
@@ -70,6 +71,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api', createLinkRoutes({ auth, db, logEvent }));
   app.route('/api/admin', createAdminRoutes({ db, backup, appUrl, logEvent }));
   app.route('/api/lists', createListRoutes({ db }));
+  app.route('/api', createHeadingRoutes({ db }));
   app.route('/api', createSharingRoutes({ db, appUrl, logEvent }));
   app.route('/api', createTaskRoutes({ db }));
   app.route('/api', createCommentRoutes({ db }));

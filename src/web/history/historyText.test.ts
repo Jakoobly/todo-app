@@ -26,6 +26,13 @@ it('says who did what', () => {
   );
 });
 
+it('names sections once', () => {
+  const changes = [{ field: 'name' as const, from: 'Obst', to: '' }];
+  const deleted = entry({ kind: 'section.deleted', task: null, changes });
+  expect(entryText(deleted)).toBe('Alex hat den Abschnitt „Obst“ gelöscht');
+  expect(changeTexts(deleted)).toEqual([]);
+});
+
 it('shows the old and the new value, with dates that stay true', () => {
   const now = new Date();
   const today = `${now.getFullYear()}-06-15`;

@@ -1,13 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowUpDown,
-  ChevronRight,
-  List as ListIcon,
-  Plus,
-  Trash2,
-  UserCheck,
-  Users,
-} from 'lucide-react';
+import { ArrowUpDown, FolderPlus, List as ListIcon, Plus, Trash2, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorText } from '../api/client.ts';
@@ -15,15 +7,19 @@ import { Page } from '../layout/Page.tsx';
 import { Button } from '../ui/Button.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { LinkRow } from '../ui/LinkRow.tsx';
+import { ListGroup } from './ListGroup.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
+import { ListRows } from './ListRows.tsx';
 import { OrderSheet } from './OrderSheet.tsx';
-import { sharedText } from './sharing.ts';
-import { createList, listsQuery, orderLists } from './queries.ts';
+import { createGroup, createList, groupsQuery, listsQuery, orderLists } from './queries.ts';
 
 export function ListsPage() {
-  const [open, setOpen] = useState<'new' | 'order'>();
+  const [open, setOpen] = useState<'new' | 'group' | 'order'>();
   const { data, error, isPending, refetch } = useQuery(listsQuery);
+  const { data: groups = [] } = useQuery(groupsQuery);
   const close = () => setOpen(undefined);
+  // Also catches lists whose group is not loaded yet, so that none is ever missing.
+  const single = data?.filter(({ groupId }) => !groups.some(({ id }) => id === groupId)) ?? [];
 
   return (
     <Page
@@ -44,47 +40,43 @@ export function ListsPage() {
           Lege eine an, um Aufgaben zu sammeln.
         </EmptyState>
       )}
-      {data && data.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
-          {data.map((list) => (
-            <li key={list.id}>
-              <Link
-                to={`/listen/${list.id}`}
-                className="flex min-h-14 items-center gap-3 px-4 py-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block wrap-anywhere">{list.name}</span>
-                  {list.members.length > 1 && (
-                    <span className="flex items-center gap-1.5 text-sm text-secondary">
-                      <Users aria-hidden size={14} className="shrink-0" />
-                      <span className="truncate">{sharedText(list)}</span>
-                    </span>
-                  )}
-                </span>
-                <ChevronRight aria-hidden size={18} className="text-secondary" />
-              </Link>
-            </li>
+      {data && (
+        <div className="space-y-4">
+          {single.length > 0 && <ListRows lists={single} />}
+          {groups.map((group) => (
+            <ListGroup
+              key={group.id}
+              group={group}
+              lists={data.filter(({ groupId }) => groupId === group.id)}
+            />
           ))}
-        </ul>
+        </div>
       )}
-      <div className="mt-6 flex flex-wrap justify-between gap-2">
+      <div className="mt-6 flex flex-wrap gap-2">
+        {data && data.length > 0 && (
+          <Button variant="plain" onClick={() => setOpen('group')}>
+            <FolderPlus aria-hidden size={18} /> Neue Gruppe
+          </Button>
+        )}
+        {data && data.length + groups.length > 1 && (
+          <Button variant="plain" onClick={() => setOpen('order')}>
+            <ArrowUpDown aria-hidden size={18} /> Sortieren
+          </Button>
+        )}
         <Link
           to="/papierkorb"
           className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 hover:bg-subtle"
         >
           <Trash2 aria-hidden size={18} /> Papierkorb
         </Link>
-        {data && data.length > 1 && (
-          <Button variant="plain" onClick={() => setOpen('order')}>
-            <ArrowUpDown aria-hidden size={18} /> Sortieren
-          </Button>
-        )}
       </div>
 
       {open === 'new' && <ListNameSheet title="Neue Liste" save={createList} onClose={close} />}
+      {open === 'group' && <ListNameSheet title="Neue Gruppe" save={createGroup} onClose={close} />}
       {open === 'order' && data && (
         <OrderSheet
-          items={data.map(({ id, name }) => ({ id, title: name }))}
+          items={data.map(({ id, name, groupId }) => ({ id, title: name, headingId: groupId }))}
+          headings={groups}
           save={orderLists}
           onClose={close}
         />

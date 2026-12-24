@@ -5,6 +5,7 @@ import {
   History,
   List as ListIcon,
   Pencil,
+  Rows3,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -24,10 +25,19 @@ import { Dialog } from '../ui/Dialog.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { showToast } from '../ui/Toast.tsx';
+import { GroupChoice } from './GroupChoice.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
 import { OrderSheet } from './OrderSheet.tsx';
 import { ShareSheet } from './ShareSheet.tsx';
-import { deleteList, listsQuery, refreshAll, renameList, restoreList } from './queries.ts';
+import { TaskSection } from './TaskSection.tsx';
+import {
+  createSection,
+  deleteList,
+  listsQuery,
+  refreshAll,
+  renameList,
+  restoreList,
+} from './queries.ts';
 
 export function ListPage() {
   const { id = '' } = useParams();
@@ -42,13 +52,16 @@ export function ListPage() {
   return <NotFoundPage />;
 }
 
-type Open = 'menu' | 'share' | 'history' | 'rename' | 'order' | 'delete';
+type Open = 'menu' | 'share' | 'history' | 'rename' | 'section' | 'order' | 'delete';
 
 function ListContent({ list }: { list: List }) {
   const [open, setOpen] = useState<Open>();
   const { data: tasks, error, isPending, refetch } = useQuery(tasksQuery(list.id));
   const close = () => setOpen(undefined);
   const canEdit = list.role !== 'view';
+  // Also catches tasks whose section is not loaded yet, so that none is ever missing.
+  const single =
+    tasks?.filter(({ sectionId }) => !list.sections.some(({ id }) => id === sectionId)) ?? [];
 
   return (
     <Page
@@ -67,13 +80,22 @@ function ListContent({ list }: { list: List }) {
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       <div className="space-y-3">
-        {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
-        {tasks?.length === 0 && !canEdit && (
+        <TaskList tasks={single} />
+        {tasks?.length === 0 && list.sections.length === 0 && !canEdit && (
           <EmptyState icon={ListIcon} title="Nichts offen">
             Neue Aufgaben erscheinen hier von selbst.
           </EmptyState>
         )}
         {tasks && canEdit && <QuickAdd listId={list.id} />}
+        {tasks &&
+          list.sections.map((section) => (
+            <TaskSection
+              key={section.id}
+              list={list}
+              section={section}
+              tasks={tasks.filter(({ sectionId }) => sectionId === section.id)}
+            />
+          ))}
       </div>
       <ListMenu list={list} tasks={tasks ?? []} open={open} setOpen={setOpen} close={close} />
     </Page>
@@ -116,7 +138,23 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
   if (open === 'share') return <ShareSheet list={list} onClose={close} />;
   if (open === 'history') return <HistorySheet path={`/lists/${list.id}`} onClose={close} />;
   if (open === 'order') {
-    return <OrderSheet items={tasks} save={(ids) => orderTasks(list.id, ids)} onClose={close} />;
+    return (
+      <OrderSheet
+        items={tasks.map(({ id, title, sectionId }) => ({ id, title, headingId: sectionId }))}
+        headings={list.sections}
+        save={(order) => orderTasks(list.id, order)}
+        onClose={close}
+      />
+    );
+  }
+  if (open === 'section') {
+    return (
+      <ListNameSheet
+        title="Neuer Abschnitt"
+        save={(name) => createSection(list.id, name)}
+        onClose={close}
+      />
+    );
   }
   return (
     <>
@@ -134,11 +172,17 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
             <Pencil aria-hidden size={18} /> Umbenennen
           </Button>
         )}
-        {canEdit && tasks.length > 1 && (
+        {canEdit && (
+          <Button className="w-full" onClick={() => setOpen('section')}>
+            <Rows3 aria-hidden size={18} /> Neuer Abschnitt
+          </Button>
+        )}
+        {canEdit && tasks.length + list.sections.length > 1 && (
           <Button className="w-full" onClick={() => setOpen('order')}>
             <ArrowUpDown aria-hidden size={18} /> Aufgaben sortieren
           </Button>
         )}
+        <GroupChoice list={list} />
         {list.role === 'owner' && (
           <Button variant="danger" className="w-full" onClick={() => setOpen('delete')}>
             <Trash2 aria-hidden size={18} /> Liste löschen

@@ -10,6 +10,9 @@ export const historyKindSchema = z.enum([
   'list.deleted',
   'list.restored',
   'list.ordered',
+  'section.created',
+  'section.renamed',
+  'section.deleted',
   'member.added',
   'member.joined',
   'member.role',
@@ -46,6 +49,8 @@ export const changeSchema = z.discriminatedUnion('field', [
   change('role', shareRoleSchema.nullable()),
   /** Titles of the tasks that have to be done first. */
   change('after', z.string()),
+  /** Name of the section, empty for none. */
+  change('section', z.string()),
   /** How many direct subtasks are done. */
   change('subtasks', z.int()),
   /** Status of the goal above. */

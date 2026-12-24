@@ -27,17 +27,19 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
 
   return (
     <>
-      <List>
-        {tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            now={now}
-            showList={showList}
-            onOpen={() => setOpen(task)}
-          />
-        ))}
-      </List>
+      {tasks.length > 0 && (
+        <List>
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              now={now}
+              showList={showList}
+              onOpen={() => setOpen(task)}
+            />
+          ))}
+        </List>
+      )}
       {open && (
         <TaskDetails
           task={tasks.find(({ id }) => id === open.id) ?? open}

@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
-import { orderSchema, saveListSchema } from '../../shared/lists.ts';
+import { chooseGroupSchema, orderSchema, saveListSchema } from '../../shared/lists.ts';
 import type { AppEnv } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
 import { readBody } from '../problem.ts';
-import { createList, listLists, orderLists, renameList, trashList } from './lists.ts';
+import { chooseGroup, createList, listLists, orderLists, renameList, trashList } from './lists.ts';
 
 const invalidName = 'Bitte gib einen Namen mit höchstens 80 Zeichen ein';
 
@@ -18,8 +18,13 @@ export function createListRoutes({ db }: { db: Database }) {
   });
 
   app.post('/order', async (c) => {
-    const { ids } = await readBody(c, orderSchema, 'Ungültige Reihenfolge');
-    return c.json(orderLists(db, c.get('user').id, ids));
+    const order = await readBody(c, orderSchema, 'Ungültige Reihenfolge');
+    return c.json(orderLists(db, c.get('user').id, order));
+  });
+
+  app.post('/:id/group', async (c) => {
+    const { groupId } = await readBody(c, chooseGroupSchema, 'Ungültige Gruppe');
+    return c.json(chooseGroup(db, c.get('user').id, c.req.param('id'), groupId));
   });
 
   app.patch('/:id', async (c) => {

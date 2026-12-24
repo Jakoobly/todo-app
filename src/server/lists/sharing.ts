@@ -252,7 +252,7 @@ export function handOverLists(tx: Transaction, userId: string) {
       changes: [{ field: 'member', from: userId, to: heir.userId }],
     });
     tx.update(lists)
-      .set({ ownerId: heir.userId, position: heir.position })
+      .set({ ownerId: heir.userId, position: heir.position, groupId: heir.groupId })
       .where(eq(lists.id, listId))
       .run();
   }

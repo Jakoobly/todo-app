@@ -12,9 +12,10 @@ import {
   taskWithSubtasksSchema,
   trashSchema,
 } from '../../shared/tasks.ts';
+import type { Order } from '../../shared/lists.ts';
 import { api, errorText } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
-import { refreshInterval } from '../lists/queries.ts';
+import { refreshAll, refreshInterval } from '../lists/queries.ts';
 import { deviceTimeZone } from './dueText.ts';
 import { ask } from '../ui/Question.tsx';
 import { showToast } from '../ui/Toast.tsx';
@@ -118,9 +119,9 @@ export function askForSubtasks({ subtasks: { done, total } }: Task) {
   });
 }
 
-export async function orderTasks(listId: string, ids: string[]) {
-  await api(`/lists/${listId}/tasks/order`, tasksSchema, { method: 'POST', body: { ids } });
-  await refreshTasks();
+export async function orderTasks(listId: string, order: Order) {
+  await api(`/lists/${listId}/tasks/order`, tasksSchema, { method: 'POST', body: order });
+  await refreshAll();
 }
 
 export async function restoreTask(id: string) {
