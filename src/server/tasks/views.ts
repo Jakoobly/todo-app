@@ -1,8 +1,9 @@
-import { and, desc, eq, isNotNull, ne, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, ne, type SQL, sql } from 'drizzle-orm';
 import type { Task, TaskPage } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { foldText } from '../db/fold.ts';
 import { tasks } from '../db/schema.ts';
+import { isShared } from '../lists/lists.ts';
 import { selectTasks, toTask } from './tasks.ts';
 
 const dateIn = (instant: number, timeZone: string) =>
@@ -15,7 +16,7 @@ const dateIn = (instant: number, timeZone: string) =>
  * The day on which the task appears for a person in this time zone. A date without a time is the
  * same day everywhere.
  */
-const dayOf = ({ due, dueAt }: Task, timeZone: string): string =>
+const dayOf = ({ due, dueAt }: Pick<Task, 'due' | 'dueAt'>, timeZone: string): string =>
   due?.time && dueAt ? dateIn(Date.parse(dueAt), timeZone) : (due?.date ?? '');
 
 /** Open tasks with a date, by day. Within a day, those without a time come first. */
@@ -31,11 +32,22 @@ export function listPlanned(db: Database, userId: string, timeZone: string): Tas
     .map(({ task }) => task);
 }
 
-/** Everything that is due up to and including today. */
+/** Everything that is due up to and including today, except what others take care of. */
 export function listToday(db: Database, userId: string, timeZone: string): Task[] {
   const today = dateIn(Date.now(), timeZone);
-  return listPlanned(db, userId, timeZone).filter((task) => dayOf(task, timeZone) <= today);
+  return listPlanned(db, userId, timeZone).filter(
+    ({ assigneeId, ...task }) =>
+      (assigneeId === null || assigneeId === userId) && dayOf(task, timeZone) <= today,
+  );
 }
+
+/** Open tasks that this person takes care of in shared lists, those with a date first. */
+export const listAssigned = (db: Database, userId: string): Task[] =>
+  selectTasks(db, userId, and(eq(tasks.assigneeId, userId), isShared, ne(tasks.status, 'done')))
+    .orderBy(asc(tasks.createdAt), asc(tasks.id))
+    .all()
+    .map(toTask)
+    .toSorted((a, b) => (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9'));
 
 const resultLimit = 100;
 

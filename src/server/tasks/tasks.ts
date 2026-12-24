@@ -6,14 +6,16 @@ import type { createTaskSchema, Status, Task, updateTaskSchema } from '../../sha
 import type { Database, Transaction } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
 import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
-import { accessibleTo, requireRole } from '../lists/lists.ts';
+import { accessibleTo, isParticipant, isShared, requireRole } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
 
-type Row = typeof tasks.$inferSelect;
+type StoredRow = typeof tasks.$inferSelect;
+/** A task together with what its list says about it. */
+type Row = StoredRow & { ownerId: string; shared: number };
 type Connection = Database | Transaction;
 
-const dueOf = (row: Row): Due | null =>
+const dueOf = (row: StoredRow): Due | null =>
   row.dueDate && row.dueTimeZone
     ? {
         date: row.dueDate,
@@ -34,6 +36,7 @@ const dueColumns = (due: Due | null) => ({
 
 export function toTask(row: Row): Task {
   const { id, listId, title, notes, priority, place, status, completedAt, repeat } = row;
+  const assigneeId = row.assigneeId ?? (row.shared ? null : row.ownerId);
   const due = dueOf(row);
   const dueAt = due && dueInstant(due);
   const overdueAt = due && (endInstant(due) ?? dueAt);
@@ -48,6 +51,7 @@ export function toTask(row: Row): Task {
     completedAt: completedAt?.toISOString() ?? null,
     due,
     repeat,
+    assigneeId,
     dueAt: dueAt?.toISOString() ?? null,
     overdueAt: overdueAt?.toISOString() ?? null,
   };
@@ -56,7 +60,11 @@ export function toTask(row: Row): Task {
 /** Every read goes through here, so that no query can forget whose tasks these are. */
 export const selectTasks = (db: Connection, userId: string, condition?: SQL) =>
   db
-    .select(getTableColumns(tasks))
+    .select({
+      ...getTableColumns(tasks),
+      ownerId: lists.ownerId,
+      shared: isShared.mapWith(Number),
+    })
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
     .where(and(accessibleTo(userId), isNull(tasks.deletedAt), condition));
@@ -82,6 +90,12 @@ export function listTasks(db: Connection, userId: string, listId: string): Task[
 const endOfList = (listId: string) =>
   sql<number>`(select coalesce(max(position), 0) + 1 from tasks where list_id = ${listId})`;
 
+function requireParticipant(db: Connection, listId: string, userId: string | null) {
+  if (userId !== null && !isParticipant(db, listId, userId)) {
+    throw new Problem(400, 'Diese Person ist in der Liste nicht dabei');
+  }
+}
+
 const repeatNeedsDate = 'Eine Wiederholung braucht ein Datum';
 
 function checkDue(due: Due | null | undefined) {
@@ -96,9 +110,10 @@ export function createTask(
   const { due, listId, ...values } = input;
   checkDue(due);
   if (values.repeat && !due) throw new Problem(400, repeatNeedsDate);
-  requireRole(db, userId, listId, 'edit');
-  return toTask(
-    db
+  return db.transaction((tx) => {
+    requireRole(tx, userId, listId, 'edit');
+    requireParticipant(tx, listId, values.assigneeId);
+    const { id } = tx
       .insert(tasks)
       .values({
         ...values,
@@ -107,26 +122,27 @@ export function createTask(
         repeatAnchor: values.repeat && due ? due.date : null,
         position: endOfList(listId),
       })
-      .returning()
-      .get(),
-  );
+      .returning({ id: tasks.id })
+      .get();
+    return toTask(findRow(tx, userId, id));
+  });
 }
 
 /** Completing twice keeps the first time, for example after a double tap. */
-const statusColumns = (row: Row, status: Status) => ({
+const statusColumns = (row: StoredRow, status: Status) => ({
   status,
   completedAt: status === 'done' ? (row.completedAt ?? new Date()) : null,
 });
 
 /** A new date or unit starts a new rhythm. Any other change keeps the old one. */
-function repeatColumns(row: Row, repeat: Repeat | null, dueDate: string | null) {
+function repeatColumns(row: StoredRow, repeat: Repeat | null, dueDate: string | null) {
   if (!repeat) return { repeat: null, repeatAnchor: null };
   if (!dueDate) throw new Problem(400, repeatNeedsDate);
   const keepsRhythm = dueDate === row.dueDate && repeat.unit === row.repeat?.unit;
   return { repeat, repeatAnchor: keepsRhythm ? row.repeatAnchor : dueDate };
 }
 
-function createFollower(tx: Transaction, row: Row) {
+function createFollower(tx: Transaction, row: StoredRow) {
   const due = dueOf(row);
   if (!due || !row.repeat || !row.repeatAnchor || !row.completedAt) return;
   const { repeat, repeatAnchor: anchor, completedAt } = row;
@@ -140,6 +156,7 @@ function createFollower(tx: Transaction, row: Row) {
       notes: row.notes,
       priority: row.priority,
       place: row.place,
+      assigneeId: row.assigneeId,
       position: row.position,
       ...dueColumns(next.due),
       repeat: next.repeat,
@@ -153,7 +170,7 @@ function createFollower(tx: Transaction, row: Row) {
 }
 
 /** Keeps the rule that a series has only one open task when a finished one is opened again. */
-function removeFollower(tx: Transaction, row: Row) {
+function removeFollower(tx: Transaction, row: StoredRow) {
   const follower = tx.select().from(tasks).where(eq(tasks.repeatedFromId, row.id)).get();
   if (!follower) return;
   const isFollower = eq(tasks.id, follower.id);
@@ -182,13 +199,18 @@ export function updateTask(
   taskId: string,
   change: z.output<typeof updateTaskSchema>,
 ): Task {
-  const { due, listId, status, repeat, ...values } = change;
+  const { due, listId, status, repeat, assigneeId, ...values } = change;
   checkDue(due);
   return db.transaction((tx) => {
     const row = findRow(tx, userId, taskId);
-    requireRole(tx, userId, row.listId, 'edit');
+    // Whoever takes care of a task may always say how far it is.
+    const reportsStatus = row.assigneeId === userId && Object.keys(change).join() === 'status';
+    requireRole(tx, userId, row.listId, reportsStatus ? 'view' : 'edit');
     const moves = listId !== undefined && listId !== row.listId;
-    if (moves) requireRole(tx, userId, listId, 'edit');
+    const targetList = moves ? listId : row.listId;
+    if (moves) requireRole(tx, userId, targetList, 'edit');
+    if (assigneeId) requireParticipant(tx, targetList, assigneeId);
+    const nextAssignee = assigneeId === undefined ? row.assigneeId : assigneeId;
     const nextRepeat = repeat === undefined ? row.repeat : repeat;
     const nextDate = due === undefined ? row.dueDate : (due?.date ?? null);
     tx.update(tasks)
@@ -200,6 +222,7 @@ export function updateTask(
         ...(due === undefined ? {} : dueColumns(due)),
         ...repeatColumns(row, nextRepeat, nextDate),
         ...(moves ? { listId, position: endOfList(listId) } : {}),
+        assigneeId: isParticipant(tx, targetList, nextAssignee) ? nextAssignee : null,
       })
       .where(eq(tasks.id, taskId))
       .run();

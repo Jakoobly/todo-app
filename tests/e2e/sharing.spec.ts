@@ -89,3 +89,35 @@ test('joins through a link after signing in, and the link can be ended', async (
   await other.goto(path);
   await expect(other.getByRole('alert')).toContainText('gilt nicht mehr');
 });
+
+test('assigns a task that the other person finds and completes', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const name = await openNewList(page);
+  const title = `Kuchen ${name}`;
+  await add(page, title);
+  await shareWith(page, partner.name, 'Nur ansehen');
+  await row(page, title).click();
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  await sheet.getByRole('button', { name: 'Zuständig' }).click();
+  await sheet.getByLabel('Zuständig').selectOption(partner.name);
+  await expectNoViolations(page);
+  await sheet.getByRole('button', { name: 'Sichern' }).click();
+  await expect(page.getByText(`Zuständig: ${partner.name}`)).toBeAttached();
+
+  const other = await openPartner(browser, baseURL);
+  await other.goto('/listen');
+  await other.getByRole('link', { name: 'Mir zugewiesen' }).click();
+  await row(other, title).click();
+  await other.getByRole('dialog').getByText('In Arbeit').click();
+  await expect(other.getByRole('radio', { name: 'In Arbeit' })).toBeChecked();
+  await expectNoViolations(other);
+  await other.getByRole('button', { name: 'Fertig' }).click();
+  await expect(row(other, title)).toContainText('In Arbeit');
+  await other.getByRole('button', { name: `${title} abhaken` }).click();
+  await expect(other.getByText(title)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: `${title} abhaken` })).toHaveCount(0);
+});

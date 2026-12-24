@@ -1,8 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Circle, CircleCheck } from 'lucide-react';
 import { useState } from 'react';
+import type { Member } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { urgencyOf } from '../../shared/urgency.ts';
+import { useMe } from '../auth/me.ts';
+import { Avatar } from '../ui/Avatar.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { listsQuery } from '../lists/queries.ts';
 import { dueText } from './dueText.ts';
@@ -23,11 +26,11 @@ type TaskListProps = {
 export function TaskList({ tasks, showList = false }: TaskListProps) {
   const now = useNow();
   const { data: lists = [] } = useQuery(listsQuery);
+  const me = useMe();
+  const listOf = ({ listId }: Task) => lists.find(({ id }) => id === listId);
   // Until the lists are loaded, nothing is offered that the server might refuse.
-  const canEdit = ({ listId }: Task) =>
-    lists.some(({ id, role }) => id === listId && role !== 'view');
-  const listName = ({ listId }: Task) =>
-    showList ? lists.find(({ id }) => id === listId)?.name : undefined;
+  const canEdit = (task: Task) => (listOf(task)?.role ?? 'view') !== 'view';
+  const canCheck = (task: Task) => canEdit(task) || task.assigneeId === me.id;
   // Holds the task as it was when opened, so that a refresh cannot change the form underneath.
   const [open, setOpen] = useState<Task>();
   const Details = open && !canEdit(open) ? TaskInfoSheet : TaskSheet;
@@ -38,10 +41,13 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
         {tasks.map((task) => (
           <ListRow
             key={task.id}
-            leading={<CheckButton task={task} disabled={!canEdit(task)} />}
+            leading={<CheckButton task={task} disabled={!canCheck(task)} />}
             title={task.title}
-            detail={[...detailsOf(task, now), listName(task)].filter(Boolean).join(' · ')}
+            detail={[...detailsOf(task, now), showList && listOf(task)?.name]
+              .filter(Boolean)
+              .join(' · ')}
             status={urgencyOf(task, now)}
+            trailing={<Assignee task={task} members={listOf(task)?.members ?? []} />}
             onOpen={() => setOpen(task)}
           />
         ))}
@@ -49,6 +55,12 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
       {open && <Details task={open} onClose={() => setOpen(undefined)} />}
     </>
   );
+}
+
+/** Only in shared lists, because in private ones the answer is always the same. */
+function Assignee({ task, members }: { task: Task; members: Member[] }) {
+  const person = members.length > 1 && members.find(({ id }) => id === task.assigneeId);
+  return person ? <Avatar name={person.name} /> : null;
 }
 
 const detailsOf = ({ due, status, priority, repeat }: Task, now: Date) => [

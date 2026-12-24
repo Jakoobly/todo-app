@@ -2,7 +2,7 @@ import { and, desc, eq, getTableColumns, isNotNull, lte, ne } from 'drizzle-orm'
 import type { TaskPage, Trash } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { lists, tasks } from '../db/schema.ts';
-import { accessibleTo, ownedBy, requireRole, roleOf } from '../lists/lists.ts';
+import { accessibleTo, isShared, ownedBy, requireRole, roleOf } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { keptUntil } from '../retention.ts';
 import { selectTasks, toTask } from './tasks.ts';
@@ -35,7 +35,11 @@ export function listTrash(db: Database, userId: string): Trash {
     .orderBy(desc(lists.deletedAt))
     .all();
   const deletedTasks = db
-    .select(getTableColumns(tasks))
+    .select({
+      ...getTableColumns(tasks),
+      ownerId: lists.ownerId,
+      shared: isShared.mapWith(Number),
+    })
     .from(tasks)
     .innerJoin(lists, eq(tasks.listId, lists.id))
     .where(and(accessibleTo(userId), isNotNull(tasks.deletedAt), ne(roleOf(userId), 'view')))

@@ -199,6 +199,8 @@ export const tasks = sqliteTable(
     status: text({ enum: ['open', 'in_progress', 'waiting', 'done'] })
       .notNull()
       .default('open'),
+    /** At most one person, always someone who takes part in the list. */
+    assigneeId: text().references(() => users.id, { onDelete: 'set null' }),
     /** Set exactly while the status is "done". */
     completedAt: instant(),
     /** Free text for information only, never looked up anywhere. */
@@ -226,6 +228,7 @@ export const tasks = sqliteTable(
   },
   (table) => [
     index('tasks_list_id_idx').on(table.listId),
+    index('tasks_assignee_id_idx').on(table.assigneeId),
     uniqueIndex('tasks_repeated_from_id_idx').on(table.repeatedFromId),
     check(
       'tasks_due_complete',

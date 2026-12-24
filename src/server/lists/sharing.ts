@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { sharePreviewSchema, ShareRole } from '../../shared/lists.ts';
 import type { Contact } from '../../shared/people.ts';
 import type { Database, Transaction } from '../db/database.ts';
-import { listMembers, lists, shareLinks, users } from '../db/schema.ts';
+import { listMembers, lists, shareLinks, tasks, users } from '../db/schema.ts';
 import { hashToken } from '../people/links.ts';
 import { Problem } from '../problem.ts';
 import { nextPosition, requireRole } from './lists.ts';
@@ -82,6 +82,7 @@ export function removeMember(db: Database, actorId: string, listId: string, user
     }
     if (!findMember(tx, listId, userId)) throw new Problem(404, noPerson);
     dropMember(tx, listId, userId);
+    clearAssignments(tx, listId, userId);
     // The removed person may still have the link.
     if (!leaves) deleteLink(tx, listId);
   });
@@ -90,6 +91,14 @@ export function removeMember(db: Database, actorId: string, listId: string, user
 function dropMember(tx: Transaction, listId: string, userId: string) {
   tx.delete(listMembers).where(isMember(listId, userId)).run();
 }
+
+/** Nobody stays responsible for a task that they can no longer see. */
+const clearAssignments = (tx: Transaction, listId: string, userId: string) =>
+  tx
+    .update(tasks)
+    .set({ assigneeId: null })
+    .where(and(eq(tasks.listId, listId), eq(tasks.assigneeId, userId)))
+    .run();
 
 const deleteLink = (tx: Transaction, listId: string) =>
   tx.delete(shareLinks).where(eq(shareLinks.listId, listId)).run();
@@ -166,7 +175,10 @@ export function joinByLink(db: Database, userId: string, token: string) {
  */
 export function handOverLists(tx: Transaction, userId: string) {
   const memberships = tx.select().from(listMembers).where(eq(listMembers.userId, userId)).all();
-  for (const { listId } of memberships) dropMember(tx, listId, userId);
+  for (const { listId } of memberships) {
+    dropMember(tx, listId, userId);
+    clearAssignments(tx, listId, userId);
+  }
 
   const owned = tx.select().from(lists).where(eq(lists.ownerId, userId)).all();
   for (const { id: listId } of owned) {
@@ -180,6 +192,7 @@ export function handOverLists(tx: Transaction, userId: string) {
     deleteLink(tx, listId);
     if (!heir) continue;
     dropMember(tx, listId, heir.userId);
+    clearAssignments(tx, listId, userId);
     tx.update(lists)
       .set({ ownerId: heir.userId, position: heir.position })
       .where(eq(lists.id, listId))

@@ -1,11 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, ChevronRight, List as ListIcon, Plus, Trash2, Users } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronRight,
+  List as ListIcon,
+  Plus,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorText } from '../api/client.ts';
 import { Page } from '../layout/Page.tsx';
 import { Button } from '../ui/Button.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
+import { LinkRow } from '../ui/LinkRow.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
 import { OrderSheet } from './OrderSheet.tsx';
 import { sharedText } from './sharing.ts';
@@ -25,6 +34,9 @@ export function ListsPage() {
         </Button>
       }
     >
+      <div className="mb-6 divide-y divide-line rounded-card bg-surface md:hidden">
+        <LinkRow to="/zugewiesen" icon={UserCheck} label="Mir zugewiesen" />
+      </div>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {data?.length === 0 && (

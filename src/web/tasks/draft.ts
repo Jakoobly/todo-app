@@ -6,13 +6,24 @@ import { repeatDraftOf, repeatOf } from './repeatDraft.ts';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** A task as form fields: everything is text, and empty means "not set". */
-export const draftOf = ({ title, notes, priority, status, place, listId, due, repeat }: Task) => ({
+export const draftOf = ({
   title,
   notes,
   priority,
   status,
   place,
   listId,
+  due,
+  repeat,
+  assigneeId,
+}: Task) => ({
+  title,
+  notes,
+  priority,
+  status,
+  place,
+  listId,
+  assigneeId: assigneeId ?? '',
   date: due?.date ?? '',
   time: due?.time ?? '',
   endDate: due?.end?.date ?? '',
@@ -29,7 +40,7 @@ function dueOf({ date, time, endDate, endTime }: Draft, timeZone: string): Due |
 
 /** Only the fields that differ, so that changes from another device to other fields survive. */
 export function changesOf(task: Task, draft: Draft): TaskChange {
-  const { title, notes, priority, status, place, listId } = draft;
+  const { title, notes, priority, status, place, listId, assigneeId } = draft;
   // An existing task keeps its time zone, even when it is edited while travelling.
   const due = dueOf(draft, task.due?.timeZone ?? deviceTimeZone());
   const repeat = due && repeatOf(draft.repeat);
@@ -40,6 +51,7 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
     status,
     place: place.trim(),
     listId,
+    assigneeId: assigneeId || null,
     due,
     repeat,
   };

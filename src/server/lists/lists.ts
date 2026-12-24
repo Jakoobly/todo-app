@@ -21,6 +21,19 @@ export const roleOf = (userId: string) =>
 export const accessibleTo = (userId: string) =>
   and(or(ownedBy(userId), sql`${membership(userId, 'role')} is not null`), isNull(lists.deletedAt));
 
+/** True as soon as there is anyone besides the owner. */
+export const isShared = sql`exists (select 1 from list_members m where m.list_id = lists.id)`;
+
+export function isParticipant(db: Connection, listId: string, userId: string | null): boolean {
+  if (userId === null) return false;
+  const found = db
+    .select({ role: roleOf(userId) })
+    .from(lists)
+    .where(eq(lists.id, listId))
+    .get();
+  return Boolean(found?.role);
+}
+
 const rank = { view: 0, edit: 1, owner: 2 };
 
 /**

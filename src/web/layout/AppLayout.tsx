@@ -7,6 +7,7 @@ import {
   Search,
   Settings,
   Sun,
+  UserCheck,
 } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Toast } from '../ui/Toast.tsx';
@@ -16,13 +17,15 @@ type NavigationItem = { to: string; label: string; Icon: LucideIcon };
 
 const today = { to: '/heute', label: 'Heute', Icon: Sun };
 const planned = { to: '/geplant', label: 'Geplant', Icon: CalendarDays };
+const assigned = { to: '/zugewiesen', label: 'Mir zugewiesen', Icon: UserCheck };
 const lists = { to: '/listen', label: 'Listen', Icon: List };
 const done = { to: '/erledigt', label: 'Erledigt', Icon: CircleCheck };
 const search = { to: '/suche', label: 'Suche', Icon: Search };
 const settings = { to: '/einstellungen', label: 'Einstellungen', Icon: Settings };
 
-const sidebarItems: NavigationItem[] = [today, planned, lists, done, search, settings];
-// Five targets fit next to each other at 360px. "Mehr" also leads to "Erledigt".
+const sidebarItems: NavigationItem[] = [today, planned, assigned, lists, done, search, settings];
+// Five targets fit next to each other at 360px. "Listen" also leads to "Mir zugewiesen"
+// and "Mehr" to "Erledigt".
 const tabItems: NavigationItem[] = [
   today,
   planned,

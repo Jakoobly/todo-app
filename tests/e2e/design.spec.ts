@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 const pages = [
   '/heute',
   '/geplant',
+  '/zugewiesen',
   '/suche',
   '/listen',
   '/erledigt',

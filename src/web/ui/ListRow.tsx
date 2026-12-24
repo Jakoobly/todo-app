@@ -8,6 +8,8 @@ type ListRowProps = {
   status?: Status | undefined;
   /** Control or symbol before the text. */
   leading?: ReactNode;
+  /** Short mark at the end, for example a person. */
+  trailing?: ReactNode;
   /** Opens the details. Without it the row is plain text. */
   onOpen?: () => void;
   /** The tap acts at once instead of opening a dialog. */
@@ -20,7 +22,8 @@ export function List({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListRow({ title, detail, status, leading, onOpen, plain }: ListRowProps) {
+export function ListRow(props: ListRowProps) {
+  const { title, detail, status, leading, trailing, onOpen, plain } = props;
   const text = (
     <>
       <span className="block wrap-anywhere">{title}</span>
@@ -48,6 +51,7 @@ export function ListRow({ title, detail, status, leading, onOpen, plain }: ListR
       ) : (
         <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
       )}
+      {trailing}
     </li>
   );
 }

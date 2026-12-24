@@ -37,6 +37,12 @@ const view = (name: 'today' | 'planned') =>
 export const todayQuery = view('today');
 export const plannedQuery = view('planned');
 
+export const assignedQuery = queryOptions({
+  queryKey: ['tasks', 'assigned'],
+  queryFn: () => api('/assigned', tasksSchema),
+  refetchInterval: refreshInterval,
+});
+
 export const searchQuery = (q: string, archive: boolean) =>
   queryOptions({
     queryKey: ['tasks', 'search', q, archive],
@@ -58,8 +64,9 @@ export async function createTask(task: NewTask) {
 }
 
 export async function updateTask(id: string, change: TaskChange) {
-  await api(`/tasks/${id}`, taskSchema, { method: 'PATCH', body: change });
+  const task = await api(`/tasks/${id}`, taskSchema, { method: 'PATCH', body: change });
   await refreshTasks();
+  return task;
 }
 
 export async function orderTasks(listId: string, ids: string[]) {

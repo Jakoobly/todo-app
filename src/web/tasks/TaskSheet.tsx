@@ -6,10 +6,12 @@ import {
   Flag,
   List as ListIcon,
   MapPin,
+  UserRound,
   StickyNote,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { Member } from '../../shared/lists.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { localDate } from '../../shared/urgency.ts';
 import { errorText } from '../api/client.ts';
@@ -33,6 +35,7 @@ type TaskSheetProps = { task: Task; onClose: () => void };
 export function TaskSheet({ task, onClose }: TaskSheetProps) {
   const [draft, setDraft] = useState(() => draftOf(task));
   const { data: lists = [] } = useQuery(listsQuery);
+  const members = lists.find(({ id }) => id === draft.listId)?.members ?? [];
   const targets = lists.filter(({ role }) => role !== 'view');
   const change = (values: Partial<Draft>) => setDraft((current) => ({ ...current, ...values }));
   const remove = useMutation({ mutationFn: () => deleteTask(task.id), onSuccess: onClose });
@@ -63,6 +66,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
         />
       </DetailGroup>
       <DetailGroup>
+        {members.length > 1 && <AssigneeRow draft={draft} change={change} members={members} />}
         <DetailRow icon={CircleDashed} label="Status" value={statusLabels[draft.status]}>
           <Segmented
             legend="Status"
@@ -138,6 +142,30 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
       </Button>
       {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
     </FormSheet>
+  );
+}
+
+type AssigneeRowProps = RowProps & { members: Member[] };
+
+function AssigneeRow({ draft, change, members }: AssigneeRowProps) {
+  const person = members.find(({ id }) => id === draft.assigneeId);
+  return (
+    <DetailRow icon={UserRound} label="Zuständig" value={person?.name ?? ''}>
+      <Select
+        label="Zuständig"
+        name="assigneeId"
+        // After choosing another list, the person may not take part there.
+        value={person?.id ?? ''}
+        onChange={(event) => change({ assigneeId: event.target.value })}
+      >
+        <option value="">Niemand</option>
+        {members.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </Select>
+    </DetailRow>
   );
 }
 

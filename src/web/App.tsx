@@ -10,6 +10,7 @@ import { JoinPage } from './lists/JoinPage.tsx';
 import { ListPage } from './lists/ListPage.tsx';
 import { ListsPage } from './lists/ListsPage.tsx';
 import { ArchivePage } from './tasks/ArchivePage.tsx';
+import { AssignedPage } from './tasks/AssignedPage.tsx';
 import { PlannedPage } from './tasks/PlannedPage.tsx';
 import { SearchPage } from './tasks/SearchPage.tsx';
 import { TodayPage } from './tasks/TodayPage.tsx';
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/heute" replace /> },
       { path: 'heute', element: <TodayPage /> },
       { path: 'geplant', element: <PlannedPage /> },
+      { path: 'zugewiesen', element: <AssignedPage /> },
       { path: 'listen', element: <ListsPage /> },
       { path: 'listen/:id', element: <ListPage /> },
       { path: 'teilen', element: <JoinPage /> },

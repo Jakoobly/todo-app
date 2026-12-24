@@ -18,6 +18,8 @@ const fields = {
   place: z.string().trim().max(200),
   due: dueSchema.nullable(),
   repeat: repeatSchema.nullable(),
+  /** Who takes care of it. In private lists this is always the owner. */
+  assigneeId: z.string().max(64).nullable(),
 };
 
 /** A new task needs nothing but a title. */
@@ -29,6 +31,7 @@ export const createTaskSchema = z.object({
   place: fields.place.default(''),
   due: fields.due.default(null),
   repeat: fields.repeat.default(null),
+  assigneeId: fields.assigneeId.default(null),
 });
 export type NewTask = z.input<typeof createTaskSchema>;
 
