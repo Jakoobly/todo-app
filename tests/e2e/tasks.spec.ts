@@ -275,3 +275,23 @@ test('a goal collects subtasks and asks before it is done', async ({ page }, { p
   await page.goto('/erledigt');
   await expect(page.getByRole('link', { name: goal })).toBeVisible();
 });
+
+test('a task waits for another one and says so', async ({ page }) => {
+  await openNewList(page);
+  await add(page, 'Ort buchen', 'Einladungen verschicken');
+  await row(page, 'Einladungen').click();
+  await page.getByRole('button', { name: 'Erst nach' }).click();
+  await page.getByRole('checkbox', { name: 'Ort buchen' }).check();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Sichern' }).click();
+
+  const waiting = page.getByRole('listitem').filter({ hasText: 'Einladungen' });
+  await expect(waiting).toContainText('Erst nach „Ort buchen“');
+  await waiting.getByRole('button').first().click();
+  await expect(page.getByRole('status').getByText('Erst nach „Ort buchen“')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ort buchen abhaken' }).click();
+  await expect(waiting).not.toContainText('Erst nach');
+  await page.getByRole('button', { name: 'Einladungen verschicken abhaken' }).click();
+  await expect(waiting).toBeHidden();
+});

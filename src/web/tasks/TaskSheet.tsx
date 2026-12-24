@@ -17,6 +17,7 @@ import { localDate } from '../../shared/urgency.ts';
 import { errorText } from '../api/client.ts';
 import { listsQuery } from '../lists/queries.ts';
 import { Button } from '../ui/Button.tsx';
+import { AfterRow } from './AfterRow.tsx';
 import { DetailGroup, DetailRow } from '../ui/DetailRow.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { Select, TextArea } from '../ui/fields.tsx';
@@ -112,6 +113,10 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
             onChange={(status) => change({ status })}
           />
         </DetailRow>
+        {/* Tasks only wait for tasks of their own list. */}
+        {draft.listId === task.listId && (
+          <AfterRow task={task} value={draft.after} onChange={(after) => change({ after })} />
+        )}
         <DetailRow
           icon={Flag}
           label="Priorität"

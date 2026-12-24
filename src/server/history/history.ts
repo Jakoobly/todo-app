@@ -29,7 +29,7 @@ export function record(tx: Transaction, { task, changes = [], ...event }: NewEve
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
       changes: changes.map((change) =>
-        change.field === 'notes'
+        change.field === 'notes' || change.field === 'after'
           ? { ...change, from: shorten(change.from), to: shorten(change.to) }
           : change,
       ),

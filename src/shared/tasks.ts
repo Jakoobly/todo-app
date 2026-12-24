@@ -38,7 +38,7 @@ export const createTaskSchema = z.object({
 export type NewTask = z.input<typeof createTaskSchema>;
 
 /** How many levels of subtasks a goal can have below it. */
-export const maxLevel = 1;
+export const maxLevel = 3;
 
 /** Only what is sent changes, so two devices can edit different fields of the same task. */
 export const updateTaskSchema = z
@@ -48,6 +48,8 @@ export const updateTaskSchema = z
     listId: z.string().max(64),
     /** Together with the status "done": also completes everything below that is still open. */
     completeSubtasks: z.literal(true),
+    /** The tasks that have to be done before this one, by id. Replaces the ones from before. */
+    after: z.array(z.string().max(64)).max(20),
   })
   .partial();
 export type TaskChange = z.input<typeof updateTaskSchema>;
@@ -71,6 +73,8 @@ export const taskSchema = z.object({
       ready: z.boolean(),
     })
     .nullable(),
+  /** What has to be done first. While one of these is open, the task cannot be completed. */
+  after: z.array(z.object({ id: z.string(), title: z.string(), done: z.boolean() })),
   /** When the task begins or, without a time, when its day is over. For comparing with "now". */
   dueAt: z.iso.datetime().nullable(),
   /** From here on the task counts as overdue. */
@@ -81,6 +85,11 @@ export type Task = z.infer<typeof taskSchema>;
 export const tasksSchema = z.array(taskSchema);
 
 export const taskWithSubtasksSchema = z.object({ task: taskSchema, subtasks: tasksSchema });
+/** Tasks that another one could wait for. */
+export const candidatesSchema = z.array(
+  z.object({ id: z.string(), title: z.string(), goal: z.string().nullable() }),
+);
+export type Candidates = z.infer<typeof candidatesSchema>;
 export type TaskWithSubtasks = z.infer<typeof taskWithSubtasksSchema>;
 
 /** Part of a longer list, for the archive and the search. */

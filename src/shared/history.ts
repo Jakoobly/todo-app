@@ -44,6 +44,8 @@ export const changeSchema = z.discriminatedUnion('field', [
   change('assignee', z.string().nullable()),
   change('member', z.string().nullable()),
   change('role', shareRoleSchema.nullable()),
+  /** Titles of the tasks that have to be done first. */
+  change('after', z.string()),
   /** How many direct subtasks are done. */
   change('subtasks', z.int()),
   /** Status of the goal above. */

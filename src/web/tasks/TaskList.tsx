@@ -8,6 +8,7 @@ import { CheckButton } from './CheckButton.tsx';
 import { dueText } from './dueText.ts';
 import { priorityLabels, statusLabels } from './labels.ts';
 import { isGoal, ProgressBar, progressText } from './Progress.tsx';
+import { blockedText } from './queries.ts';
 import { repeatText } from './repeatDraft.ts';
 import { TaskDetails } from './TaskDetails.tsx';
 import { useNow } from './useNow.ts';
@@ -77,6 +78,7 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
 const detailsOf = (task: Task, now: Date) => {
   const { due, status, priority, repeat, commentCount, subtasks } = task;
   return [
+    blockedText(task),
     isGoal(task) && progressText(subtasks),
     due && dueText(due, now),
     status !== 'done' && repeat && repeatText(repeat),

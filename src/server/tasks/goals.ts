@@ -2,6 +2,7 @@ import { eq, inArray } from 'drizzle-orm';
 import type { Transaction } from '../db/database.ts';
 import { tasks } from '../db/schema.ts';
 import { Problem } from '../problem.ts';
+import { requireFree } from './dependencies.ts';
 
 export type StoredRow = typeof tasks.$inferSelect;
 
@@ -51,15 +52,17 @@ export function reopen(tx: Transaction, rows: StoredRow[]): boolean {
 }
 
 /**
- * Completes what is still open below a goal, but only if the person agreed. The same time for all
+ * Part of completing a task. Also completes what is still open below, if the person agreed. The same time for all
  * of them shows later that they were completed together.
  */
-export function completeDescendants(tx: Transaction, goal: StoredRow, agreed: boolean) {
+export function finishDescendants(tx: Transaction, goal: StoredRow, agreed: boolean) {
   const open = descendantsOf(tx, goal.id).filter(
     ({ status, deletedAt }) => status !== 'done' && !deletedAt,
   );
-  if (open.length === 0) return;
-  if (!agreed) throw new Problem(409, 'Dieses Ziel hat noch offene Untertickets');
+  if (open.length > 0 && !agreed) {
+    throw new Problem(409, 'Dieses Ziel hat noch offene Untertickets');
+  }
+  requireFree(tx, [goal, ...open]);
   setAll(tx, open, { status: 'done', completedAt: goal.completedAt });
 }
 

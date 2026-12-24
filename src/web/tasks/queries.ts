@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
+  candidatesSchema,
   taskPageSchema,
   type NewTask,
   type Status,
@@ -34,6 +35,12 @@ export const goalQuery = (id: string) =>
     queryKey: ['tasks', 'goal', id],
     queryFn: () => api(`/tasks/${id}`, taskWithSubtasksSchema),
     refetchInterval: refreshInterval,
+  });
+
+export const candidatesQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['tasks', 'candidates', id],
+    queryFn: () => api(`/tasks/${id}/candidates`, candidatesSchema),
   });
 
 export const archivePage = (offset: number) => api(`/archive?offset=${offset}`, taskPageSchema);
@@ -93,6 +100,12 @@ async function askIfReady({ id, title, status }: NonNullable<Task['parent']>) {
   if (ready) await setStatus(id, { status: 'done' }, 'Ziel erledigt', status);
 }
 
+/** Names what has to be done first, as long as that is open. */
+export function blockedText({ status, after }: Task) {
+  const open = after.filter(({ done }) => !done).map(({ title }) => `„${title}“`);
+  return status !== 'done' && open.length > 0 ? `Erst nach ${open.join(', ')}` : '';
+}
+
 export const hasOpenSubtasks = ({ subtasks }: Task) => subtasks.done < subtasks.total;
 
 export function askForSubtasks({ subtasks: { done, total } }: Task) {
@@ -144,6 +157,8 @@ async function setStatus(id: string, change: TaskChange, text: string, before: S
 
 /** Checks a task off or opens it again. */
 export async function toggleDone(task: Task, canEdit: boolean) {
+  const reason = blockedText(task);
+  if (reason) return showToast({ text: reason });
   if (task.status === 'done') {
     return setStatus(task.id, { status: 'open' }, 'Wieder offen', 'done');
   }

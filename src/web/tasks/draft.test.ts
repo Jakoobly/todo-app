@@ -17,6 +17,7 @@ const task: Task = {
   level: 0,
   subtasks: { done: 0, total: 0 },
   parent: null,
+  after: [{ id: '2', title: 'Karton', done: false }],
   due: { date: '2027-01-15', time: '18:00', timeZone: 'Asia/Tokyo', end: null },
   dueAt: '2027-01-15T09:00:00.000Z',
   overdueAt: '2027-01-15T09:00:00.000Z',
@@ -26,6 +27,8 @@ const change = (values: object) => changesOf(task, { ...draftOf(task), ...values
 it('sends only what was changed', () => {
   expect(change({})).toEqual({});
   expect(change({ title: ' Paket ' })).toEqual({});
+  expect(change({ after: ['2', '3'] })).toEqual({ after: ['2', '3'] });
+  expect(change({ after: [], listId: 'b' })).toEqual({ listId: 'b' });
   expect(change({ priority: 'high' })).toEqual({ priority: 'high' });
 });
 

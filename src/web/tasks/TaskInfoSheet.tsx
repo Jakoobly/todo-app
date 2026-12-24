@@ -25,6 +25,7 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
     ['Termin', task.due && dueText(task.due)],
     ['Wiederholung', task.repeat && repeatText(task.repeat)],
     ['Status', !isMine && statusLabels[task.status]],
+    ['Wartet auf', task.after.map(({ title }) => title).join(', ')],
     ['Priorität', task.priority !== 'none' && priorityLabels[task.priority]],
     ['Notizen', task.notes],
     ['Ort', task.place],

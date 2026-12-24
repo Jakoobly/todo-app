@@ -17,7 +17,7 @@ import { dueInstant, endInstant, isValidPeriod } from '../due.ts';
 import { record } from '../history/history.ts';
 import {
   ancestorsOf,
-  completeDescendants,
+  finishDescendants,
   descendantsOf,
   markDeleted,
   reopen,
@@ -26,6 +26,7 @@ import {
   touch,
 } from './goals.ts';
 import { changesBetween } from './changes.ts';
+import { dropForeignDependencies, setDependencies } from './dependencies.ts';
 import { accessibleTo, isParticipant, isShared, requireRole, roleOf } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { nextOccurrence } from './repeat.ts';
@@ -40,6 +41,7 @@ type Row = StoredRow & {
   parentTitle: string | null;
   parentStatus: Status | null;
   parentReady: number;
+  after: Task['after'];
 };
 type Connection = Database | Transaction;
 
@@ -92,6 +94,7 @@ export function toTask(row: Row): Task {
             ready: row.parentReady === 1,
           }
         : null,
+    after: row.after,
     dueAt: dueAt?.toISOString() ?? null,
     overdueAt: overdueAt?.toISOString() ?? null,
   };
@@ -116,7 +119,16 @@ export const taskColumns = (userId: string) => ({
     where p.id = tasks.parent_id and p.status <> 'done'
       and (p.assignee_id = ${userId} or ${roleOf(userId)} <> 'view')
       and not exists (select 1 from tasks s
-        where s.parent_id = p.id and s.deleted_at is null and s.status <> 'done'))`,
+        where s.parent_id = p.id and s.deleted_at is null and s.status <> 'done')
+      and not exists (select 1 from task_dependencies d join tasks a on a.id = d.after_id
+        where d.task_id = p.id and a.deleted_at is null and a.status <> 'done'))`,
+  after: sql`(select json_group_array(
+      json_object('id', a.id, 'title', a.title, 'done', json(iif(a.status = 'done', 'true', 'false')))
+      order by a.position, a.id)
+    from task_dependencies d join tasks a on a.id = d.after_id
+    where d.task_id = tasks.id and a.deleted_at is null)`.mapWith((value: string): Task['after'] =>
+    JSON.parse(value),
+  ),
 });
 
 /** Every read goes through here, so that no query can forget whose tasks these are. */
@@ -308,7 +320,16 @@ export function updateTask(
   taskId: string,
   change: z.output<typeof updateTaskSchema>,
 ): Task {
-  const { due, listId, status, repeat, assigneeId, completeSubtasks, ...values } = change;
+  const {
+    due,
+    listId,
+    status,
+    repeat,
+    assigneeId,
+    completeSubtasks,
+    after: afterIds,
+    ...values
+  } = change;
   checkDue(due);
   return db.transaction((tx) => {
     const row = findRow(tx, userId, taskId);
@@ -340,15 +361,19 @@ export function updateTask(
       .where(eq(tasks.id, taskId))
       .run();
     const updated = findRow(tx, userId, taskId);
+    if (moves) {
+      moveDescendants(tx, updated);
+      dropForeignDependencies(tx);
+    }
+    if (afterIds) setDependencies(tx, updated, afterIds);
     if (row.status !== 'done' && updated.status === 'done') {
-      completeDescendants(tx, updated, completeSubtasks === true);
+      finishDescendants(tx, updated, completeSubtasks === true);
       createFollower(tx, updated);
     }
     if (row.status === 'done' && updated.status !== 'done') {
       removeFollower(tx, updated);
       if (reopenRelated(tx, row)) requireRole(tx, userId, row.listId, 'edit');
     }
-    if (moves) moveDescendants(tx, updated);
     const before = toTask(row);
     const after = toTask(findRow(tx, userId, taskId));
     const changes = changesBetween(before, after);

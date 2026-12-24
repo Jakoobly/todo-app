@@ -3,6 +3,8 @@ import type { Task } from '../../shared/tasks.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+const titlesOf = ({ after }: Task) => after.map(({ title }) => `„${title}“`).join(', ');
+
 /** Everything that differs between two states of a task, for the history. */
 export function changesBetween(before: Task, after: Task): Change[] {
   const all: Change[] = [
@@ -20,6 +22,9 @@ export function changesBetween(before: Task, after: Task): Change[] {
   }
   // Only counts what this change did, because both states come from the same transaction.
   all.push({ field: 'subtasks', from: before.subtasks.done, to: after.subtasks.done });
+  if (before.listId === after.listId) {
+    all.push({ field: 'after', from: titlesOf(before), to: titlesOf(after) });
+  }
   const changes = all.filter(({ from, to }) => !same(from, to));
   return before.listId === after.listId
     ? changes

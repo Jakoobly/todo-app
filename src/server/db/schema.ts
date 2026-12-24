@@ -254,6 +254,21 @@ const taskId = () =>
     .notNull()
     .references(() => tasks.id, { onDelete: 'cascade' });
 
+/** `taskId` can only be completed after `afterId`. Both are in the same list. */
+export const taskDependencies = sqliteTable(
+  'task_dependencies',
+  {
+    taskId: taskId(),
+    afterId: text()
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.taskId, table.afterId] }),
+    index('task_dependencies_after_id_idx').on(table.afterId),
+  ],
+);
+
 export const comments = sqliteTable(
   'comments',
   {

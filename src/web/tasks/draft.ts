@@ -16,6 +16,7 @@ export const draftOf = ({
   due,
   repeat,
   assigneeId,
+  after,
 }: Task) => ({
   title,
   notes,
@@ -29,6 +30,7 @@ export const draftOf = ({
   endDate: due?.end?.date ?? '',
   endTime: due?.end?.time ?? '',
   repeat: repeatDraftOf(repeat),
+  after: after.map(({ id }) => id),
 });
 export type Draft = ReturnType<typeof draftOf>;
 
@@ -55,7 +57,13 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
     due,
     repeat,
   };
-  return Object.fromEntries(
+  const changes: TaskChange = Object.fromEntries(
     Object.entries(next).filter(([key, value]) => !same(value, task[key as keyof typeof next])),
   );
+  // A task that moves only leaves its predecessors behind.
+  const afterBefore = task.after.map(({ id }) => id);
+  if (listId === task.listId && !same(draft.after.toSorted(), afterBefore.toSorted())) {
+    changes.after = draft.after;
+  }
+  return changes;
 }

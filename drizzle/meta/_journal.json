@@ -85,6 +85,13 @@
       "when": 1798120691390,
       "tag": "0011_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798121156000,
+      "tag": "0012_dependencies",
+      "breakpoints": true
     }
   ]
 }
