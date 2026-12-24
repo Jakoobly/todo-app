@@ -88,6 +88,7 @@ export const taskSchema = z.object({
   status: statusSchema,
   completedAt: z.iso.datetime().nullable(),
   commentCount: z.int(),
+  attachmentCount: z.int(),
   level: z.int(),
   /** Direct subtasks. A task with at least one is a goal. */
   subtasks: z.object({ done: z.int(), total: z.int() }),

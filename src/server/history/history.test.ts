@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { count } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { attachmentsSchema } from '../../shared/attachments.ts';
 import { commentsSchema } from '../../shared/comments.ts';
 import { historyPageSchema } from '../../shared/history.ts';
 import { comments, events, tasks } from '../db/schema.ts';
@@ -40,6 +42,18 @@ describe('every change', () => {
     const section = async () =>
       (await alex.lists()).find(({ id }) => id === alex.listId)?.sections[0]?.id;
 
+    const attached = async () =>
+      attachmentsSchema.parse(await (await bea.send('GET', `/tasks/${a.id}/attachments`)).json());
+    const link = async () => (await attached()).links[0]?.id;
+    const image = async () => (await attached()).images[0]?.id;
+    const file = new File(
+      [readFileSync(new URL('../attachments/fixtures/photo.jpg', import.meta.url))],
+      'x',
+    );
+    const photo = new FormData();
+    photo.append('image', file);
+    photo.append('preview', file);
+
     const actions: [string, () => Response | Promise<Response>][] = [
       ['list.created', () => alex.send('POST', '/lists', { name: 'Neu' })],
       ['list.renamed', () => bea.send('PATCH', list, { name: 'Gemeinsam' })],
@@ -71,6 +85,10 @@ describe('every change', () => {
         async () => alex.send('PATCH', `/comments/${await comment()}`, { text: 'Hi' }),
       ],
       ['comment.deleted', async () => alex.send('DELETE', `/comments/${await comment()}`)],
+      ['url.added', () => bea.send('POST', `/tasks/${a.id}/links`, { url: 'https://example.org' })],
+      ['url.removed', async () => bea.send('DELETE', `/attachments/${await link()}`)],
+      ['image.added', () => bea.send('POST', `/tasks/${a.id}/images`, photo)],
+      ['image.removed', async () => bea.send('DELETE', `/attachments/${await image()}`)],
       ['task.deleted', () => bea.send('DELETE', `/tasks/${a.id}`)],
       ['task.restored', () => alex.send('POST', `/trash/tasks/${a.id}/restore`)],
       ['task.changed', () => alex.change(a.id, { listId: other.id })],

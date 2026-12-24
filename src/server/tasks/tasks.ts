@@ -40,6 +40,7 @@ type Row = StoredRow & {
   ownerId: string;
   shared: number;
   commentCount: number;
+  attachmentCount: number;
   subtaskTotal: number;
   subtaskDone: number;
   parentTitle: string | null;
@@ -89,6 +90,7 @@ export function toTask(row: Row): Task {
     repeat,
     assigneeId,
     commentCount: row.commentCount,
+    attachmentCount: row.attachmentCount,
     sectionId: row.sectionId,
     icon: row.icon,
     flagged: row.flagged,
@@ -119,6 +121,7 @@ export const taskColumns = (userId: string) => ({
   ownerId: lists.ownerId,
   shared: isShared.mapWith(Number),
   commentCount: sql<number>`(select count(*) from comments c where c.task_id = tasks.id)`,
+  attachmentCount: sql<number>`(select count(*) from attachments a where a.task_id = tasks.id)`,
   subtaskTotal: sql<number>`(select count(*) from tasks s
     where s.parent_id = tasks.id and s.deleted_at is null)`,
   subtaskDone: sql<number>`(select count(*) from tasks s

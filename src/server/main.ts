@@ -2,6 +2,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { sweepAttachments } from './attachments/attachments.ts';
+import { attachmentsDirectory, createAttachmentFiles } from './attachments/files.ts';
 import { createAuth } from './auth/auth.ts';
 import type { LogEvent } from './auth/routes.ts';
 import { loadAuthSecret } from './auth/secret.ts';
@@ -59,10 +61,13 @@ function pushProbe() {
   return createPushProbe({ publicKey: VAPID_PUBLIC_KEY, sendPush, logError });
 }
 
+const files = createAttachmentFiles(attachmentsDirectory(config.DATABASE_PATH));
+
 runDaily(() => {
   if (deleteRemovedPeople(db) > 0) logEvent('people.deleted');
   deleteOldLinks(db);
   emptyOldTrash(db);
+  sweepAttachments({ db, files });
 }, logError);
 
 const backup = createBackupJob({
@@ -80,6 +85,7 @@ const app = createApp({
   webRoot: fileURLToPath(new URL('../../dist/web', import.meta.url)),
   auth,
   db,
+  files,
   backup,
   appUrl,
   allowedOrigins,

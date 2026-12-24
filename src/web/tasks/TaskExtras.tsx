@@ -1,7 +1,8 @@
-import { History, ListTree, MessageCircle } from 'lucide-react';
+import { History, ListTree, MessageCircle, Paperclip } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { maxLevel, type Task } from '../../shared/tasks.ts';
+import { AttachmentsSheet } from '../attachments/AttachmentsSheet.tsx';
 import { CommentsSheet } from '../comments/CommentsSheet.tsx';
 import { HistorySheet } from '../history/HistorySheet.tsx';
 import { ActionRow, DetailGroup } from '../ui/DetailRow.tsx';
@@ -11,7 +12,7 @@ import { useRights } from './useRights.ts';
 
 /** What belongs to a task but is saved on its own, each in a sheet or page of its own. */
 export function TaskExtras({ task }: { task: Task }) {
-  const [open, setOpen] = useState<'comments' | 'history'>();
+  const [open, setOpen] = useState<'attachments' | 'comments' | 'history'>();
   const leave = useLeave();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -33,6 +34,12 @@ export function TaskExtras({ task }: { task: Task }) {
           />
         )}
         <ActionRow
+          icon={Paperclip}
+          label="Bilder und Links"
+          value={task.attachmentCount > 0 ? String(task.attachmentCount) : ''}
+          onClick={() => setOpen('attachments')}
+        />
+        <ActionRow
           icon={MessageCircle}
           label="Kommentare"
           value={task.commentCount > 0 ? String(task.commentCount) : ''}
@@ -42,6 +49,7 @@ export function TaskExtras({ task }: { task: Task }) {
           <ActionRow icon={History} label="Verlauf" onClick={() => setOpen('history')} />
         )}
       </DetailGroup>
+      {open === 'attachments' && <AttachmentsSheet task={task} canEdit={canEdit} onClose={close} />}
       {open === 'comments' && <CommentsSheet task={task} canWrite={canEdit} onClose={close} />}
       {open === 'history' && <HistorySheet path={`/tasks/${task.id}`} onClose={close} />}
     </>

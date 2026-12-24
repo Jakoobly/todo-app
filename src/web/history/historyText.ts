@@ -37,6 +37,11 @@ const actions: Record<HistoryKind, (entry: HistoryEntry) => string> = {
   'comment.added': ({ task }) => `hat „${task}“ kommentiert`,
   'comment.edited': ({ task }) => `hat einen Kommentar bei „${task}“ bearbeitet`,
   'comment.deleted': ({ task }) => `hat einen Kommentar bei „${task}“ gelöscht`,
+  'image.added': ({ task }) => `hat ein Bild an „${task}“ gehängt`,
+  'image.removed': ({ task }) => `hat ein Bild von „${task}“ entfernt`,
+  'url.added': ({ task, changes }) => `hat den Link „${nameIn(changes)?.to}“ an „${task}“ gehängt`,
+  'url.removed': ({ task, changes }) =>
+    `hat den Link „${nameIn(changes)?.from}“ von „${task}“ entfernt`,
 };
 
 export function entryText(entry: HistoryEntry): string {
@@ -107,12 +112,19 @@ function valuesOf(change: Change): [label: string, from: string, to: string] | u
   }
 }
 
+/** Here the sentence already contains the name. */
+const isNamed = new Set<HistoryKind>([
+  'section.created',
+  'section.deleted',
+  'url.added',
+  'url.removed',
+]);
+
 /** One line per changed field, for example "Ort: Büro → Zuhause". */
 export const changeTexts = ({ kind, changes }: HistoryEntry): string[] =>
   changes.flatMap((change) => {
     const values = valuesOf(change);
-    // The sentence already names a section that is new or gone.
-    if (!values || kind === 'section.created' || kind === 'section.deleted') return [];
+    if (!values || isNamed.has(kind)) return [];
     const [label, from, to] = values;
     // A right that was given for the first time has no old value.
     if (change.field === 'role' && !from) return [`${label}: ${to}`];

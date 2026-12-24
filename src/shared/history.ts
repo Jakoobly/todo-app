@@ -29,6 +29,10 @@ export const historyKindSchema = z.enum([
   'comment.added',
   'comment.edited',
   'comment.deleted',
+  'image.added',
+  'image.removed',
+  'url.added',
+  'url.removed',
 ]);
 export type HistoryKind = z.infer<typeof historyKindSchema>;
 

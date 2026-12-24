@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createOTP } from '@better-auth/utils/otp';
 import { vi } from 'vitest';
 import { createApp } from '../app.ts';
+import { attachmentsDirectory, createAttachmentFiles } from '../attachments/files.ts';
 import { createAccount } from '../auth/accounts.ts';
 import { createAuth } from '../auth/auth.ts';
 import type { LogEvent } from '../auth/routes.ts';
@@ -30,7 +31,9 @@ export function createTestApp() {
     logEvent,
     logError,
   });
+  const files = createAttachmentFiles(attachmentsDirectory(db.$client.name));
   const app = createApp({
+    files,
     backup,
     webRoot,
     logError,
@@ -50,11 +53,12 @@ export function createTestApp() {
       'x-forwarded-for': `10.0.${Math.floor(clients / 250)}.${(clients % 250) + 1}`,
     });
     if (cookie) headers.set('cookie', cookie);
-    if (body !== undefined) headers.set('content-type', 'application/json');
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) headers.set('content-type', 'application/json');
     return app.request(`${appUrl}${path}`, {
       method,
       headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: isForm ? body : JSON.stringify(body) }),
     });
   }
 
@@ -95,7 +99,19 @@ export function createTestApp() {
     return { totp: () => codeFor(totpURI), backupCodes };
   }
 
-  return { app, auth, db, logEvent, logError, request, signIn, member, admin, enableTwoFactor };
+  return {
+    app,
+    auth,
+    db,
+    files,
+    logEvent,
+    logError,
+    request,
+    signIn,
+    member,
+    admin,
+    enableTwoFactor,
+  };
 }
 
 /** The cookies of a response in the form in which a browser sends them back. */

@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { attachmentsDirectory, createAttachmentFiles } from '../attachments/files.ts';
 import { openDatabase } from '../db/database.ts';
 import { lists, tasks, users } from '../db/schema.ts';
 import { temporaryDatabasePath } from '../testing/database.ts';
@@ -54,8 +56,13 @@ describe('backup', () => {
     const { db, databasePath, job, newest } = setup();
     fill(db);
     writeFileSync(join(dirname(databasePath), 'auth-secret'), 'a-secret-for-tests');
+    const id = randomUUID();
+    const files = createAttachmentFiles(attachmentsDirectory(databasePath));
+    await files.save(id, Buffer.from('Bild'), Buffer.from('Vorschau'));
     await job.run();
     expect(readdirSync(dirname(databasePath))).not.toContain('.backup-staging');
+    // The backup only borrowed the files.
+    expect((await files.read(id, 'image')).toString()).toBe('Bild');
 
     const restoredPath = temporaryDatabasePath();
     const restored = await restoreBackup({
@@ -69,6 +76,9 @@ describe('backup', () => {
       'a-secret-for-tests',
     );
     expect(readdirSync(dirname(restoredPath))).not.toContain('.restore-staging');
+    const restoredFiles = createAttachmentFiles(attachmentsDirectory(restoredPath));
+    expect((await restoredFiles.read(id, 'image')).toString()).toBe('Bild');
+    expect((await restoredFiles.read(id, 'preview')).toString()).toBe('Vorschau');
   });
 
   it('cannot be read without the key', async () => {
@@ -99,6 +109,13 @@ describe('backup', () => {
       'Hier liegen schon Daten',
     );
     expect(db.select().from(tasks).all()).toHaveLength(1);
+
+    // Pictures alone are data, too.
+    const other = temporaryDatabasePath();
+    mkdirSync(attachmentsDirectory(other), { recursive: true });
+    await expect(restoreBackup({ file: newest(), identity, databasePath: other })).rejects.toThrow(
+      '(attachments)',
+    );
   });
 
   it('runs once a day and shares a run that is still going', async () => {

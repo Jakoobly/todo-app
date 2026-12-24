@@ -15,17 +15,20 @@ export class ApiError extends Error {
 
 type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown };
 
+/** Files are sent as a form, everything else as JSON. */
+function contentOf(body: unknown): RequestInit {
+  if (body === undefined) return {};
+  if (body instanceof FormData) return { body };
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
 /** Calls the API and checks the answer. The message of an ApiError can be shown as it is. */
 export async function api<T extends z.ZodType>(
   path: string,
   schema: T,
   { method = 'GET', body }: Options = {},
 ): Promise<z.infer<T>> {
-  const content =
-    body === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  const response = await fetch(`/api${path}`, { method, ...content }).catch(() => {
+  const response = await fetch(`/api${path}`, { method, ...contentOf(body) }).catch(() => {
     throw new ApiError(0, 'Keine Verbindung zum Server.');
   });
   const data: unknown = await response.json().catch(() => null);

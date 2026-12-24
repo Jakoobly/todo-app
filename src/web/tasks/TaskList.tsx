@@ -88,8 +88,11 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
   return person ? <Avatar name={person.name} /> : null;
 }
 
+const counted = (count: number, one: string, many: string) =>
+  count > 0 && `${count} ${count === 1 ? one : many}`;
+
 const detailsOf = (task: Task, now: Date) => {
-  const { due, status, priority, repeat, tags, commentCount, subtasks } = task;
+  const { due, status, priority, repeat, tags, subtasks } = task;
   return [
     blockedText(task),
     isGoal(task) && progressText(subtasks),
@@ -98,6 +101,7 @@ const detailsOf = (task: Task, now: Date) => {
     (status === 'in_progress' || status === 'waiting') && statusLabels[status],
     priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
     tags.map((tag) => `#${tag}`).join(' '),
-    commentCount > 0 && `${commentCount} ${commentCount === 1 ? 'Kommentar' : 'Kommentare'}`,
+    counted(task.attachmentCount, 'Anhang', 'Anhänge'),
+    counted(task.commentCount, 'Kommentar', 'Kommentare'),
   ];
 };

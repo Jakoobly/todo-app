@@ -18,6 +18,7 @@ const task: Task = {
   flagged: false,
   tags: ['Post'],
   commentCount: 0,
+  attachmentCount: 0,
   level: 0,
   subtasks: { done: 0, total: 0 },
   parent: null,

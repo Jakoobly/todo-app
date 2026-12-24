@@ -23,11 +23,11 @@ Danach in der App anmelden und den zweiten Faktor einrichten. Dafür brauchst du
 - **Neue Version:** Code aktualisieren, dann den ersten Befehl erneut ausführen
 - **Stoppen:** `docker compose down`
 
-Datenbank, Schlüsseldatei `auth-secret` und später Anhänge liegen im Docker-Volume `todo-app_data`. Es übersteht `down` und ein Neubauen. **`docker compose down --volumes` löscht alle Daten**, auch die Sicherungen, solange `BACKUP_DIR` nicht gesetzt ist.
+Datenbank, Schlüsseldatei `auth-secret` und Bilder (Ordner `attachments`) liegen im Docker-Volume `todo-app_data`. Es übersteht `down` und ein Neubauen. **`docker compose down --volumes` löscht alle Daten**, auch die Sicherungen, solange `BACKUP_DIR` nicht gesetzt ist.
 
 ## Sicherung
 
-Die App sichert einmal am Tag Datenbank und Schlüsseldatei, verschlüsselt im offenen Format [age](https://age-encryption.org/). Es bleiben die letzten 14 Tagesstände und je ein Stand der letzten 6 Monate. Eine verpasste oder fehlgeschlagene Sicherung holt die App innerhalb einer Stunde nach.
+Die App sichert einmal am Tag Datenbank, Schlüsseldatei und Bilder, verschlüsselt im offenen Format [age](https://age-encryption.org/). Es bleiben die letzten 14 Tagesstände und je ein Stand der letzten 6 Monate. Jeder Stand enthält alle Bilder, plane also das bis zu 20-Fache ihrer Größe ein. Eine verpasste oder fehlgeschlagene Sicherung holt die App innerhalb einer Stunde nach.
 
 Einrichten:
 
