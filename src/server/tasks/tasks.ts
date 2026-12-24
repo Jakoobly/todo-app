@@ -32,6 +32,7 @@ import { accessibleTo, isParticipant, isShared, requireRole, roleOf } from '../l
 import { checkOrder } from '../lists/order.ts';
 import { requireSection, sectionIds } from '../lists/sections.ts';
 import { Problem } from '../problem.ts';
+import { moveTags, setTags, tagsOf } from './tags.ts';
 import { nextOccurrence } from './repeat.ts';
 
 /** A task together with what its list says about it. */
@@ -46,6 +47,7 @@ type Row = StoredRow & {
   parentReady: number;
   after: Task['after'];
   sectionName: string | null;
+  tags: string[];
 };
 type Connection = Database | Transaction;
 
@@ -88,6 +90,9 @@ export function toTask(row: Row): Task {
     assigneeId,
     commentCount: row.commentCount,
     sectionId: row.sectionId,
+    icon: row.icon,
+    flagged: row.flagged,
+    tags: row.tags,
     level: row.level,
     subtasks: { done: row.subtaskDone, total: row.subtaskTotal },
     parent:
@@ -118,6 +123,9 @@ export const taskColumns = (userId: string) => ({
     where s.parent_id = tasks.id and s.deleted_at is null)`,
   subtaskDone: sql<number>`(select count(*) from tasks s
     where s.parent_id = tasks.id and s.deleted_at is null and s.status = 'done')`,
+  tags: sql`(select json_group_array(g.name order by g.key)
+    from task_tags t join tags g on g.id = t.tag_id
+    where t.task_id = tasks.id)`.mapWith((value: string): string[] => JSON.parse(value)),
   sectionName: sql<string | null>`(select s.name from sections s where s.id = tasks.section_id)`,
   parentTitle: sql<string | null>`${parent('title')}`,
   parentStatus: sql<Status | null>`${parent('status')}`,
@@ -203,7 +211,7 @@ export function createTask(
   userId: string,
   input: z.output<typeof createTaskSchema>,
 ): Task {
-  const { due, listId, ...values } = input;
+  const { due, listId, tags, ...values } = input;
   checkDue(due);
   if (values.repeat && !due) throw new Problem(400, repeatNeedsDate);
   return db.transaction((tx) => {
@@ -225,6 +233,7 @@ export function createTask(
       })
       .returning({ id: tasks.id })
       .get();
+    setTags(tx, { id, listId }, tags);
     const task = toTask(findRow(tx, userId, id));
     record(tx, { kind: 'task.created', listId, actorId: userId, task });
     return task;
@@ -265,11 +274,14 @@ function createFollower(tx: Transaction, row: StoredRow) {
   const next = nextOccurrence({ due, repeat, anchor, completedAt });
   if (!next) return;
   const now = new Date();
-  tx.insert(tasks)
+  const follower = tx
+    .insert(tasks)
     .values({
       listId: row.listId,
       parentId: row.parentId,
       sectionId: row.sectionId,
+      icon: row.icon,
+      flagged: row.flagged,
       level: row.level,
       title: row.title,
       notes: row.notes,
@@ -285,7 +297,9 @@ function createFollower(tx: Transaction, row: StoredRow) {
       createdAt: now,
       updatedAt: now,
     })
-    .run();
+    .returning()
+    .get();
+  setTags(tx, follower, tagsOf(tx, row.id));
 }
 
 /** Keeps the rule that a series has only one open task when a finished one is opened again. */
@@ -341,6 +355,7 @@ export function updateTask(
     assigneeId,
     completeSubtasks,
     after: afterIds,
+    tags,
     ...values
   } = change;
   checkDue(due);
@@ -381,7 +396,9 @@ export function updateTask(
     if (moves) {
       moveDescendants(tx, updated);
       dropForeignDependencies(tx);
+      moveTags(tx);
     }
+    if (tags) setTags(tx, updated, tags);
     if (afterIds) setDependencies(tx, updated, afterIds);
     if (row.status !== 'done' && updated.status === 'done') {
       finishDescendants(tx, updated, completeSubtasks === true);

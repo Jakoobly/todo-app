@@ -10,6 +10,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
+import type { IconName } from '../../shared/icons.ts';
 import type { Change, HistoryKind } from '../../shared/history.ts';
 import type { Repeat } from '../../shared/repeat.ts';
 
@@ -233,6 +234,10 @@ export const tasks = sqliteTable(
     parentId: text().references((): AnySQLiteColumn => tasks.id, { onDelete: 'cascade' }),
     /** Always in the same list. Subtasks have none, because they appear with their goal. */
     sectionId: text().references(() => sections.id, { onDelete: 'set null' }),
+    /** One of `iconNames`. */
+    icon: text().$type<IconName>(),
+    /** Marked, for everyone in the list. */
+    flagged: integer({ mode: 'boolean' }).notNull().default(false),
     /** How many tasks are above it. Never changes, because a task stays with its goal. */
     level: integer().notNull().default(0),
     title: text().notNull(),
@@ -291,6 +296,33 @@ const taskId = () =>
   text()
     .notNull()
     .references(() => tasks.id, { onDelete: 'cascade' });
+
+/** Words to find tasks by. They belong to a list, and disappear with the last task that has them. */
+export const tags = sqliteTable(
+  'tags',
+  {
+    id: id(),
+    listId: listId(),
+    name: text().notNull(),
+    /** The name in lower case, so that "Einkauf" and "einkauf" are the same tag. */
+    key: text().notNull(),
+  },
+  (table) => [uniqueIndex('tags_list_id_key_idx').on(table.listId, table.key)],
+);
+
+export const taskTags = sqliteTable(
+  'task_tags',
+  {
+    taskId: taskId(),
+    tagId: text()
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.taskId, table.tagId] }),
+    index('task_tags_tag_id_idx').on(table.tagId),
+  ],
+);
 
 /** `taskId` can only be completed after `afterId`. Both are in the same list. */
 export const taskDependencies = sqliteTable(

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dueSchema } from './due.ts';
+import { iconSchema } from './icons.ts';
 import { repeatSchema } from './repeat.ts';
 
 export const prioritySchema = z.enum(['none', 'low', 'medium', 'high']);
@@ -10,6 +11,22 @@ export const statusSchema = z.enum(['open', 'in_progress', 'waiting', 'done']);
 export type Status = z.infer<typeof statusSchema>;
 
 export const titleSchema = z.string().trim().min(1).max(300);
+
+/** Written with or without "#". */
+export const tagSchema = z
+  .string()
+  .transform((text) =>
+    text
+      .replace(/^[#\s]+/, '')
+      .trim()
+      .replaceAll(/\s+/g, ' '),
+  )
+  .pipe(z.string().min(1).max(30));
+export const tagsSchema = z.array(tagSchema);
+export const maxTags = 10;
+
+/** Tags with the same key are the same tag. */
+export const tagKey = (name: string) => name.normalize('NFC').toLowerCase();
 
 const fields = {
   title: titleSchema,
@@ -22,6 +39,10 @@ const fields = {
   assigneeId: z.string().max(64).nullable(),
   /** Part of the list. */
   sectionId: z.string().max(64).nullable(),
+  icon: iconSchema.nullable(),
+  /** Marked, for everyone in the list. */
+  flagged: z.boolean(),
+  tags: tagsSchema.max(maxTags),
 };
 
 /** A new task needs nothing but a title. */
@@ -35,6 +56,9 @@ export const createTaskSchema = z.object({
   repeat: fields.repeat.default(null),
   assigneeId: fields.assigneeId.default(null),
   sectionId: fields.sectionId.default(null),
+  icon: fields.icon.default(null),
+  flagged: fields.flagged.default(false),
+  tags: fields.tags.default([]),
   /** Turns the task with this id into a goal. */
   parentId: z.string().max(64).nullable().default(null),
 });

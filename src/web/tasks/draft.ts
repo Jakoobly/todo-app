@@ -1,6 +1,7 @@
 import type { Due } from '../../shared/due.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { deviceTimeZone } from './dueText.ts';
+import { addTags } from './tagDraft.ts';
 import { repeatDraftOf, repeatOf } from './repeatDraft.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -17,6 +18,9 @@ export const draftOf = ({
   repeat,
   assigneeId,
   sectionId,
+  icon,
+  flagged,
+  tags,
   after,
 }: Task) => ({
   title,
@@ -32,6 +36,11 @@ export const draftOf = ({
   endDate: due?.end?.date ?? '',
   endTime: due?.end?.time ?? '',
   repeat: repeatDraftOf(repeat),
+  icon,
+  flagged,
+  tags,
+  /** Typed, but not added to the tags yet. */
+  tagText: '',
   after: after.map(({ id }) => id),
 });
 export type Draft = ReturnType<typeof draftOf>;
@@ -57,6 +66,9 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
     listId,
     assigneeId: assigneeId || null,
     sectionId: sectionId || null,
+    icon: draft.icon,
+    flagged: draft.flagged,
+    tags: addTags(draft.tags, draft.tagText),
     due,
     repeat,
   };

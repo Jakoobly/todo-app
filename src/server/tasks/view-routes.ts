@@ -4,7 +4,7 @@ import { timeZoneSchema } from '../../shared/due.ts';
 import { createRateLimiter } from '../auth/rate-limit.ts';
 import type { AppEnv } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
-import { listAssigned, listPlanned, listToday, searchTasks } from './views.ts';
+import { listAssigned, listFlagged, listPlanned, listToday, searchTasks } from './views.ts';
 
 const viewSchema = z.object({ timeZone: timeZoneSchema });
 const searchSchema = z.object({
@@ -29,6 +29,8 @@ export function createViewRoutes({ db }: { db: Database }) {
   }
 
   app.get('/assigned', (c) => c.json(listAssigned(db, c.get('user').id)));
+
+  app.get('/flagged', (c) => c.json(listFlagged(db, c.get('user').id)));
 
   app.get('/search', (c) => {
     const input = searchSchema.safeParse(c.req.query());

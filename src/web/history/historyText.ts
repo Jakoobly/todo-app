@@ -1,6 +1,7 @@
 import type { Change, HistoryEntry, HistoryKind } from '../../shared/history.ts';
 import { roleLabels } from '../lists/sharing.ts';
 import { dueText } from '../tasks/dueText.ts';
+import { icons } from '../tasks/icons.ts';
 import { priorityLabels, statusLabels } from '../tasks/labels.ts';
 import { repeatText } from '../tasks/repeatDraft.ts';
 
@@ -49,6 +50,7 @@ export function entryText(entry: HistoryEntry): string {
 }
 
 const none = 'keine Angabe';
+const yesOrNo = (value: boolean) => (value ? 'Ja' : 'Nein');
 /** Far away from every date, so that no day is called "Heute". It would be wrong tomorrow. */
 const never = new Date(0);
 
@@ -84,6 +86,14 @@ function valuesOf(change: Change): [label: string, from: string, to: string] | u
       ];
     case 'after':
       return ['Erst nach', change.from, change.to];
+    case 'icon': {
+      const text = (icon: typeof change.from) => (icon ? icons[icon].label : '');
+      return ['Symbol', text(change.from), text(change.to)];
+    }
+    case 'flagged':
+      return ['Markiert', yesOrNo(change.from), yesOrNo(change.to)];
+    case 'tags':
+      return ['Tags', change.from, change.to];
     case 'section':
       return ['Abschnitt', change.from, change.to];
     case 'subtasks':

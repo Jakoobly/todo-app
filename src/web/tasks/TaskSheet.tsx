@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  Bookmark,
   CalendarDays,
   CircleDashed,
   Clock,
@@ -30,7 +31,9 @@ import { dateText, timeText } from './dueText.ts';
 import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
 import { RepeatRow } from './RepeatRow.tsx';
+import { TagsRow } from './TagsRow.tsx';
 import { TaskExtras } from './TaskExtras.tsx';
+import { IconRow } from './IconRow.tsx';
 import { isGoal } from './Progress.tsx';
 import { askForSubtasks, deleteTask, hasOpenSubtasks, updateTask } from './queries.ts';
 
@@ -173,6 +176,21 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
             </Select>
           </DetailRow>
         )}
+      </DetailGroup>
+      <DetailGroup>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4">
+          <Bookmark aria-hidden size={20} className="shrink-0 text-secondary" />
+          <span className="flex-1">Markiert</span>
+          <input
+            type="checkbox"
+            name="flagged"
+            checked={draft.flagged}
+            onChange={(event) => change({ flagged: event.target.checked })}
+            className="size-5 accent-primary outline-offset-2"
+          />
+        </label>
+        <IconRow value={draft.icon} onChange={(icon) => change({ icon })} />
+        <TagsRow listId={draft.listId} tags={draft.tags} text={draft.tagText} onChange={change} />
       </DetailGroup>
       <DetailGroup>
         <DetailRow icon={StickyNote} label="Notizen" value={draft.notes}>

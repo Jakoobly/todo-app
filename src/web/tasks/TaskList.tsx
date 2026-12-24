@@ -1,3 +1,4 @@
+import { Bookmark } from 'lucide-react';
 import { useState } from 'react';
 import type { Member } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
@@ -6,6 +7,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { CheckButton } from './CheckButton.tsx';
 import { dueText } from './dueText.ts';
+import { icons } from './icons.ts';
 import { priorityLabels, statusLabels } from './labels.ts';
 import { isGoal, ProgressBar, progressText } from './Progress.tsx';
 import { blockedText } from './queries.ts';
@@ -55,15 +57,24 @@ type TaskRowProps = { task: Task; now: Date; showList: boolean; onOpen: () => vo
 /** A goal leads to its subtasks, any other task opens its details. */
 function TaskRow({ task, now, showList, onOpen }: TaskRowProps) {
   const { list } = useRights(task);
+  const TaskIcon = task.icon && icons[task.icon].Icon;
   return (
     <ListRow
       leading={<CheckButton task={task} />}
       title={task.title}
+      icon={TaskIcon && <TaskIcon aria-hidden size={18} className="shrink-0 text-secondary" />}
       detail={[...detailsOf(task, now), ...(showList ? [task.parent?.title, list?.name] : [])]
         .filter(Boolean)
         .join(' · ')}
       status={urgencyOf(task, now)}
-      trailing={<Assignee task={task} members={list?.members ?? []} />}
+      trailing={
+        <>
+          {task.flagged && (
+            <Bookmark aria-label="Markiert" size={18} className="shrink-0 fill-current" />
+          )}
+          <Assignee task={task} members={list?.members ?? []} />
+        </>
+      }
       {...(isGoal(task)
         ? { to: `/aufgaben/${task.id}`, below: <ProgressBar {...task.subtasks} /> }
         : { onOpen })}
@@ -78,7 +89,7 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
 }
 
 const detailsOf = (task: Task, now: Date) => {
-  const { due, status, priority, repeat, commentCount, subtasks } = task;
+  const { due, status, priority, repeat, tags, commentCount, subtasks } = task;
   return [
     blockedText(task),
     isGoal(task) && progressText(subtasks),
@@ -86,6 +97,7 @@ const detailsOf = (task: Task, now: Date) => {
     status !== 'done' && repeat && repeatText(repeat),
     (status === 'in_progress' || status === 'waiting') && statusLabels[status],
     priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
+    tags.map((tag) => `#${tag}`).join(' '),
     commentCount > 0 && `${commentCount} ${commentCount === 1 ? 'Kommentar' : 'Kommentare'}`,
   ];
 };

@@ -7,6 +7,7 @@ import { accessibleTo, ownedBy, requireRole, roleOf } from '../lists/lists.ts';
 import { Problem } from '../problem.ts';
 import { keptUntil } from '../retention.ts';
 import { ancestorsOf, descendantsOf, markDeleted, reopen } from './goals.ts';
+import { dropUnusedTags } from './tags.ts';
 import { goalsNeverRepeat, selectTasks, taskColumns, toTask } from './tasks.ts';
 
 const pageSize = 100;
@@ -105,6 +106,7 @@ export function emptyOldTrash(db: Database, now = new Date()) {
   const limit = keptUntil(now);
   db.transaction((tx) => {
     tx.delete(tasks).where(lte(tasks.deletedAt, limit)).run();
+    dropUnusedTags(tx);
     tx.delete(lists).where(lte(lists.deletedAt, limit)).run();
   });
 }

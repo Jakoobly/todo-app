@@ -5,6 +5,7 @@ const pages = [
   '/heute',
   '/geplant',
   '/zugewiesen',
+  '/markiert',
   '/suche',
   '/listen',
   '/erledigt',

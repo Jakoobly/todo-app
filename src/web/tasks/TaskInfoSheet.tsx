@@ -27,6 +27,8 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
     ['Status', !isMine && statusLabels[task.status]],
     ['Wartet auf', task.after.map(({ title }) => title).join(', ')],
     ['Priorität', task.priority !== 'none' && priorityLabels[task.priority]],
+    ['Tags', task.tags.map((tag) => `#${tag}`).join(' ')],
+    ['Markiert', task.flagged && 'Ja'],
     ['Notizen', task.notes],
     ['Ort', task.place],
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));

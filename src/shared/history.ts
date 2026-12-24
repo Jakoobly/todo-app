@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dueSchema } from './due.ts';
+import { iconSchema } from './icons.ts';
 import { shareRoleSchema } from './lists.ts';
 import { repeatSchema } from './repeat.ts';
 import { prioritySchema, statusSchema } from './tasks.ts';
@@ -49,6 +50,10 @@ export const changeSchema = z.discriminatedUnion('field', [
   change('role', shareRoleSchema.nullable()),
   /** Titles of the tasks that have to be done first. */
   change('after', z.string()),
+  change('icon', iconSchema.nullable()),
+  change('flagged', z.boolean()),
+  /** Joined with commas. */
+  change('tags', z.string()),
   /** Name of the section, empty for none. */
   change('section', z.string()),
   /** How many direct subtasks are done. */

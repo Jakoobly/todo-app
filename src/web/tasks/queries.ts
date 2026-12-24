@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
   candidatesSchema,
+  tagsSchema,
   taskPageSchema,
   type NewTask,
   type Status,
@@ -61,6 +62,18 @@ export const assignedQuery = queryOptions({
   queryFn: () => api('/assigned', tasksSchema),
   refetchInterval: refreshInterval,
 });
+
+export const flaggedQuery = queryOptions({
+  queryKey: ['tasks', 'flagged'],
+  queryFn: () => api('/flagged', tasksSchema),
+  refetchInterval: refreshInterval,
+});
+
+export const tagsQuery = (listId: string) =>
+  queryOptions({
+    queryKey: ['tasks', 'tags', listId],
+    queryFn: () => api(`/lists/${listId}/tags`, tagsSchema),
+  });
 
 export const searchQuery = (q: string, archive: boolean) =>
   queryOptions({

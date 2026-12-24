@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, FolderPlus, List as ListIcon, Plus, Trash2, UserCheck } from 'lucide-react';
+import {
+  ArrowUpDown,
+  Bookmark,
+  FolderPlus,
+  List as ListIcon,
+  Plus,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorText } from '../api/client.ts';
@@ -32,6 +40,7 @@ export function ListsPage() {
     >
       <div className="mb-6 divide-y divide-line rounded-card bg-surface md:hidden">
         <LinkRow to="/zugewiesen" icon={UserCheck} label="Mir zugewiesen" />
+        <LinkRow to="/markiert" icon={Bookmark} label="Markiert" />
       </div>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}

@@ -14,6 +14,9 @@ const task: Task = {
   repeat: null,
   assigneeId: null,
   sectionId: null,
+  icon: null,
+  flagged: false,
+  tags: ['Post'],
   commentCount: 0,
   level: 0,
   subtasks: { done: 0, total: 0 },
@@ -28,6 +31,8 @@ const change = (values: object) => changesOf(task, { ...draftOf(task), ...values
 it('sends only what was changed', () => {
   expect(change({})).toEqual({});
   expect(change({ title: ' Paket ' })).toEqual({});
+  expect(change({ tagText: 'post' })).toEqual({});
+  expect(change({ tagText: '#Eilig' })).toEqual({ tags: ['Post', 'Eilig'] });
   expect(change({ after: ['2', '3'] })).toEqual({ after: ['2', '3'] });
   expect(change({ after: [], listId: 'b' })).toEqual({ listId: 'b' });
   expect(change({ priority: 'high' })).toEqual({ priority: 'high' });

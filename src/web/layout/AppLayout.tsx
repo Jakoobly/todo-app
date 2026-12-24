@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   CalendarDays,
   CircleCheck,
   Ellipsis,
@@ -19,14 +20,24 @@ type NavigationItem = { to: string; label: string; Icon: LucideIcon };
 const today = { to: '/heute', label: 'Heute', Icon: Sun };
 const planned = { to: '/geplant', label: 'Geplant', Icon: CalendarDays };
 const assigned = { to: '/zugewiesen', label: 'Mir zugewiesen', Icon: UserCheck };
+const flagged = { to: '/markiert', label: 'Markiert', Icon: Bookmark };
 const lists = { to: '/listen', label: 'Listen', Icon: List };
 const done = { to: '/erledigt', label: 'Erledigt', Icon: CircleCheck };
 const search = { to: '/suche', label: 'Suche', Icon: Search };
 const settings = { to: '/einstellungen', label: 'Einstellungen', Icon: Settings };
 
-const sidebarItems: NavigationItem[] = [today, planned, assigned, lists, done, search, settings];
+const sidebarItems: NavigationItem[] = [
+  today,
+  planned,
+  assigned,
+  flagged,
+  lists,
+  done,
+  search,
+  settings,
+];
 // Five targets fit next to each other at 360px. "Listen" also leads to "Mir zugewiesen"
-// and "Mehr" to "Erledigt".
+// and "Markiert", "Mehr" to "Erledigt".
 const tabItems: NavigationItem[] = [
   today,
   planned,

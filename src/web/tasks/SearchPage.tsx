@@ -32,7 +32,7 @@ export function SearchPage() {
           <input
             type="search"
             aria-label="Suchen"
-            placeholder="Titel, Notizen oder Ort"
+            placeholder="Titel, Notizen, Ort oder Tag"
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={200}

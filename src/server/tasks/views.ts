@@ -41,23 +41,40 @@ export function listToday(db: Database, userId: string, timeZone: string): Task[
   );
 }
 
-/** Open tasks that this person takes care of in shared lists, those with a date first. */
-export const listAssigned = (db: Database, userId: string): Task[] =>
-  selectTasks(db, userId, and(eq(tasks.assigneeId, userId), isShared, ne(tasks.status, 'done')))
+const datedFirst = (query: ReturnType<typeof selectTasks>): Task[] =>
+  query
     .orderBy(asc(tasks.createdAt), asc(tasks.id))
     .all()
     .map(toTask)
     .toSorted((a, b) => (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9'));
 
+/** Open tasks that this person takes care of in shared lists, those with a date first. */
+export const listAssigned = (db: Database, userId: string): Task[] =>
+  datedFirst(
+    selectTasks(db, userId, and(eq(tasks.assigneeId, userId), isShared, ne(tasks.status, 'done'))),
+  );
+
+/** Open tasks that somebody marked, those with a date first. */
+export const listFlagged = (db: Database, userId: string): Task[] =>
+  datedFirst(selectTasks(db, userId, and(eq(tasks.flagged, true), ne(tasks.status, 'done'))));
+
+/** The spaces between the names keep a word from matching across two tags. */
+const tagNames = sql`coalesce((select group_concat(g.name, ' ')
+  from task_tags t join tags g on g.id = t.tag_id where t.task_id = tasks.id), '')`;
+
 const resultLimit = 100;
 
 type Search = { text: string; archive: boolean };
 
-/** Finds tasks that contain every word somewhere in title, notes or place. */
+/** Finds tasks that contain every word somewhere in title, notes, place or tags. */
 export function searchTasks(db: Database, userId: string, { text, archive }: Search): TaskPage {
-  const words = foldText(text).split(/\s+/).filter(Boolean);
+  const words = foldText(text)
+    .split(/\s+/)
+    // Tags are shown with this sign, but stored without it.
+    .map((word) => word.replace(/^#/, ''))
+    .filter(Boolean);
   if (words.length === 0) return { tasks: [], hasMore: false };
-  const content = sql`fold(${tasks.title} || ' ' || ${tasks.notes} || ' ' || ${tasks.place})`;
+  const content = sql`fold(${tasks.title} || ' ' || ${tasks.notes} || ' ' || ${tasks.place} || ' ' || ${tagNames})`;
   const conditions: (SQL | undefined)[] = words.map((word) => sql`instr(${content}, ${word}) > 0`);
   if (!archive) conditions.push(ne(tasks.status, 'done'));
 

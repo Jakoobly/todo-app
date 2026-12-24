@@ -17,6 +17,9 @@ export function changesBetween(before: Task & Named, after: Task & Named): Chang
     { field: 'repeat', from: before.repeat, to: after.repeat },
     { field: 'priority', from: before.priority, to: after.priority },
     { field: 'notes', from: before.notes, to: after.notes },
+    { field: 'icon', from: before.icon, to: after.icon },
+    { field: 'flagged', from: before.flagged, to: after.flagged },
+    { field: 'tags', from: before.tags.join(', '), to: after.tags.join(', ') },
     { field: 'place', from: before.place, to: after.place },
   ];
   if (before.parent && after.parent) {

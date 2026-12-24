@@ -4,6 +4,8 @@ import { type Status, StatusDot } from './StatusDot.tsx';
 
 type ListRowProps = {
   title: string;
+  /** Symbol right before the title. */
+  icon?: ReactNode;
   /** One short line, for example the due time. Everything else belongs into a sheet. */
   detail?: string;
   status?: Status | undefined;
@@ -28,10 +30,13 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 export function ListRow(props: ListRowProps) {
-  const { title, detail, status, leading, trailing, below, to, onOpen, plain } = props;
+  const { title, icon, detail, status, leading, trailing, below, to, onOpen, plain } = props;
   const text = (
     <>
-      <span className="block wrap-anywhere">{title}</span>
+      <span className="flex items-center gap-2">
+        {icon}
+        <span className="min-w-0 wrap-anywhere">{title}</span>
+      </span>
       {(detail || status) && (
         <span className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
           {status && <StatusDot status={status} />}
