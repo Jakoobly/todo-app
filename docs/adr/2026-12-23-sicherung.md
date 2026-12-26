@@ -4,4 +4,4 @@
 - **Warum age:** Auf dem Gerät liegt nur der öffentliche Schlüssel. Wer das Gerät oder den Ordner stiehlt, kann alte Sicherungen nicht lesen. Das Format ist offen und geht auch ohne die App auf.
 - **Zeitpunkt:** Der Server prüft stündlich, ob es für heute (UTC) eine Sicherung gibt. So holt er verpasste nach.
 - **Während der Sicherung** liegt kurz eine unverschlüsselte Kopie neben der Datenbank. Sie wird danach gelöscht.
-- **Anhänge** sind seit S2-09 dabei. **Offen:** Zweiter Speicherort folgt in S3-01.
+- **Offen:** Zweiter Speicherort folgt in S3-01.

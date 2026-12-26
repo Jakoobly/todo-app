@@ -113,6 +113,13 @@
       "when": 1798122319642,
       "tag": "0015_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798287599115,
+      "tag": "0016_remove_pictures",
+      "breakpoints": true
     }
   ]
 }

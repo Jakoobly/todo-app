@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { createTestDatabase, temporaryDatabasePath } from '../testing/database.ts';
 import { MigrationError, openDatabase } from './database.ts';
-import { lists, tasks, users } from './schema.ts';
+import { attachments, lists, tasks, users } from './schema.ts';
 
 const migrations = fileURLToPath(new URL('../../../drizzle', import.meta.url));
 
@@ -154,6 +154,25 @@ describe('openDatabase', () => {
     expect(db.select().from(tasks).all()).toMatchObject([
       { id: 't', listId: 'l', title: 'Rasen mähen', dueDate: '2027-01-15', notes: '' },
     ]);
+  });
+
+  it('deletes pictures from before and keeps their task and its links', () => {
+    const path = temporaryDatabasePath();
+    const old = openDatabase(path, migrationsUntil('0015_attachments'));
+    const { task } = addUserWithTask(old);
+    const insert = old.$client.prepare(
+      'insert into attachments (id, task_id, kind, type, url, title, created_at) values (?, ?, ?, ?, ?, ?, 0)',
+    );
+    insert.run('p', task.id, 'image', 'image/png', null, 'Beet.png');
+    insert.run('l', task.id, 'link', null, 'https://example.org/', 'Anleitung');
+    old.$client.close();
+
+    const db = openDatabase(path);
+    onTestFinished(() => {
+      db.$client.close();
+    });
+    expect(db.select().from(attachments).all()).toMatchObject([{ id: 'l', title: 'Anleitung' }]);
+    expect(db.select().from(tasks).all()).toEqual([task]);
   });
 
   it('uses WAL and enforces foreign keys', () => {

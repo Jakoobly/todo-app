@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { constants, createReadStream, createWriteStream } from 'node:fs';
-import { access, copyFile, link, lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { access, copyFile, lstat, mkdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -8,7 +8,6 @@ import type { ReadableStream } from 'node:stream/web';
 import { promisify } from 'node:util';
 import { Decrypter, Encrypter } from 'age-encryption';
 import SqliteDatabase from 'better-sqlite3';
-import { attachmentsDirectory, isAttachmentFile } from '../attachments/files.ts';
 import type { Database } from '../db/database.ts';
 
 // A backup is a gzipped tar archive in the age format. Without this app it opens with:
@@ -17,7 +16,6 @@ import type { Database } from '../db/database.ts';
 const run = promisify(execFile);
 const databaseName = 'todo.db';
 const secretName = 'auth-secret';
-const attachmentsName = 'attachments';
 
 const exists = (path: string) =>
   access(path, constants.F_OK).then(
@@ -39,7 +37,7 @@ async function withStaging<T>(path: string, action: (path: string) => Promise<T>
 
 type WriteOptions = { db: Database; databasePath: string; recipient: string; target: string };
 
-/** Writes the database, the key file and the attachments next to it into one encrypted file. */
+/** Writes the database and the key file next to it into one encrypted file. */
 export async function writeBackup({ db, databasePath, recipient, target }: WriteOptions) {
   const encrypter = new Encrypter();
   encrypter.addRecipient(recipient);
@@ -51,8 +49,6 @@ export async function writeBackup({ db, databasePath, recipient, target }: Write
     await db.$client.backup(join(content, databaseName));
     const secret = join(dirname(databasePath), secretName);
     if (await exists(secret)) await copyFile(secret, join(content, secretName));
-    // After the database, so that every attachment it names is already there.
-    await linkFiles(attachmentsDirectory(databasePath), join(content, attachmentsName));
 
     const archive = join(staging, 'archive.tar.gz');
     await run('tar', ['-czf', archive, '-C', content, '.']);
@@ -64,21 +60,6 @@ export async function writeBackup({ db, databasePath, recipient, target }: Write
   });
 }
 
-/** Gives every attachment a second name in the staging directory instead of copying it. */
-async function linkFiles(from: string, to: string) {
-  await mkdir(to);
-  const names = (await exists(from)) ? (await readdir(from)).filter(isAttachmentFile) : [];
-  for (const name of names) {
-    // oxlint-disable-next-line no-await-in-loop -- thousands at once would open too many files
-    await link(join(from, name), join(to, name)).catch(async (error: NodeJS.ErrnoException) => {
-      // Deleted by someone in the meantime.
-      if (error.code === 'ENOENT') return;
-      // Some file systems have no links.
-      await copyFile(join(from, name), join(to, name));
-    });
-  }
-}
-
 type RestoreOptions = { file: string; identity: string; databasePath: string };
 
 /** Restores into an empty place. Never replaces an existing database. */
@@ -86,14 +67,7 @@ export async function restoreBackup({ file, identity, databasePath }: RestoreOpt
   if (!(await isFile(file))) throw new Error(`Die Datei ${file} gibt es nicht.`);
   const directory = dirname(databasePath);
   const secretPath = join(directory, secretName);
-  const attachments = attachmentsDirectory(databasePath);
-  const targets = [
-    databasePath,
-    `${databasePath}-wal`,
-    `${databasePath}-shm`,
-    secretPath,
-    attachments,
-  ];
+  const targets = [databasePath, `${databasePath}-wal`, `${databasePath}-shm`, secretPath];
   const found = await Promise.all(targets.map(exists));
   const blocking = targets.filter((_, index) => found[index]);
   if (blocking.length > 0) {
@@ -128,23 +102,9 @@ export async function restoreBackup({ file, identity, databasePath }: RestoreOpt
 
     const hasSecret = await isFile(secret);
     if (hasSecret) await rename(secret, secretPath);
-    await moveFiles(join(content, attachmentsName), attachments);
     await rename(database, databasePath);
     return { hasSecret };
   });
-}
-
-/** Only takes what the app itself would have written. Backups from before Sprint 2 have none. */
-async function moveFiles(from: string, to: string) {
-  if (!(await isDirectory(from))) return;
-  const names = (await readdir(from)).filter(isAttachmentFile);
-  const regular = await Promise.all(names.map((name) => isFile(join(from, name))));
-  await mkdir(to, { mode: 0o700 });
-  await Promise.all(
-    names
-      .filter((_, index) => regular[index])
-      .map((name) => rename(join(from, name), join(to, name))),
-  );
 }
 
 type Bytes = globalThis.ReadableStream<Uint8Array>;
@@ -161,12 +121,6 @@ async function transform(from: string, to: string, change: (input: Bytes) => Pro
 const isFile = (path: string) =>
   lstat(path).then(
     (entry) => entry.isFile(),
-    () => false,
-  );
-
-const isDirectory = (path: string) =>
-  lstat(path).then(
-    (entry) => entry.isDirectory(),
     () => false,
   );
 

@@ -10,8 +10,6 @@ name="todo-smoke-$$"
 volume="$name-data"
 backups="$name-backups"
 recipient=""
-# Named like an attachment, everything else is not part of a backup.
-picture=11111111-1111-4111-8111-111111111111
 
 cleanup() {
   docker rm --force "$name" >/dev/null 2>&1 || true
@@ -42,11 +40,9 @@ query() {
 
 start
 query "db.prepare('insert into users (id, name, email, created_at, updated_at) values (?, ?, ?, 0, 0)').run('1', 'Alex Beispiel', 'alex@example.org')"
-docker exec "$name" sh -c "mkdir /data/attachments && echo picture > /data/attachments/$picture"
 docker rm --force "$name" >/dev/null
 
 expect_data() {
-  docker exec "$name" grep -q picture "/data/attachments/$picture"
   query "if (db.prepare('select count(*) n from users').get().n !== 1) { console.error('Data was lost'); process.exit(1); }"
 }
 

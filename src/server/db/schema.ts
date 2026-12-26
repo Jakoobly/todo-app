@@ -362,10 +362,9 @@ export const attachments = sqliteTable(
   {
     id: id(),
     taskId: taskId(),
-    kind: text({ enum: ['image', 'link'] }).notNull(),
-    /** Only for pictures from before, which the app no longer shows. */
-    type: text({ enum: ['image/jpeg', 'image/png', 'image/webp'] }),
-    /** Only for links. */
+    kind: text({ enum: ['link'] }).notNull(),
+    /** Always empty. It belonged to pictures, which the app no longer has. */
+    type: text(),
     url: text(),
     title: text().notNull().default(''),
     createdAt: createdAt(),

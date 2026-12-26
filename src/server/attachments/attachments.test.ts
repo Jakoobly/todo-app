@@ -1,15 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { attachmentsSchema, maxAttachments } from '../../shared/attachments.ts';
 import { attachments } from '../db/schema.ts';
-import { emptyOldTrash } from '../tasks/archive.ts';
 import { setupPeople, type TestPerson } from '../testing/people.ts';
-import { attachmentsDirectory, sweepAttachments } from './files.ts';
-
-const hour = 60 * 60_000;
-const day = 24 * hour;
 
 const read = async (person: TestPerson, taskId: string) =>
   attachmentsSchema.parse(await (await person.send('GET', `/tasks/${taskId}/attachments`)).json());
@@ -18,23 +10,6 @@ async function setup() {
   const app = await setupPeople();
   const { id } = await app.alex.add({ title: 'Reise' });
   return { ...app, taskId: id };
-}
-
-async function withPicture() {
-  const app = await setup();
-  const id = randomUUID();
-  const folder = attachmentsDirectory(app.db.$client.name);
-  app.db
-    .insert(attachments)
-    .values({ id, taskId: app.taskId, kind: 'image', type: 'image/jpeg' })
-    .run();
-  mkdirSync(folder);
-  const past = new Date(Date.now() - 2 * hour);
-  for (const name of [id, `${id}.preview`]) {
-    writeFileSync(join(folder, name), 'Bild');
-    utimesSync(join(folder, name), past, past);
-  }
-  return { ...app, id, folder };
 }
 
 describe('links', () => {
@@ -93,30 +68,5 @@ describe('links', () => {
     // In the trash instead of gone, because somebody already added something.
     expect((await alex.send('POST', `/trash/tasks/${next?.id}/restore`)).status).toBe(200);
     expect((await read(alex, next?.id ?? '')).links).toHaveLength(1);
-  });
-});
-
-describe('pictures from before', () => {
-  it('are neither shown nor counted, and nobody can add new ones', async () => {
-    const { alex, taskId, id } = await withPicture();
-    expect(await read(alex, taskId)).toEqual({ links: [] });
-    expect((await alex.tasks())[0]).toMatchObject({ id: taskId, attachmentCount: 0 });
-    const answers = await Promise.all([
-      alex.send('GET', `/attachments/${id}/image`),
-      alex.send('GET', `/attachments/${id}/preview`),
-      alex.send('DELETE', `/attachments/${id}`),
-      alex.send('POST', `/tasks/${taskId}/images`, {}),
-    ]);
-    expect(answers.map(({ status }) => status)).toEqual([404, 404, 404, 404]);
-  });
-
-  it('stay until their task is deleted for good', async () => {
-    const { db, alex, taskId, folder } = await withPicture();
-    await alex.send('DELETE', `/tasks/${taskId}`);
-    sweepAttachments(db, folder);
-    expect(readdirSync(folder)).toHaveLength(2);
-    emptyOldTrash(db, new Date(Date.now() + 31 * day));
-    sweepAttachments(db, folder);
-    expect(readdirSync(folder)).toEqual([]);
   });
 });

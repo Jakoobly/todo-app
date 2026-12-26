@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import { type Attachments, maxAttachments, type newLinkSchema } from '../../shared/attachments.ts';
 import type { ListRole } from '../../shared/lists.ts';
@@ -11,14 +11,11 @@ import { requireTask } from '../tasks/tasks.ts';
 
 type Connection = Database | Transaction;
 
-/** The table still holds pictures from before, which the app no longer shows. */
-const isLink = eq(attachments.kind, 'link');
-
 const linksOf = (db: Connection, taskId: string) =>
   db
     .select()
     .from(attachments)
-    .where(and(eq(attachments.taskId, taskId), isLink))
+    .where(eq(attachments.taskId, taskId))
     .orderBy(asc(attachments.createdAt), asc(attachments.id))
     .all();
 
@@ -31,11 +28,7 @@ export function listAttachments(db: Database, userId: string, taskId: string): A
 
 /** Unknown attachments and those of strangers look alike. */
 function requireAttachment(db: Connection, userId: string, id: string, needed: ListRole) {
-  const attachment = db
-    .select()
-    .from(attachments)
-    .where(and(eq(attachments.id, id), isLink))
-    .get();
+  const attachment = db.select().from(attachments).where(eq(attachments.id, id)).get();
   const gone = new Problem(404, 'attachmentGone');
   if (!attachment) throw gone;
   try {

@@ -2,7 +2,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
-import { attachmentsDirectory, sweepAttachments } from './attachments/files.ts';
 import { createAuth } from './auth/auth.ts';
 import type { LogEvent } from './auth/routes.ts';
 import { loadAuthSecret } from './auth/secret.ts';
@@ -11,6 +10,7 @@ import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';
 import { runDaily } from './daily.ts';
 import { deleteOldLinks, deleteRemovedPeople } from './people/people.ts';
+import { removePictures } from './pictures.ts';
 import { emptyOldTrash } from './tasks/archive.ts';
 import { createPushProbe } from './push/probe.ts';
 import { createPushSender } from './push/sender.ts';
@@ -64,7 +64,7 @@ runDaily(() => {
   if (deleteRemovedPeople(db) > 0) logEvent('people.deleted');
   deleteOldLinks(db);
   emptyOldTrash(db);
-  sweepAttachments(db, attachmentsDirectory(config.DATABASE_PATH));
+  if (removePictures(config.DATABASE_PATH) > 0) logEvent('pictures.deleted');
 }, logError);
 
 const backup = createBackupJob({
