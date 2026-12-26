@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -69,6 +69,15 @@ describe('backup', () => {
       'a-secret-for-tests',
     );
     expect(readdirSync(dirname(restoredPath))).not.toContain('.restore-staging');
+  });
+
+  it('clears away what an interrupted backup left behind', async () => {
+    const { directory, job } = setup();
+    mkdirSync(directory);
+    writeFileSync(join(directory, 'todo-2026-01-01.tar.gz.age.part'), 'half');
+    writeFileSync(join(directory, 'notes.part'), 'not ours');
+    await job.run();
+    expect(readdirSync(directory).filter((name) => name.endsWith('.part'))).toEqual(['notes.part']);
   });
 
   it('cannot be read without the key', async () => {

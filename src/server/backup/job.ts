@@ -8,6 +8,7 @@ import { writeBackup } from './archive.ts';
 const daysKept = 14;
 const monthsKept = 6;
 const pattern = /^todo-(\d{4}-\d{2})-\d{2}\.tar\.gz\.age$/;
+const partPattern = /^todo-\d{4}-\d{2}-\d{2}\.tar\.gz\.age\.part$/;
 
 const fileName = (now: Date) => `todo-${now.toISOString().slice(0, 10)}.tar.gz.age`;
 
@@ -53,6 +54,9 @@ export function createBackupJob(options: Options) {
   async function backUp(key: string) {
     try {
       await mkdir(directory, { recursive: true });
+      // What an interrupted or failed backup left behind would otherwise stay forever.
+      const unfinished = (await readdir(directory)).filter((name) => partPattern.test(name));
+      await Promise.all(unfinished.map((name) => rm(join(directory, name), { force: true })));
       const target = join(directory, fileName(new Date()));
       await writeBackup({ db, databasePath, recipient: key, target });
       const outdated = outdatedBackups(await readdir(directory));
