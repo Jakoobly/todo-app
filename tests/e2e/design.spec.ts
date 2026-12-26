@@ -215,3 +215,47 @@ for (const [colorScheme, soft, strong] of [
     }
   });
 }
+
+test('shows no ring on a sheet opened without the keyboard', async ({ page }) => {
+  await page.goto('/intern/bausteine');
+  const open = page.getByRole('button', { name: 'Dialog öffnen' });
+  const cancel = page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' });
+  // A click from a script leaves it to the browser to guess, and it guesses the keyboard.
+  await open.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(cancel).toBeFocused();
+  expect(await cancel.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
+  expect(await ring(cancel)).toContain('none');
+
+  await page.keyboard.press('Escape');
+  await expect(cancel).toBeHidden();
+  expect(await ring(open)).toContain('none');
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  await expectRing(cancel, 'rgb(0, 102, 204)');
+});
+
+test('shows the ring when the arrow keys move the choice', async ({ page }) => {
+  await page.goto('/einstellungen');
+  const picker = page.getByRole('group', { name: 'Darstellung' });
+  await picker.getByText('Hell', { exact: true }).click();
+  const dark = picker.locator('label', { hasText: 'Dunkel' });
+  expect(await ring(dark)).toContain('none');
+  await page.keyboard.press('ArrowRight');
+  await expect(picker.getByRole('radio', { name: 'Dunkel' })).toBeFocused();
+  await expectRing(dark, 'rgb(100, 172, 255)');
+});
+
+test('puts the cursor into the only field of a sheet, except on phones', async ({ page }, info) => {
+  await page.goto('/listen');
+  await page.getByRole('button', { name: 'Neue Gruppe' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Neue Gruppe' });
+  const first =
+    info.project.name === 'mobile'
+      ? sheet.getByRole('button', { name: 'Abbrechen' })
+      : sheet.getByLabel('Name');
+  await expect(first).toBeFocused();
+  expect(await ring(sheet.getByRole('button', { name: 'Abbrechen' }))).toContain('none');
+});

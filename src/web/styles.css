@@ -266,7 +266,7 @@
 
 /* For a box that looks like the field while the real input inside is invisible or has no edge. */
 @utility focus-ring {
-  &:has(:focus-visible) {
+  :root[data-tab-focus] &:has(:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
@@ -680,6 +680,14 @@
     outline: 2px solid var(--focus);
     /* Lies exactly on the edge of a field or button instead of floating around it. */
     outline-offset: -2px;
+  }
+
+  /*
+   * A sheet gives the focus to its first button, and browsers may then match :focus-visible although
+   * it was opened with a click. Without the keyboard, see watchTabKey, there is no ring.
+   */
+  :root:not([data-tab-focus]) :focus-visible {
+    outline: none;
   }
 
   /*

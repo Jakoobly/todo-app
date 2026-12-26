@@ -18,8 +18,7 @@ export function ListNameSheet({ title, name = '', save, onClose }: ListNameSheet
         defaultValue={name}
         maxLength={80}
         autoComplete="off"
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the only field of a sheet just opened
-        autoFocus
+        data-autofocus
         required
       />
     </FormSheet>

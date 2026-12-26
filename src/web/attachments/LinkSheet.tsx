@@ -17,8 +17,7 @@ export const LinkSheet = ({ taskId, onClose }: { taskId: string; onClose: () => 
       autoComplete="off"
       spellCheck={false}
       maxLength={2000}
-      // oxlint-disable-next-line jsx-a11y/no-autofocus -- the first field of a sheet just opened
-      autoFocus
+      data-autofocus
       required
     />
     <TextField label={t('attachments.linkTitle')} name="title" maxLength={200} autoComplete="off" />

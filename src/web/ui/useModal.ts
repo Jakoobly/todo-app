@@ -24,6 +24,9 @@ export function useModal(open: boolean) {
     const isSheet = dialog.classList.contains('sheet');
     const openedAt = performance.now();
     dialog.showModal();
+    // React focuses `autoFocus` too early, while the dialog is still hidden. On phones the keyboard
+    // would cover the sheet right away, so there it waits for a tap.
+    if (!isPhone()) dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     if (isSheet) enterStage();
     // Also runs before the dialog leaves the page. Only closing gives the focus back.
     return () => {
