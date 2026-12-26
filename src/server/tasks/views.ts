@@ -50,13 +50,20 @@ export function countDoneToday(db: Database, userId: string, timeZone: string): 
   ).all().length;
 }
 
-/** Everything that is due up to and including today, except what others take care of. */
+const isUrgent = ({ priority }: Task) => priority === 'high';
+
+/**
+ * Everything that is due up to and including today, except what others take care of. High priority
+ * comes first. Any other priority changes nothing, because the rows do not show it.
+ */
 export function listToday(db: Database, userId: string, timeZone: string): Task[] {
   const today = dateIn(Date.now(), timeZone);
-  return listPlanned(db, userId, timeZone).filter(
-    ({ assigneeId, ...task }) =>
-      (assigneeId === null || assigneeId === userId) && dayOf(task, timeZone) <= today,
-  );
+  return listPlanned(db, userId, timeZone)
+    .filter(
+      ({ assigneeId, ...task }) =>
+        (assigneeId === null || assigneeId === userId) && dayOf(task, timeZone) <= today,
+    )
+    .toSorted((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)));
 }
 
 const datedFirst = (query: ReturnType<typeof selectTasks>): Task[] =>

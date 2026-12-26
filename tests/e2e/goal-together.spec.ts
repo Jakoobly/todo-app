@@ -35,7 +35,7 @@ test('two people reach a goal together, from the first idea to the archive', asy
   await page.getByRole('button', { name: 'Erst nach' }).click();
   await page.getByRole('checkbox', { name: 'Ort buchen' }).check();
   await save(page);
-  await expect(page.getByText('Erst nach „Ort buchen“')).toBeVisible();
+  await expect(page.getByText('Erst danach')).toBeVisible();
 
   const other = await openPartner(browser, baseURL);
   await other.goto('/zugewiesen');

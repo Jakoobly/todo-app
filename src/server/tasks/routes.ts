@@ -1,12 +1,20 @@
 import { Hono } from 'hono';
-import { orderSchema } from '../../shared/lists.ts';
+import { orderSchema, orderSubtasksSchema } from '../../shared/lists.ts';
 import { createTaskSchema, updateTaskSchema } from '../../shared/tasks.ts';
 import type { AppEnv } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
 import { readBody } from '../problem.ts';
 import { listCandidates } from './dependencies.ts';
 import { listTags } from './tags.ts';
-import { createTask, listTasks, orderTasks, readTask, trashTask, updateTask } from './tasks.ts';
+import {
+  createTask,
+  listTasks,
+  orderSubtasks,
+  orderTasks,
+  readTask,
+  trashTask,
+  updateTask,
+} from './tasks.ts';
 
 export function createTaskRoutes({ db }: { db: Database }) {
   const app = new Hono<AppEnv>();
@@ -24,6 +32,11 @@ export function createTaskRoutes({ db }: { db: Database }) {
   });
 
   app.get('/tasks/:id', (c) => c.json(readTask(db, c.get('user').id, c.req.param('id'))));
+
+  app.post('/tasks/:id/subtasks/order', async (c) => {
+    const { ids } = await readBody(c, orderSubtasksSchema, 'orderInvalid');
+    return c.json(orderSubtasks(db, c.get('user').id, c.req.param('id'), ids));
+  });
 
   app.get('/lists/:id/tags', (c) => c.json(listTags(db, c.get('user').id, c.req.param('id'))));
 

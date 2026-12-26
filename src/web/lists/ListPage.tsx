@@ -1,14 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  ArrowUpDown,
-  Ellipsis,
-  History,
-  List as ListIcon,
-  Pencil,
-  Rows3,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { Ellipsis, History, List as ListIcon, Pencil, Rows3, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { List } from '../../shared/lists.ts';
@@ -18,9 +9,12 @@ import { HistorySheet } from '../history/HistorySheet.tsx';
 import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
+import { taskLines } from '../tasks/arrange.ts';
 import { orderTasks, tasksQuery } from '../tasks/queries.ts';
 import { QuickAdd } from '../tasks/QuickAdd.tsx';
+import { SortButton } from '../tasks/SortButton.tsx';
 import { TaskList } from '../tasks/TaskList.tsx';
+import { useDragOrder } from '../tasks/useDragOrder.ts';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
@@ -28,6 +22,7 @@ import { Sheet } from '../ui/Sheet.tsx';
 import { showToast } from '../ui/Toast.tsx';
 import { GroupChoice } from './GroupChoice.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
+import { linesOf } from './moves.ts';
 import { OrderSheet } from './OrderSheet.tsx';
 import { ShareSheet } from './ShareSheet.tsx';
 import { TaskSection } from './TaskSection.tsx';
@@ -53,13 +48,20 @@ export function ListPage() {
   return <NotFoundPage />;
 }
 
-type Open = 'menu' | 'share' | 'history' | 'rename' | 'section' | 'order' | 'delete';
+type Open = 'menu' | 'share' | 'history' | 'rename' | 'section' | 'order' | 'sections' | 'delete';
 
 function ListContent({ list }: { list: List }) {
   const [open, setOpen] = useState<Open>();
-  const { data: tasks, error, isPending, refetch } = useQuery(tasksQuery(list.id));
+  const { data, error, isPending, refetch } = useQuery(tasksQuery(list.id));
   const close = () => setOpen(undefined);
   const canEdit = list.role !== 'view';
+  const { area, tasks: ordered } = useDragOrder({
+    tasks: data ?? [],
+    headings: list.sections,
+    enabled: canEdit,
+    save: (order) => orderTasks(list.id, order),
+  });
+  const tasks = data && ordered;
   // Also catches tasks whose section is not loaded yet, so that none is ever missing.
   const single =
     tasks?.filter(({ sectionId }) => !list.sections.some(({ id }) => id === sectionId)) ?? [];
@@ -80,8 +82,11 @@ function ListContent({ list }: { list: List }) {
     >
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
-      <div className="space-y-3">
-        <TaskList tasks={single} />
+      <div ref={area} data-sortable={canEdit || undefined} className="relative space-y-3">
+        {canEdit && ordered.length + list.sections.length > 1 && (
+          <SortButton onClick={() => setOpen('order')} />
+        )}
+        <TaskList tasks={single} linked />
         {tasks?.length === 0 && list.sections.length === 0 && !canEdit && (
           <EmptyState icon={ListIcon} title={t('lists.nothingOpen')}>
             {t('lists.nothingOpenText')}
@@ -94,6 +99,7 @@ function ListContent({ list }: { list: List }) {
               key={section.id}
               list={list}
               section={section}
+              sort={list.sections.length > 1 ? () => setOpen('sections') : undefined}
               tasks={tasks.filter(({ sectionId }) => sectionId === section.id)}
             />
           ))}
@@ -141,8 +147,16 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
   if (open === 'order') {
     return (
       <OrderSheet
-        items={tasks.map(({ id, title, sectionId }) => ({ id, title, headingId: sectionId }))}
-        headings={list.sections}
+        lines={taskLines(tasks, list.sections)}
+        save={(order) => orderTasks(list.id, order)}
+        onClose={close}
+      />
+    );
+  }
+  if (open === 'sections') {
+    return (
+      <OrderSheet
+        lines={linesOf([], list.sections)}
         save={(order) => orderTasks(list.id, order)}
         onClose={close}
       />
@@ -177,11 +191,6 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
         {canEdit && (
           <Button className="w-full" onClick={() => setOpen('section')}>
             <Rows3 aria-hidden size={18} /> {t('lists.newSection')}
-          </Button>
-        )}
-        {canEdit && tasks.length + list.sections.length > 1 && (
-          <Button className="w-full" onClick={() => setOpen('order')}>
-            <ArrowUpDown aria-hidden size={18} /> {t('lists.sortTasks')}
           </Button>
         )}
         <GroupChoice list={list} />

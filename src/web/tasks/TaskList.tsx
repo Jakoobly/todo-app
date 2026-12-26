@@ -7,6 +7,7 @@ import { t } from '../i18n/language.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { unfoldIfNew } from '../ui/motion.ts';
+import { arrange } from './arrange.ts';
 import { CheckButton } from './CheckButton.tsx';
 import { dueText } from './dueText.ts';
 import { icons } from './icons.ts';
@@ -24,21 +25,33 @@ type TaskListProps = {
   showList?: boolean;
   /** Which tasks this view contains. The others leave it when they are checked off or reopened. */
   contains?: 'open' | 'done' | 'all';
+  /** Shows waiting tasks below the one they wait for. For views in the order of the list. */
+  linked?: boolean;
 };
 
 /** Rows show the title and one short line. Everything else opens on tap. */
-export function TaskList({ tasks, showList = false, contains = 'open' }: TaskListProps) {
+export function TaskList({
+  tasks,
+  showList = false,
+  contains = 'open',
+  linked = false,
+}: TaskListProps) {
   const now = useNow();
   const [open, setOpen] = useState<Task>();
+  const places = linked
+    ? arrange(tasks)
+    : tasks.map((task) => ({ task, depth: 0, followsDirectly: false }));
 
   return (
     <>
       {tasks.length > 0 && (
         <List>
-          {tasks.map((task) => (
+          {places.map(({ task, depth, followsDirectly }) => (
             <TaskRow
               key={task.id}
               task={task}
+              depth={depth}
+              followsDirectly={followsDirectly}
               now={now}
               showList={showList}
               leaves={contains !== 'all'}
@@ -59,6 +72,8 @@ export function TaskList({ tasks, showList = false, contains = 'open' }: TaskLis
 
 type TaskRowProps = {
   task: Task;
+  depth: number;
+  followsDirectly: boolean;
   now: Date;
   showList: boolean;
   leaves: boolean;
@@ -66,7 +81,8 @@ type TaskRowProps = {
 };
 
 /** A goal leads to its subtasks, any other task opens its details. */
-function TaskRow({ task, now, showList, leaves, onOpen }: TaskRowProps) {
+function TaskRow(props: TaskRowProps) {
+  const { task, depth, followsDirectly, now, showList, leaves, onOpen } = props;
   const row = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => unfoldIfNew(row.current, task.id), [task.id]);
   const { list } = useRights(task);
@@ -74,10 +90,16 @@ function TaskRow({ task, now, showList, leaves, onOpen }: TaskRowProps) {
   return (
     <ListRow
       ref={row}
+      id={task.id}
+      depth={depth}
       leading={<CheckButton task={task} leaves={leaves} />}
       title={task.title}
       icon={TaskIcon && <TaskIcon aria-hidden size={18} className="shrink-0 text-secondary" />}
-      detail={[...detailsOf(task, now), ...(showList ? [task.parent?.title, list?.name] : [])]
+      detail={[
+        followsDirectly ? t('task.afterAbove') : blockedText(task),
+        ...detailsOf(task, now),
+        ...(showList ? [task.parent?.title, list?.name] : []),
+      ]
         .filter(Boolean)
         .join(' · ')}
       status={urgencyOf(task, now)}
@@ -105,7 +127,6 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
 const detailsOf = (task: Task, now: Date) => {
   const { due, status, priority, repeat, tags, subtasks } = task;
   return [
-    blockedText(task),
     isGoal(task) && progressText(subtasks),
     due && dueText(due, now),
     status !== 'done' && repeat && repeatText(repeat),

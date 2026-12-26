@@ -468,3 +468,25 @@ export function orderTasks(
     return listTasks(tx, userId, listId);
   });
 }
+
+/** The same for the direct subtasks of a goal, including those that are done. */
+export function orderSubtasks(
+  db: Database,
+  userId: string,
+  goalId: string,
+  order: string[],
+): Task[] {
+  return db.transaction((tx) => {
+    const { listId } = requireTask(tx, userId, goalId, 'edit');
+    const ids = readTask(tx, userId, goalId).subtasks.map(({ id }) => id);
+    checkOrder({ ids: order, headings: [], under: {} }, new Set(ids), new Set());
+    const nextIds = [...new Set([...order, ...ids])];
+    nextIds.forEach((id, position) => {
+      tx.update(tasks).set({ position }).where(eq(tasks.id, id)).run();
+    });
+    if (nextIds.join() !== ids.join()) {
+      record(tx, { kind: 'list.ordered', listId, actorId: userId });
+    }
+    return readTask(tx, userId, goalId).subtasks;
+  });
+}

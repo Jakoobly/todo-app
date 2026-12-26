@@ -44,3 +44,29 @@ it('stops at both ends', () => {
   const last = move(lines, 'c', 1);
   expect(move(last, 'c', 1)).toBe(last);
 });
+
+it('moves an item with everything that hangs on it', () => {
+  const linked = linesOf(
+    [
+      { id: 'a', title: 'A', headingId: null },
+      { id: 'b', title: 'B', headingId: null, depth: 1 },
+      { id: 'c', title: 'C', headingId: null, depth: 2 },
+      { id: 'd', title: 'D', headingId: null, depth: 1 },
+      { id: 'e', title: 'E', headingId: null },
+    ],
+    headings,
+  );
+  expect(text(linked)).toBe('a b c d e H1 H2');
+  expect(text(move(linked, 'a', 1))).toBe('e a b c d H1 H2');
+  expect(text(move(linked, 'e', -1))).toBe('e a b c d H1 H2');
+  // What hangs on something only changes places with what hangs on the same.
+  expect(text(move(linked, 'b', 1))).toBe('a d b c e H1 H2');
+  expect(text(move(linked, 'd', -1))).toBe('a d b c e H1 H2');
+  expect(move(linked, 'b', -1)).toBe(linked);
+  expect(move(linked, 'c', 1)).toBe(linked);
+  expect(move(linked, 'd', 1)).toBe(linked);
+
+  const below = move(move(linked, 'a', 1), 'a', 1);
+  expect(text(below)).toBe('e H1 a b c d H2');
+  expect(orderOf(below).under).toEqual({ e: null, a: 'H1', b: 'H1', c: 'H1', d: 'H1' });
+});

@@ -158,6 +158,12 @@ export async function orderTasks(listId: string, order: Order) {
   await refreshAll();
 }
 
+export async function orderSubtasks(goalId: string, { ids }: Order) {
+  const body = { ids };
+  await api(`/tasks/${goalId}/subtasks/order`, tasksSchema, { method: 'POST', body });
+  await refreshTasks();
+}
+
 export async function restoreTask(id: string) {
   await api(`/trash/tasks/${id}/restore`, z.unknown(), { method: 'POST' });
   await refreshTasks();

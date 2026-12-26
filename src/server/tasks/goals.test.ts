@@ -256,3 +256,36 @@ describe('subtasks', () => {
     await complete(bea, goal);
   });
 });
+
+describe('the order of subtasks', () => {
+  it('is kept, with those that are done and those that are not named', async () => {
+    const { alex, goal, place, drinks, sub } = await setup();
+    const music = await sub('Musik');
+    await complete(alex, place);
+    const path = `/tasks/${goal.id}/subtasks/order`;
+    const response = await alex.send('POST', path, { ids: [music.id, place.id] });
+    expect(titles(tasksSchema.parse(await response.json()))).toEqual([
+      'Musik',
+      'Ort buchen',
+      'Getränke',
+    ]);
+    expect(titles((await read(alex, goal)).subtasks)).toEqual(['Musik', 'Ort buchen', 'Getränke']);
+    await alex.send('POST', path, { ids: [drinks.id, place.id, music.id] });
+    expect(titles((await read(alex, goal)).subtasks)).toEqual(['Getränke', 'Ort buchen', 'Musik']);
+  });
+
+  it('refuses foreign tasks and people who may not edit', async () => {
+    const { alex, bea, cleo, goal, place } = await setup();
+    const path = `/tasks/${goal.id}/subtasks/order`;
+    const other = await alex.add({ title: 'Kein Unterticket' });
+    const foreign = await bea.add({ title: 'Fremd' });
+    for (const { id } of [other, foreign, goal]) {
+      // oxlint-disable-next-line no-await-in-loop -- one after the other is easier to read
+      expect((await alex.send('POST', path, { ids: [id, place.id] })).status).toBe(404);
+    }
+    expect((await alex.send('POST', path, { ids: 'alle' })).status).toBe(400);
+    await alex.share(bea, 'view');
+    expect((await bea.send('POST', path, { ids: [place.id] })).status).toBe(403);
+    expect((await cleo.send('POST', path, { ids: [place.id] })).status).toBe(404);
+  });
+});

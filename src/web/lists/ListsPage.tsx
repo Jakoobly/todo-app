@@ -19,6 +19,7 @@ import { LinkRow } from '../ui/LinkRow.tsx';
 import { ListGroup } from './ListGroup.tsx';
 import { ListNameSheet } from './ListNameSheet.tsx';
 import { ListRows } from './ListRows.tsx';
+import { linesOf } from './moves.ts';
 import { OrderSheet } from './OrderSheet.tsx';
 import { createGroup, createList, groupsQuery, listsQuery, orderLists } from './queries.ts';
 
@@ -87,8 +88,10 @@ export function ListsPage() {
       )}
       {open === 'order' && data && (
         <OrderSheet
-          items={data.map(({ id, name, groupId }) => ({ id, title: name, headingId: groupId }))}
-          headings={groups}
+          lines={linesOf(
+            data.map(({ id, name, groupId }) => ({ id, title: name, headingId: groupId })),
+            groups,
+          )}
           save={orderLists}
           onClose={close}
         />

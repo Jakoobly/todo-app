@@ -150,8 +150,7 @@ test('sorts with the keyboard and deletes a list with undo', async ({ page }) =>
   await add(page, 'Eins', 'Zwei', 'Drei');
   const titles = () => page.getByRole('button', { name: /abhaken$/ });
 
-  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
-  await page.getByRole('button', { name: 'Aufgaben sortieren' }).click();
+  await page.getByRole('button', { name: 'Aufgaben sortieren' }).press('Enter');
   const up = page.getByRole('button', { name: 'Drei nach oben' });
   await up.focus();
   await page.keyboard.press('Enter');
@@ -287,12 +286,57 @@ test('a task waits for another one and says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Sichern' }).click();
 
   const waiting = page.getByRole('listitem').filter({ hasText: 'Einladungen' });
-  await expect(waiting).toContainText('Erst nach „Ort buchen“');
+  await expect(waiting).toContainText('Erst danach');
   await waiting.getByRole('button').first().click();
   await expect(page.getByRole('status').getByText('Erst nach „Ort buchen“')).toBeVisible();
 
   await page.getByRole('button', { name: 'Ort buchen abhaken' }).click();
-  await expect(waiting).not.toContainText('Erst nach');
+  await expect(waiting).not.toContainText('Erst danach');
   await page.getByRole('button', { name: 'Einladungen verschicken abhaken' }).click();
   await expect(waiting).toBeHidden();
+});
+
+test('a waiting task hangs below the other one until that is done', async ({ page }) => {
+  const rows = page.getByRole('main').getByRole('listitem');
+  const lines = page.getByRole('dialog').getByRole('listitem');
+  await openNewList(page);
+  await add(page, 'Ort buchen', 'Kuchen backen', 'Einladungen verschicken');
+  await row(page, 'Einladungen').click();
+  await page.getByRole('button', { name: 'Erst nach' }).click();
+  await page.getByRole('checkbox', { name: 'Ort buchen' }).check();
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await expect(rows).toHaveText([/Ort buchen/, /Einladungen verschicken.*Erst danach/, /Kuchen/]);
+  await expectNoViolations(page);
+
+  // Both change their place together.
+  await page.getByRole('button', { name: 'Aufgaben sortieren' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Einladungen verschicken nach' })).toHaveCount(2);
+  await expect(
+    page.getByRole('button', { name: 'Einladungen verschicken nach unten' }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Ort buchen nach unten' }).click();
+  await expect(lines).toHaveText(['Kuchen backen', 'Ort buchen', 'Einladungen verschicken']);
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await expect(rows).toHaveText([/Kuchen/, /Ort buchen/, /Einladungen/]);
+
+  await page.getByRole('button', { name: 'Ort buchen abhaken' }).click();
+  await expect(rows).toHaveText([/Kuchen/, 'Einladungen verschicken']);
+});
+
+test('today shows high priority first', async ({ page }) => {
+  // The page is shared with the other tests, so only these two rows count.
+  const name = crypto.randomUUID().slice(0, 8);
+  const rows = page.getByRole('main').getByRole('listitem').filter({ hasText: name });
+  await page.goto('/heute');
+  for (const title of [`Normal ${name}`, `Wichtig ${name}`]) {
+    await page.getByLabel('Neue Aufgabe').fill(title);
+    await page.getByLabel('Neue Aufgabe').press('Enter');
+    await expect(row(page, title)).toBeVisible();
+  }
+  await row(page, `Wichtig ${name}`).click();
+  await page.getByRole('button', { name: 'Priorität', exact: true }).click();
+  await page.getByRole('dialog').getByText('Hoch', { exact: true }).click();
+  await page.getByRole('button', { name: 'Sichern' }).click();
+  await expect(rows).toHaveText([/Wichtig.*Priorität hoch/, /Normal/]);
 });

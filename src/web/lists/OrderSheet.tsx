@@ -1,14 +1,13 @@
-import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp, CornerDownRight, GripVertical } from 'lucide-react';
 import { type PointerEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Heading, Order } from '../../shared/lists.ts';
+import type { Order } from '../../shared/lists.ts';
 import { t } from '../i18n/language.ts';
 import { FormSheet } from '../ui/FormSheet.tsx';
-import { type Line, linesOf, move, neighboursOf, orderOf } from './moves.ts';
+import { type Line, move, neighboursOf, orderOf } from './moves.ts';
 
 type OrderSheetProps = {
-  items: { id: string; title: string; headingId: string | null }[];
-  headings: Heading[];
+  lines: Line[];
   save: (order: Order) => Promise<unknown>;
   onClose: () => void;
 };
@@ -17,8 +16,8 @@ const button =
   'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control hover:bg-subtle disabled:cursor-default disabled:opacity-30';
 
 /** Moves entries by dragging the handle or with the buttons, which also work with the keyboard. */
-export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) {
-  const [lines, setLines] = useState(() => linesOf(items, headings));
+export function OrderSheet({ lines: before, save, onClose }: OrderSheetProps) {
+  const [lines, setLines] = useState(before);
   const [announcement, setAnnouncement] = useState('');
   const [dragged, setDragged] = useState<string>();
   const rows = useRef(new Map<string, HTMLLIElement>());
@@ -91,9 +90,15 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
               <GripVertical size={20} />
             </span>
             <span
-              className={`min-w-0 flex-1 truncate ${line.isHeading ? 'font-semibold' : 'pl-2'}`}
+              className={`flex min-w-0 flex-1 items-center gap-2 ${line.isHeading ? 'font-semibold' : 'pl-2'}`}
+              style={
+                line.depth > 1 ? { paddingLeft: `${Math.min(line.depth, 3) - 0.5}rem` } : undefined
+              }
             >
-              {line.title}
+              {line.depth > 0 && (
+                <CornerDownRight aria-hidden size={16} className="shrink-0 text-secondary" />
+              )}
+              <span className="truncate">{line.title}</span>
             </span>
             <button
               type="button"

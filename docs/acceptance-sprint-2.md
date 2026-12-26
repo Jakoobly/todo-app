@@ -6,7 +6,7 @@ Everything that only works with two people and on real devices. The automated te
 
 - [ ] Share a list, once directly with a person and once by link
 - [ ] Create the goal “Summer party” with “Book a venue”, “Send invitations” and “Buy drinks”, and split the subtasks between you
-- [ ] Set “Send invitations” to “Only after: Book a venue”. It shows a lock and cannot be checked off
+- [ ] Set “Send invitations” to “Only after: Book a venue”. It hangs below that task, says “Only after that” and cannot be checked off
 - [ ] Comment on something, and the other person replies
 - [ ] Check everything off. After the last subtask, the app asks whether the goal is finished. It is then under “Done”
 - [ ] The history of the list contains all your steps
@@ -14,7 +14,7 @@ Everything that only works with two people and on real devices. The automated te
 
 ## On the iPhone and the Android phone
 
-- [ ] Drag tasks by the handle into another section
+- [ ] Hold a task for a moment and drag it to another place, also into another section. Scrolling and tapping still work
 - [ ] Choose an icon, add a tag and search for it
 
 ## On the PC

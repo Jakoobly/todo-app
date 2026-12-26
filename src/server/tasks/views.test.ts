@@ -54,6 +54,21 @@ describe('today and planned', () => {
     expect(await view(alex, 'planned')).toEqual([...today, 'Morgen']);
   });
 
+  it('put high priority first today, but keep the time otherwise', async () => {
+    const { alex } = await setupPeople();
+    await alex.add({ title: 'Heute', due: due('2027-01-05') });
+    await alex.add({ title: 'Mittel', due: due('2027-01-05', '17:00'), priority: 'medium' });
+    await alex.add({ title: 'Heute 16 Uhr', due: due('2027-01-05', '16:00') });
+    await alex.add({ title: 'Hoch 18 Uhr', due: due('2027-01-05', '18:00'), priority: 'high' });
+    await alex.add({ title: 'Hoch', due: due('2027-01-05'), priority: 'high' });
+    await alex.add({ title: 'Niedrig', due: due('2027-01-05', '15:00'), priority: 'low' });
+    const byTime = ['Niedrig', 'Heute 16 Uhr', 'Mittel'];
+    expect(await view(alex, 'today')).toEqual(['Hoch', 'Hoch 18 Uhr', 'Heute', ...byTime]);
+    // Planned stays a calendar.
+    const planned = await view(alex, 'planned');
+    expect(planned.slice(2)).toEqual([...byTime, 'Hoch 18 Uhr']);
+  });
+
   it('change the day at midnight of the person', async () => {
     const { alex } = await setupPeople();
     await alex.add({ title: 'Mittwoch', due: due('2027-01-06') });

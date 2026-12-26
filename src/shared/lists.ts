@@ -52,6 +52,9 @@ export const orderSchema = z.object({
 });
 export type Order = z.input<typeof orderSchema>;
 
+/** Subtasks have no headings. */
+export const orderSubtasksSchema = orderSchema.pick({ ids: true });
+
 export const addMemberSchema = z.object({ userId: z.string().max(64), role: shareRoleSchema });
 export const changeRoleSchema = z.object({ role: shareRoleSchema });
 

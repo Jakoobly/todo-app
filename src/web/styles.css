@@ -273,6 +273,26 @@
 }
 
 @layer components {
+  /* Rows that can be taken. Holding a finger on them must not select text or open a preview. */
+  [data-sortable] [data-row] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+
+    & * {
+      -webkit-touch-callout: none;
+    }
+  }
+
+  /* The gap that a taken row leaves. The row itself floats above the page. */
+  [data-lifted] {
+    opacity: 0;
+  }
+
+  :root[data-sorting] * {
+    cursor: grabbing !important;
+  }
+
   .segmented-thumb {
     transition: translate 0.38s cubic-bezier(0.32, 0.72, 0, 1);
   }

@@ -169,6 +169,7 @@ const linesFor = ({ ids, people }: Setup): Line[] => {
     ['POST /share-links/join', '/share-links/join', everyone, { token: ids.token }],
 
     ['GET /lists/:id/tasks', `${list}/tasks`, members],
+    ['POST /tasks/:id/subtasks/order', `/tasks/${ids.taskId}/subtasks/order`, editors, order],
     ['POST /lists/:id/tasks/order', `${list}/tasks/order`, editors, order],
     ['GET /lists/:id/tags', `${list}/tags`, members],
     ['GET /lists/:id/history', `${list}/history`, members],
