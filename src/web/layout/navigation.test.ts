@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeIndex, directionOf } from './navigation.ts';
+import { activeIndex, directionOf, entryUnder } from './navigation.ts';
 
 const sidebar = ['/heute', '/zugewiesen', '/listen', '/erledigt', '/einstellungen'].map((to) => ({
   to,
@@ -29,5 +29,14 @@ describe('the navigation', () => {
     expect(directionOf('/einstellungen', '/personen')).toBe('forward');
     expect(directionOf('/aufgaben/def', '/heute')).toBe('back');
     expect(directionOf('/heute', '/suche')).toBe('across');
+  });
+
+  it('knows the entry under a finger, also past the ends of the bar', () => {
+    const bar = { left: 100, width: 300 };
+    expect(entryUnder(150, bar, 3)).toBe(0);
+    expect(entryUnder(300, bar, 3)).toBe(1.5);
+    expect(entryUnder(350, bar, 3)).toBe(2);
+    expect(entryUnder(20, bar, 3)).toBe(0);
+    expect(entryUnder(800, bar, 3)).toBe(2);
   });
 });

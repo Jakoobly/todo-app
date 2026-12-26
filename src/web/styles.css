@@ -312,6 +312,16 @@
 
   .glide {
     transition: translate 0.5s var(--ease-spring);
+
+    /* Close behind the finger, but without a jump when it begins somewhere else. */
+    &[data-moving] {
+      transition: translate 0.12s linear;
+    }
+  }
+
+  /* Holding a finger here must not open the preview of a link. */
+  .no-callout {
+    -webkit-touch-callout: none;
   }
 
   /* Closing is not a transition: leaveBehind.ts animates a picture of what was closed. */

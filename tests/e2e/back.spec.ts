@@ -7,8 +7,8 @@ type Frame = { path: string; moving: string[] };
  * Goes back like the swipe from the edge does, and notes for every painted frame what still moves
  * by itself. The phone has already shown the page sliding in at that point.
  */
-async function framesAfterBack(page: Page): Promise<Frame[]> {
-  return page.evaluate(async () => {
+async function framesAfterBack(page: Page, delta = -1): Promise<Frame[]> {
+  return page.evaluate(async (steps) => {
     const frames: { path: string; moving: string[] }[] = [];
     const note = () => {
       const moving = document.getAnimations().flatMap((animation) => {
@@ -23,7 +23,7 @@ async function framesAfterBack(page: Page): Promise<Frame[]> {
       });
       frames.push({ path: location.pathname, moving });
     };
-    history.back();
+    history.go(steps);
     await new Promise((resolve) => addEventListener('popstate', resolve, { once: true }));
     const start = performance.now();
     // The timeout runs after all callbacks of this frame, so it sees what was painted.
@@ -32,7 +32,7 @@ async function framesAfterBack(page: Page): Promise<Frame[]> {
       note();
     }
     return frames;
-  });
+  }, delta);
 }
 
 function expectStill(frames: Frame[], path: string) {
@@ -72,6 +72,20 @@ test('links still slide the next page in', async ({ page }) => {
 
 test.describe('on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'The bar and the sheet from below only exist there');
+
+  test('swiping back and forward between the entries of the bar stays still', async ({ page }) => {
+    await page.route('**/api/today/done*', (route) => route.fulfill({ json: { count: 0 } }));
+    await page.goto('/heute');
+    for (const name of ['Geplant', 'Listen']) {
+      await page.getByRole('link', { name, exact: true }).click();
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+      await page.waitForTimeout(700);
+    }
+    expectStill(await framesAfterBack(page), '/geplant');
+    expectStill(await framesAfterBack(page), '/heute');
+    expectStill(await framesAfterBack(page, 1), '/geplant');
+    expectStill(await framesAfterBack(page, 1), '/listen');
+  });
 
   test('going back to a scrolled page keeps its title in the bar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 500 });

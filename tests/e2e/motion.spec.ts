@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { add, addSubtasks, expectNoViolations, openNewList, row } from './helpers.ts';
+import {
+  add,
+  addSubtasks,
+  expectNoViolations,
+  openNewList,
+  row,
+  restingPosition,
+} from './helpers.ts';
 
 /** Nothing of an animation may stay behind and cover or lock the page. */
 async function expectCleanPage(page: Page) {
@@ -96,7 +103,7 @@ test.describe('on a phone', () => {
     await openNewList(page);
     await add(page, 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht');
     await row(page, 'Acht').scrollIntoViewIfNeeded();
-    const position = await page.evaluate(() => scrollY);
+    const position = await restingPosition(page);
     expect(position).toBeGreaterThan(0);
 
     await row(page, 'Acht').click();

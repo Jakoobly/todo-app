@@ -240,6 +240,58 @@ test.describe('on phones', () => {
     }
   });
 
+  test('a finger pulls the selection along the bar', async ({ page }) => {
+    await page.goto('/heute');
+    await settled(page);
+    const bar = await boxOf(tabBar(page).getByRole('list'));
+    const thumb = tabBar(page).locator('.glide');
+    const at = (index: number) => bar.x + (bar.width * (index + 0.5)) / 3;
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y: bar.y + bar.height / 2 }],
+      });
+    const middle = async () => {
+      const box = await boxOf(thumb);
+      return box.x + box.width / 2;
+    };
+    const swipe = async (from: number, to: number) => {
+      await touch('touchStart', at(from));
+      for (let step = 1; step <= 10; step += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- a finger moves step by step
+        await touch('touchMove', at(from + ((to - from) * step) / 10));
+      }
+    };
+
+    // The selection follows, and the page only changes when the finger lets go.
+    await swipe(0, 1.4);
+    await expect.poll(async () => Math.abs((await middle()) - at(1.4))).toBeLessThan(4);
+    await expect(page).toHaveURL('/heute');
+    await touch('touchEnd');
+    await expect(page).toHaveURL('/geplant');
+    await expect.poll(async () => Math.abs((await middle()) - at(1))).toBeLessThan(4);
+
+    await swipe(1, 2);
+    await touch('touchEnd');
+    await expect(page).toHaveURL('/listen');
+    // Back where it began, nothing happens.
+    await swipe(2, 1.8);
+    await touch('touchEnd');
+    await settled(page);
+    await expect(page).toHaveURL('/listen');
+    expect(Math.abs((await middle()) - at(2))).toBeLessThan(4);
+
+    // A tap still works afterwards, and so does the keyboard.
+    await tabBar(page).getByRole('link', { name: 'Heute' }).tap();
+    await expect(page).toHaveURL('/heute');
+    await swipe(0, 1);
+    await touch('touchEnd');
+    await expect(page).toHaveURL('/geplant');
+    await tabBar(page).getByRole('link', { name: 'Listen' }).press('Enter');
+    await expect(page).toHaveURL('/listen');
+  });
+
   test('searching takes the place of the lists until the field is empty', async ({ page }) => {
     const list = await openNewList(page);
     const title = `Lampe ${list}`;

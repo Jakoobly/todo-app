@@ -1,3 +1,15 @@
+import type { LucideIcon } from 'lucide-react';
+import type { WebText } from '../i18n/texts.ts';
+
+export type NavigationItem = { to: string; label: WebText; Icon: LucideIcon };
+export type NavigationProps = { items: NavigationItem[]; path: string };
+
+/** The page itself is "page", a page that belongs to the entry only "true". */
+export const currentOf = (isActive: boolean, isPage: boolean) => {
+  if (!isActive) return undefined;
+  return isPage ? 'page' : 'true';
+};
+
 /** Where a page belongs in the navigation, from the closest entry to the most general one. */
 const homes: Record<string, string[]> = {
   aufgaben: ['/listen'],
@@ -38,4 +50,10 @@ export function directionOf(from: string, to: string): Direction {
   const change = depthOf(to) - depthOf(from);
   if (change === 0) return 'across';
   return change > 0 ? 'forward' : 'back';
+}
+
+/** Where a finger is on a bar with entries of equal width. 0 is the middle of the first one. */
+export function entryUnder(x: number, bar: { left: number; width: number }, count: number): number {
+  const position = ((x - bar.left) / bar.width) * count - 0.5;
+  return Math.min(count - 1, Math.max(0, position));
 }

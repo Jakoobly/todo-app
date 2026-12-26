@@ -3,7 +3,6 @@ import {
   CalendarDays,
   CircleCheck,
   List,
-  type LucideIcon,
   Search,
   Settings,
   Sun,
@@ -15,14 +14,19 @@ import { Celebration } from '../ui/Celebration.tsx';
 import { QuestionDialog } from '../ui/Question.tsx';
 import { Toast } from '../ui/Toast.tsx';
 import { useLanguage, t } from '../i18n/language.ts';
-import type { WebText } from '../i18n/texts.ts';
 import { Notices } from '../pwa/Notices.tsx';
 import { DockContext, useDock } from './dock.ts';
 import { useRetreat } from './retreat.ts';
-import { activeIndex, type Direction, directionOf } from './navigation.ts';
+import {
+  activeIndex,
+  currentOf,
+  type Direction,
+  directionOf,
+  type NavigationItem,
+  type NavigationProps,
+} from './navigation.ts';
+import { TabBar } from './TabBar.tsx';
 import { useStillReturn } from './useStillReturn.ts';
-
-type NavigationItem = { to: string; label: WebText; Icon: LucideIcon };
 
 const today: NavigationItem = { to: '/heute', label: 'nav.today', Icon: Sun };
 const planned: NavigationItem = { to: '/geplant', label: 'nav.planned', Icon: CalendarDays };
@@ -58,14 +62,6 @@ function useDirection(path: string): Direction {
   return direction;
 }
 
-type NavigationProps = { items: NavigationItem[]; path: string };
-
-/** The page itself is "page", a page that belongs to the entry only "true". */
-const currentOf = (isActive: boolean, isPage: boolean) => {
-  if (!isActive) return undefined;
-  return isPage ? 'page' : 'true';
-};
-
 function Sidebar({ items, path }: NavigationProps) {
   const active = activeIndex(items, path);
   return (
@@ -87,35 +83,6 @@ function Sidebar({ items, path }: NavigationProps) {
           >
             <Icon aria-hidden size={20} strokeWidth={1.75} />
             {t(label)}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Only symbols. Their names are there for screen readers. */
-function TabBar({ items, path }: NavigationProps) {
-  const active = activeIndex(items, path);
-  return (
-    <ul className="glass pointer-events-auto relative isolate mx-auto flex w-54 rounded-full p-1.25 shadow-float">
-      {active >= 0 && (
-        <li
-          aria-hidden
-          role="presentation"
-          className="glide absolute inset-y-1.25 left-1.25 -z-10 w-[calc((100%-0.625rem)/3)] rounded-full bg-subtle"
-          style={{ translate: `${active * 100}% 0` }}
-        />
-      )}
-      {items.map(({ to, label, Icon }, index) => (
-        <li key={to} className="min-w-0 flex-1">
-          <Link
-            to={to}
-            aria-label={t(label)}
-            aria-current={currentOf(index === active, path === to)}
-            className="flex min-h-12 items-center justify-center rounded-full text-secondary transition-colors duration-300 aria-[current]:text-primary"
-          >
-            <Icon aria-hidden size={24} strokeWidth={1.75} />
           </Link>
         </li>
       ))}

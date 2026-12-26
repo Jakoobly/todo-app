@@ -10,6 +10,19 @@ export const settled = (page: Page) =>
     await Promise.allSettled(ending.map(({ finished }) => finished));
   });
 
+/** Where the page is once it has stopped scrolling. It glides to a task that was just added. */
+export const restingPosition = (page: Page) =>
+  page.evaluate(async () => {
+    let position = scrollY;
+    let since = performance.now();
+    while (performance.now() - since < 200) {
+      await new Promise(requestAnimationFrame);
+      if (scrollY !== position) since = performance.now();
+      position = scrollY;
+    }
+    return position;
+  });
+
 export const expectNoViolations = async (page: Page) => {
   await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
