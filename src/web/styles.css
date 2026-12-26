@@ -1,5 +1,96 @@
 @import 'tailwindcss';
 
+/* Registered as colors, so that a change between light and dark fades instead of jumping. */
+@property --canvas {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f5f5f7;
+}
+
+@property --surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --sheet-canvas {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f5f5f7;
+}
+
+@property --sheet-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --subtle {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e8e8ed;
+}
+
+@property --selected {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1d1d1f;
+}
+
+@property --secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #636368;
+}
+
+@property --line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d8d8dc;
+}
+
+@property --control {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #85858a;
+}
+
+@property --focus {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0066cc;
+}
+
+@property --danger {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c30010;
+}
+
+@property --status-red {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d70015;
+}
+
+@property --status-yellow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e0a100;
+}
+
+@property --status-green {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #248a3d;
+}
+
 /* The fixed design values of the app. Only these colors, radii and shadows exist as classes. */
 :root {
   color-scheme: light;
@@ -8,6 +99,7 @@
   --sheet-canvas: #f5f5f7;
   --sheet-surface: #ffffff;
   --subtle: #e8e8ed;
+  --selected: #ffffff;
   --primary: #1d1d1f;
   --secondary: #636368;
   --line: #d8d8dc;
@@ -17,6 +109,22 @@
   --status-red: #d70015;
   --status-yellow: #e0a100;
   --status-green: #248a3d;
+  transition:
+    --canvas 0.35s ease,
+    --surface 0.35s ease,
+    --sheet-canvas 0.35s ease,
+    --sheet-surface 0.35s ease,
+    --subtle 0.35s ease,
+    --selected 0.35s ease,
+    --primary 0.35s ease,
+    --secondary 0.35s ease,
+    --line 0.35s ease,
+    --control 0.35s ease,
+    --focus 0.35s ease,
+    --danger 0.35s ease,
+    --status-red 0.35s ease,
+    --status-yellow 0.35s ease,
+    --status-green 0.35s ease;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,6 +135,7 @@
     --sheet-canvas: #1c1c1e;
     --sheet-surface: #2c2c2e;
     --subtle: #2c2c2e;
+    --selected: #636366;
     --primary: #f5f5f7;
     --secondary: #a8a8ad;
     --line: #38383a;
@@ -46,6 +155,7 @@
   --sheet-canvas: #1c1c1e;
   --sheet-surface: #2c2c2e;
   --subtle: #2c2c2e;
+  --selected: #636366;
   --primary: #f5f5f7;
   --secondary: #a8a8ad;
   --line: #38383a;
@@ -62,6 +172,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-subtle: var(--subtle);
+  --color-selected: var(--selected);
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
   --color-line: var(--line);
@@ -91,6 +202,10 @@
 }
 
 @layer components {
+  .segmented-thumb {
+    transition: translate 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
   .sheet {
     /* In the dark, shadows are invisible, so the sheet is lighter than the page behind it. */
     --canvas: var(--sheet-canvas);

@@ -40,7 +40,7 @@ export function IconRow({ value, onChange }: IconRowProps) {
               title={label}
               aria-pressed={name === value}
               onClick={() => onChange(name)}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-control hover:bg-subtle aria-pressed:bg-primary aria-pressed:text-canvas"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-control transition-colors duration-200 hover:bg-subtle aria-pressed:bg-primary aria-pressed:text-canvas"
             >
               <Icon aria-hidden size={22} strokeWidth={1.5} />
             </button>

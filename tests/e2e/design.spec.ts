@@ -37,11 +37,12 @@ test('follows the system until a theme is chosen and remembers the choice', asyn
   const light = await background(page);
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  const dark = await background(page);
-  expect(dark).not.toBe(light);
+  const dark = 'rgb(17, 17, 19)';
+  // The colors fade, so the final value arrives a moment later.
+  await expect.poll(() => background(page)).toBe(dark);
 
   await page.getByText('Hell', { exact: true }).click();
-  expect(await background(page)).toBe(light);
+  await expect.poll(() => background(page)).toBe(light);
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Hell' })).toBeChecked();
   expect(await background(page)).toBe(light);
@@ -49,6 +50,37 @@ test('follows the system until a theme is chosen and remembers the choice', asyn
   await page.getByText('System', { exact: true }).click();
   await page.reload();
   expect(await background(page)).toBe(dark);
+});
+
+const left = async (element: Locator) => Math.round((await element.boundingBox())?.x ?? -1);
+
+test('slides the selected field and fades the colors when the theme changes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/einstellungen');
+  const picker = page.getByRole('group', { name: 'Darstellung' });
+  const thumb = picker.locator('.segmented-thumb');
+  const optionLeft = (label: string) => left(picker.locator('label', { hasText: label }));
+  expect(await left(thumb)).toBe(await optionLeft('System'));
+
+  const running = await page.evaluate(() => {
+    const dark = document.querySelector<HTMLInputElement>('input[name=theme][value=dark]');
+    dark?.click();
+    return new Promise<string[]>((resolve) =>
+      requestAnimationFrame(() =>
+        resolve(
+          document
+            .getAnimations()
+            .map((animation) => (animation as CSSTransition).transitionProperty),
+        ),
+      ),
+    );
+  });
+  expect(running).toEqual(expect.arrayContaining(['translate', '--canvas']));
+  await expect.poll(() => left(thumb)).toBe(await optionLeft('Dunkel'));
+
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  const duration = await thumb.evaluate((node) => getComputedStyle(node).transitionDuration);
+  expect(Number.parseFloat(duration)).toBeLessThan(0.001);
 });
 
 test('does not scroll sideways at 360px and keeps targets at least 44px high', async ({ page }) => {
