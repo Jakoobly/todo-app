@@ -193,6 +193,9 @@ export function readTask(db: Connection, userId: string, taskId: string): TaskWi
   return { task, subtasks };
 }
 
+/** Sorting is no edit of a task. Without this, every update sets a new time, see removeFollower. */
+const sameTime = { updatedAt: sql`${tasks.updatedAt}` };
+
 const endOfList = (listId: string) =>
   sql<number>`(select coalesce(max(position), 0) + 1 from tasks where list_id = ${listId})`;
 
@@ -314,17 +317,19 @@ function removeFollower(tx: Transaction, row: StoredRow) {
   } else if (follower.updatedAt.getTime() === follower.createdAt.getTime()) {
     tx.delete(tasks).where(isFollower).run();
   } else {
-    // Somebody already worked on it. The trash keeps their input.
+    // Somebody already worked on it. The trash keeps their input. One time for everything, so that
+    // the subtasks come back together with it.
+    const deletedAt = follower.deletedAt ?? new Date();
     tx.update(tasks)
       .set({
-        deletedAt: follower.deletedAt ?? new Date(),
+        deletedAt,
         repeat: null,
         repeatAnchor: null,
         repeatedFromId: null,
       })
       .where(isFollower)
       .run();
-    markDeleted(tx, descendantsOf(tx, follower.id), new Date());
+    markDeleted(tx, descendantsOf(tx, follower.id), deletedAt);
   }
 }
 
@@ -450,7 +455,7 @@ export function orderTasks(
     nextIds.forEach((id, position) => {
       const sectionId = order.under[id];
       tx.update(tasks)
-        .set({ position, ...(sectionId === undefined ? {} : { sectionId }) })
+        .set({ position, ...sameTime, ...(sectionId === undefined ? {} : { sectionId }) })
         .where(eq(tasks.id, id))
         .run();
     });
@@ -482,7 +487,10 @@ export function orderSubtasks(
     checkOrder({ ids: order, headings: [], under: {} }, new Set(ids), new Set());
     const nextIds = [...new Set([...order, ...ids])];
     nextIds.forEach((id, position) => {
-      tx.update(tasks).set({ position }).where(eq(tasks.id, id)).run();
+      tx.update(tasks)
+        .set({ position, ...sameTime })
+        .where(eq(tasks.id, id))
+        .run();
     });
     if (nextIds.join() !== ids.join()) {
       record(tx, { kind: 'list.ordered', listId, actorId: userId });

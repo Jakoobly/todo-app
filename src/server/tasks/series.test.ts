@@ -73,6 +73,45 @@ it('saves a new task that was already edited in the trash', async () => {
   expect(await trash()).toMatchObject([{ notes: 'Diesmal Papier', repeat: null }]);
 });
 
+it('does not mistake sorting the list for an edit of the new task', async () => {
+  const { alex, task, trash } = await setup();
+  const other = await alex.add({ title: 'Papier' });
+  await alex.change(task.id, { status: 'done' });
+  const [next] = await alex.tasks();
+  vi.setSystemTime(new Date('2027-01-06T10:00Z'));
+  await alex.send('POST', `/lists/${alex.listId}/tasks/order`, { ids: [other.id, next?.id] });
+  await alex.change(task.id, { status: 'open' });
+  expect(await alex.tasks()).toHaveLength(2);
+  expect(await trash()).toEqual([]);
+});
+
+it('brings an edited new task back from the trash with its subtasks', async () => {
+  const { alex, task, trash } = await setup();
+  await alex.change(task.id, { status: 'done' });
+  const [next] = await alex.tasks();
+  vi.setSystemTime(new Date('2027-01-05T11:00Z'));
+  await alex.change(next?.id ?? '', { repeat: null });
+  await alex.add({ title: 'Tonne waschen', parentId: next?.id ?? '' });
+
+  // A slow device, on which every look at the clock shows a later time.
+  let now = Date.parse('2027-01-06T10:00Z');
+  const RealDate = Date;
+  vi.stubGlobal(
+    'Date',
+    class extends RealDate {
+      constructor(...args: [] | [string | number | Date]) {
+        super(args[0] ?? (now += 1));
+      }
+    },
+  );
+  await alex.change(task.id, { status: 'open' });
+  vi.unstubAllGlobals();
+
+  const [deleted] = await trash();
+  expect((await alex.send('POST', `/trash/tasks/${deleted?.id}/restore`)).status).toBe(200);
+  expect((await alex.tasks()).find(({ id }) => id === deleted?.id)?.subtasks.total).toBe(1);
+});
+
 it('never has two open tasks, even if an old one is opened again', async () => {
   const { alex, task } = await setup();
   await alex.change(task.id, { status: 'done' });
