@@ -35,7 +35,7 @@ export function TaskExtras({ task }: { task: Task }) {
         )}
         <ActionRow
           icon={Paperclip}
-          label="Bilder und Links"
+          label="Links"
           value={task.attachmentCount > 0 ? String(task.attachmentCount) : ''}
           onClick={() => setOpen('attachments')}
         />

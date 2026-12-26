@@ -10,7 +10,6 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
-import { imageTypes } from '../../shared/attachments.ts';
 import type { IconName } from '../../shared/icons.ts';
 import type { Change, HistoryKind } from '../../shared/history.ts';
 import type { Repeat } from '../../shared/repeat.ts';
@@ -364,8 +363,8 @@ export const attachments = sqliteTable(
     id: id(),
     taskId: taskId(),
     kind: text({ enum: ['image', 'link'] }).notNull(),
-    /** Only for pictures, according to their content. */
-    type: text({ enum: imageTypes }),
+    /** Only for pictures from before, which the app no longer shows. */
+    type: text({ enum: ['image/jpeg', 'image/png', 'image/webp'] }),
     /** Only for links. */
     url: text(),
     title: text().notNull().default(''),

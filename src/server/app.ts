@@ -6,8 +6,7 @@ import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Health } from '../shared/health.ts';
-import type { AttachmentFiles } from './attachments/files.ts';
-import { createAttachmentRoutes, isUpload, uploadLimit } from './attachments/routes.ts';
+import { createAttachmentRoutes } from './attachments/routes.ts';
 import type { Auth } from './auth/auth.ts';
 import { type AppEnv, createAccountRoutes, type LogEvent, requireUser } from './auth/routes.ts';
 import type { BackupJob } from './backup/job.ts';
@@ -29,8 +28,6 @@ type AppOptions = {
   webRoot: string;
   auth: Auth;
   db: Database;
-  /** Where uploaded pictures are kept. */
-  files: AttachmentFiles;
   backup: BackupJob;
   /** Public address of the app, used in links. */
   appUrl: string;
@@ -43,18 +40,8 @@ type AppOptions = {
 };
 
 export function createApp(options: AppOptions): Hono<AppEnv> {
-  const {
-    webRoot,
-    auth,
-    db,
-    files,
-    backup,
-    appUrl,
-    allowedOrigins,
-    logEvent,
-    logError,
-    pushProbe,
-  } = options;
+  const { webRoot, auth, db, backup, appUrl, allowedOrigins, logEvent, logError, pushProbe } =
+    options;
   const app = new Hono<AppEnv>();
 
   app.use(
@@ -77,10 +64,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.use('/api/*', csrf({ origin: allowedOrigins }));
-  const requestLimit = bodyLimit({ maxSize: 64 * 1024 });
-  app.use('/api/*', (c, next) =>
-    (isUpload(c.req.method, c.req.path) ? uploadLimit : requestLimit)(c, next),
-  );
+  app.use('/api/*', bodyLimit({ maxSize: 64 * 1024 }));
   app.use('/api/*', requireUser(auth, logEvent));
 
   app.get('/api/health', (c) => c.json({ status: 'ok' } satisfies Health));
@@ -92,7 +76,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api', createSharingRoutes({ db, appUrl, logEvent }));
   app.route('/api', createTaskRoutes({ db }));
   app.route('/api', createCommentRoutes({ db }));
-  app.route('/api', createAttachmentRoutes({ db, files }));
+  app.route('/api', createAttachmentRoutes({ db }));
   app.route('/api', createHistoryRoutes({ db }));
   app.route('/api', createArchiveRoutes({ db }));
   app.route('/api', createViewRoutes({ db }));

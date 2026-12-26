@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { attachmentsSchema } from '../shared/attachments.ts';
 import { commentsSchema } from '../shared/comments.ts';
@@ -30,14 +29,6 @@ const everyone = by(200, 200, 200, 200);
 const everyoneCreates = by(201, 201, 201, 201);
 const adminOnly = (status = 200): Expected => ({ ...by(403, 403, 403, 403), admin: status });
 
-const photo = readFileSync(new URL('./attachments/fixtures/photo.jpg', import.meta.url));
-function picture() {
-  const body = new FormData();
-  body.append('image', new File([photo], 'a.jpg'));
-  body.append('preview', new File([photo], 'b.jpg'));
-  return body;
-}
-
 async function setup() {
   const app = createTestApp();
   const owner = await app.member('Alex');
@@ -68,8 +59,8 @@ async function setup() {
 
   const taskId = await newTask('Aufgabe');
   const comments = await make('POST', `/tasks/${taskId}/comments`, { text: 'Hallo' });
-  await make('POST', `/tasks/${taskId}/images`, picture());
-  const { images } = attachmentsSchema.parse(await make('GET', `/tasks/${taskId}/attachments`));
+  await make('POST', `/tasks/${taskId}/links`, { url: 'https://example.org' });
+  const { links } = attachmentsSchema.parse(await make('GET', `/tasks/${taskId}/attachments`));
   const deletedTaskId = await newTask('Gelöscht');
   await make('DELETE', `/tasks/${deletedTaskId}`);
   const deletedList = listSchema.parse(await make('POST', '/lists', { name: 'Alt' }));
@@ -85,7 +76,7 @@ async function setup() {
       taskId,
       sectionId: list?.sections[0]?.id ?? '',
       commentId: commentsSchema.parse(comments)[0]?.id ?? '',
-      attachmentId: images[0]?.id ?? '',
+      attachmentId: links[0]?.id ?? '',
       deletedTaskId,
       deletedListId: deletedList.id,
       groupId: groups[0]?.id ?? '',
@@ -194,9 +185,6 @@ const linesFor = ({ ids, people }: Setup): Line[] => {
     ['DELETE /comments/:id', `/comments/${ids.commentId}`, ownerOnly],
     ['GET /tasks/:id/attachments', `${task}/attachments`, members],
     ['POST /tasks/:id/links', `${task}/links`, editorsCreate, { url: 'https://example.org' }],
-    ['POST /tasks/:id/images', `${task}/images`, editorsCreate, picture()],
-    ['GET /attachments/:id/image', `/attachments/${ids.attachmentId}/image`, members],
-    ['GET /attachments/:id/preview', `/attachments/${ids.attachmentId}/preview`, members],
     ['DELETE /attachments/:id', `/attachments/${ids.attachmentId}`, editors],
 
     ['GET /archive', '/archive', everyone],
@@ -241,8 +229,6 @@ it('gives every role exactly its rights at every endpoint', { timeout: 60_000 },
       // oxlint-disable-next-line no-await-in-loop -- they share one database
       found[role] = (await app.send(role, method, path, body)).status;
       app.db.$client.exec('ROLLBACK');
-      // oxlint-disable-next-line no-await-in-loop -- files are not part of the transaction
-      await app.files.save(app.ids.attachmentId, photo, photo);
     }
     actual[endpoint] = found;
   }

@@ -114,7 +114,7 @@ const detailsOf = (task: Task, now: Date) => {
     (status === 'in_progress' || status === 'waiting') && statusLabels[status],
     priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
     tags.map((tag) => `#${tag}`).join(' '),
-    counted(task.attachmentCount, 'Anhang', 'Anhänge'),
+    counted(task.attachmentCount, 'Link', 'Links'),
     counted(task.commentCount, 'Kommentar', 'Kommentare'),
   ];
 };

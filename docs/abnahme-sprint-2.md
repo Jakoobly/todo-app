@@ -16,11 +16,10 @@ Alles, was nur zu zweit und auf echten Geräten geht. Die automatischen Tests sp
 
 - [ ] Aufgaben am Griff in einen anderen Abschnitt ziehen
 - [ ] Symbol aussuchen, Tag vergeben und danach suchen
-- [ ] Foto aus der Galerie und direkt aus der Kamera anhängen. Beim iPhone auch eines, das als HEIC gespeichert ist
 
 ## Am PC
 
-- [ ] „Jetzt sichern“, dann in einer leeren Umgebung zurückspielen. Das Foto muss wieder da sein: [Sicherung](betrieb.md#sicherung)
+- [ ] „Jetzt sichern“, dann in einer leeren Umgebung zurückspielen. Die Aufgaben müssen wieder da sein: [Sicherung](betrieb.md#sicherung)
 
 ## Danach
 

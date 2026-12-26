@@ -121,7 +121,8 @@ export const taskColumns = (userId: string) => ({
   ownerId: lists.ownerId,
   shared: isShared.mapWith(Number),
   commentCount: sql<number>`(select count(*) from comments c where c.task_id = tasks.id)`,
-  attachmentCount: sql<number>`(select count(*) from attachments a where a.task_id = tasks.id)`,
+  attachmentCount: sql<number>`(select count(*) from attachments a
+    where a.task_id = tasks.id and a.kind = 'link')`,
   subtaskTotal: sql<number>`(select count(*) from tasks s
     where s.parent_id = tasks.id and s.deleted_at is null)`,
   subtaskDone: sql<number>`(select count(*) from tasks s
