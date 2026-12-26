@@ -27,7 +27,7 @@ export function SearchPage() {
   return (
     <Page title="Suche">
       <search className="mb-6 block">
-        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 focus-ring">
+        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 field-ring">
           <Search aria-hidden size={20} className="shrink-0 text-secondary" />
           <input
             type="search"

@@ -201,6 +201,20 @@
   }
 }
 
+/* The same for a box around a text field: a thin gray edge after a click, the ring after Tab. */
+@utility field-ring {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color 0.3s;
+  &:has(:focus-visible) {
+    outline-color: var(--control);
+  }
+  :root[data-tab-focus] &:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
 @layer components {
   .segmented-thumb {
     transition: translate 0.38s cubic-bezier(0.32, 0.72, 0, 1);
@@ -257,6 +271,21 @@
     outline: 2px solid var(--focus);
     /* Lies exactly on the edge of a field or button instead of floating around it. */
     outline-offset: -2px;
+  }
+
+  /*
+   * Browsers match :focus-visible on text fields even after a click. The blue ring is only for the
+   * keyboard, see watchTabKey. After a click the gray edge of the field just turns dark.
+   */
+  :root:not([data-tab-focus])
+    :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea) {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    transition: outline-color 0.3s;
+
+    &:focus-visible {
+      outline-color: var(--primary);
+    }
   }
 
   /* Bare text has no edge. There the line needs a gap, or it would run through the letters. */

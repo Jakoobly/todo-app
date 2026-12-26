@@ -164,26 +164,46 @@ const ring = (element: Locator) =>
     return `${outlineStyle} ${outlineWidth} ${outlineOffset}`;
   });
 
-test('draws the focus ring exactly on the edge of fields', async ({ page }) => {
-  const onEdge = 'solid 2px -2px';
+test('marks a clicked field with a thin edge and shows the ring only after Tab', async ({
+  page,
+}) => {
+  const thinEdge = 'solid 1px -1px';
+  const keyboardRing = 'solid 2px -2px';
+  const tabBackTo = async () => {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+  };
 
   await page.goto('/intern/bausteine');
   const field = page.getByLabel('Titel', { exact: true }).first();
   await field.click();
-  expect(await ring(field)).toBe(onEdge);
+  expect(await ring(field)).toBe(thinEdge);
+  await tabBackTo();
+  await expect(field).toBeFocused();
+  expect(await ring(field)).toBe(keyboardRing);
+  await field.click();
+  expect(await ring(field)).toBe(thinEdge);
+
   const button = page.getByRole('button', { name: 'Dialog öffnen' });
   await button.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  expect(await ring(button)).toBe(onEdge);
+  await tabBackTo();
+  await expect(button).toBeFocused();
+  expect(await ring(button)).toBe(keyboardRing);
 
   // Here the visible box is not the input itself.
-  await page.goto('/suche');
-  const search = page.getByLabel('Suchen');
-  await search.click();
-  expect(await ring(search.locator('..'))).toBe(onEdge);
-  await page.goto('/heute');
-  const add = page.getByLabel('Neue Aufgabe für heute');
-  await add.click();
-  expect(await ring(add.locator('..'))).toBe(onEdge);
+  for (const [path, label] of [
+    ['/suche', 'Suchen'],
+    ['/heute', 'Neue Aufgabe für heute'],
+  ] as const) {
+    await page.goto(path);
+    const input = page.getByLabel(label);
+    const box = input.locator('..');
+    const edge = () => box.evaluate((node) => getComputedStyle(node).outlineColor);
+    await input.click();
+    expect(await ring(box)).toBe(thinEdge);
+    await expect.poll(edge).toBe('rgb(133, 133, 138)');
+    await tabBackTo();
+    await expect(input).toBeFocused();
+    expect(await ring(box)).toBe(keyboardRing);
+  }
 });
