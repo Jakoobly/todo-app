@@ -24,11 +24,7 @@ const publicAuthPaths = new Set([
 ]);
 /** The secret in the link takes the place of a session. */
 const publicLinkPaths = new Set(['/api/links/check', '/api/links/accept', '/api/links/reset']);
-const memberAuthPaths = new Set([
-  '/api/auth/sign-out',
-  '/api/auth/two-factor/enable',
-  '/api/auth/two-factor/disable',
-]);
+const memberAuthPaths = new Set(['/api/auth/sign-out']);
 
 /** What an administrator can reach before the second factor is set up. */
 const enrolmentPaths = new Set(['/api/me', '/api/auth/sign-out', '/api/auth/two-factor/enable']);
@@ -61,6 +57,13 @@ export function requireUser(auth: Auth, logEvent: LogEvent): MiddlewareHandler<A
   };
 }
 
+const isJson = (contentType = '') => /^application\/json\s*(;|$)/i.test(contentType);
+
+const tooManyAttempts = { error: 'Zu viele Versuche. Warte 15 Minuten.' };
+
+/** Every place that asks a signed-in person for the password shares one limit. */
+const passwordKey = (userId: string) => `password:${userId}`;
+
 type RouteOptions = { auth: Auth; db: Database; logEvent: LogEvent };
 
 export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
@@ -68,7 +71,21 @@ export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
   // Per address, because the sender's IP can be forged or shared behind the tunnel.
   const failures = createRateLimiter({ max: 10, windowMs: 15 * 60_000 });
 
+  /** Runs an attempt with a password, or returns undefined after too many failures. */
+  async function attempt(key: string, run: () => Promise<Response>) {
+    if (failures.isBlocked(key)) return undefined;
+    // Counted before the answer is known, so that attempts at the same time count as well.
+    failures.record(key);
+    const response = await run();
+    if (response.ok) failures.reset(key);
+    return response;
+  }
+
   app.post('/auth/sign-in/email', async (c) => {
+    // The library also reads forms, but the address is only counted for JSON.
+    if (!isJson(c.req.header('content-type'))) {
+      return c.json({ error: 'Anfrage nicht möglich' }, 415);
+    }
     const body: unknown = await c.req.raw
       .clone()
       .json()
@@ -77,18 +94,12 @@ export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
       body && typeof body === 'object' && 'email' in body && typeof body.email === 'string'
         ? body.email.trim().toLowerCase().slice(0, 254)
         : '';
-    if (failures.isBlocked(email)) {
+    const response = await attempt(email, () => auth.handler(c.req.raw));
+    if (!response) {
       logEvent('sign-in.blocked');
-      return c.json({ error: 'Zu viele Versuche. Warte 15 Minuten.' }, 429);
+      return c.json(tooManyAttempts, 429);
     }
-    const response = await auth.handler(c.req.raw);
-    if (response.ok) {
-      failures.reset(email);
-      logEvent('sign-in.password-accepted');
-    } else {
-      failures.record(email);
-      logEvent('sign-in.failed');
-    }
+    logEvent(response.ok ? 'sign-in.password-accepted' : 'sign-in.failed');
     return response;
   });
 
@@ -98,8 +109,18 @@ export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
       logEvent('access.denied', { userId: user.id, path: c.req.path });
       return c.json({ error: 'Für dein Konto ist der zweite Faktor Pflicht' }, 403);
     }
-    logEvent('two-factor.disable', { userId: user.id });
-    return auth.handler(c.req.raw);
+    const response = await attempt(passwordKey(user.id), () => auth.handler(c.req.raw));
+    if (!response) return c.json(tooManyAttempts, 429);
+    logEvent(`two-factor.disable.${response.ok ? 'ok' : 'failed'}`, { userId: user.id });
+    return response;
+  });
+
+  app.post('/auth/two-factor/enable', async (c) => {
+    const userId = c.get('user').id;
+    const response = await attempt(passwordKey(userId), () => auth.handler(c.req.raw));
+    if (!response) return c.json(tooManyAttempts, 429);
+    logEvent(`two-factor.enable.${response.ok ? 'ok' : 'failed'}`, { userId });
+    return response;
   });
 
   app.post('/auth/*', async (c) => {
@@ -125,18 +146,16 @@ export function createAccountRoutes({ auth, db, logEvent }: RouteOptions) {
     const input = changePasswordSchema.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: 'Das neue Passwort ist zu kurz oder zu lang' }, 400);
     const userId = c.get('user').id;
-    const key = `password:${userId}`;
-    if (failures.isBlocked(key)) {
-      return c.json({ error: 'Zu viele Versuche. Warte 15 Minuten.' }, 429);
-    }
-    const response = await auth.api.changePassword({
-      headers: c.req.raw.headers,
-      // Whoever knew the old password must not stay signed in elsewhere.
-      body: { ...input.data, revokeOtherSessions: true },
-      asResponse: true,
-    });
+    const response = await attempt(passwordKey(userId), () =>
+      auth.api.changePassword({
+        headers: c.req.raw.headers,
+        // Whoever knew the old password must not stay signed in elsewhere.
+        body: { ...input.data, revokeOtherSessions: true },
+        asResponse: true,
+      }),
+    );
+    if (!response) return c.json(tooManyAttempts, 429);
     if (!response.ok) {
-      failures.record(key);
       logEvent('password.change-failed', { userId });
       return c.json({ error: 'Das aktuelle Passwort stimmt nicht' }, 400);
     }

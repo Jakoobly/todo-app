@@ -126,3 +126,16 @@ it('needs a date', async () => {
   expect(await response.json()).toEqual({ error: 'Eine Wiederholung braucht ein Datum' });
   expect((await alex.change(task.id, { due: null, repeat: null })).status).toBe(200);
 });
+
+it('leaves the next task alone when the finished one has moved to another list', async () => {
+  const { alex, bea } = await setupPeople();
+  await alex.share(bea, 'edit');
+  const task = await alex.add({ title: 'Müll', due, repeat });
+  await alex.change(task.id, { status: 'done' });
+  expect((await bea.change(task.id, { listId: bea.listId })).status).toBe(200);
+  await alex.send('DELETE', `/lists/${alex.listId}/members/${bea.id}`);
+
+  expect((await bea.change(task.id, { status: 'open' })).status).toBe(200);
+  expect(await alex.tasks()).toMatchObject([{ title: 'Müll', due: { date: '2027-01-19' } }]);
+  expect(await bea.tasks()).toMatchObject([{ id: task.id, repeat: null }]);
+});

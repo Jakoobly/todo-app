@@ -50,6 +50,31 @@ describe('sign-in', () => {
     expect((await signIn(other.email)).status).toBe(200);
   });
 
+  it('counts attempts that arrive at the same time', async () => {
+    const { signIn, member } = createTestApp();
+    const { email } = await member('Alex');
+    const answers = await Promise.all(
+      Array.from({ length: 15 }, (_, index) => signIn(email, `falsches Passwort ${index}`)),
+    );
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(10);
+    expect(answers.filter(({ status }) => status === 429)).toHaveLength(5);
+  });
+
+  it('only takes JSON', async () => {
+    const { app, member } = createTestApp();
+    const { email } = await member('Alex');
+    const signInWith = (contentType: string, body: string) =>
+      app.request('http://localhost:3000/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000', 'content-type': contentType },
+        body,
+      });
+    const form = new URLSearchParams({ email, password }).toString();
+    const json = JSON.stringify({ email, password });
+    expect((await signInWith('application/x-www-form-urlencoded', form)).status).toBe(415);
+    expect((await signInWith('application/json; charset=utf-8', json)).status).toBe(200);
+  });
+
   it('uses protected, lasting cookies', async () => {
     const { signIn, member } = createTestApp();
     const { email } = await member('Alex');
@@ -168,6 +193,25 @@ describe('own account', () => {
 });
 
 describe('second factor', () => {
+  it('shares the limit for wrong passwords with the change of the password', async () => {
+    const { request, member } = createTestApp();
+    const { cookie } = await member('Alex');
+    const paths = ['/api/auth/two-factor/enable', '/api/auth/two-factor/disable'];
+    const attempts = Array.from({ length: 10 }, (_, index) => paths[index % 2] ?? '');
+    const send = (path: string, secret: string) =>
+      request(path, { method: 'POST', cookie, body: { password: secret } });
+    for (const path of attempts) {
+      // oxlint-disable-next-line no-await-in-loop -- the order matters here
+      expect((await send(path, 'falsches Passwort 123')).status).toBe(400);
+    }
+    for (const path of paths) {
+      // oxlint-disable-next-line no-await-in-loop -- names the endpoint that fails
+      expect((await send(path, password)).status, path).toBe(429);
+    }
+    const body = { currentPassword: password, newPassword };
+    expect((await request('/api/me/password', { method: 'POST', cookie, body })).status).toBe(429);
+  });
+
   it('locks the administrator out of everything until it is set up', async () => {
     const { db, request, signIn, enableTwoFactor } = createTestApp();
     const email = 'admin@example.org';

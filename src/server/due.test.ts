@@ -56,6 +56,8 @@ describe('dueSchema', () => {
     { date: '2027-01-01', time: '25:00', timeZone },
     { date: '2027-01-01', time: '18:00', timeZone: 'Mars/Olympus' },
     { date: '2027-01-01', time: '18:00', timeZone: '+01:00' },
+    // In UTC, this instant would already be in the year 10000.
+    { date: '9999-12-31', time: '23:59', timeZone: 'Etc/GMT+12' },
   ])('rejects $date $time $timeZone', (value) => {
     expect(dueSchema.safeParse(value).success).toBe(false);
   });

@@ -1,4 +1,4 @@
-import type { Due } from '../../shared/due.ts';
+import { calendarDateSchema, type Due } from '../../shared/due.ts';
 import type { Repeat } from '../../shared/repeat.ts';
 import { dueInstant, endInstant } from '../due.ts';
 
@@ -69,6 +69,8 @@ export function nextOccurrence({ due, repeat, anchor, completedAt }: Finished): 
     }
   }
 
+  // After the last date that a task can have, the series is over as well.
+  if (!calendarDateSchema.safeParse(next.end?.date ?? next.date).success) return undefined;
   if (repeat.until !== null && next.date > repeat.until) return undefined;
   return {
     due: next,

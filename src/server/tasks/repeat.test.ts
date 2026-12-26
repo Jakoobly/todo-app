@@ -122,6 +122,10 @@ describe('nextOccurrence', () => {
     const first = next({ times: 2 }, { date: '2027-01-01', done: '2027-01-01T10:00Z' });
     expect(first?.repeat.times).toBe(1);
     expect(next({ times: 1 }, { date: '2027-01-02', done: '2027-01-02T10:00Z' })).toBeUndefined();
+    // Later years have more digits than a date in the app can have.
+    expect(dateOf({ unit: 'year' }, { date: '9998-12-31', done: '2027-01-01T10:00Z' })).toBe(
+      undefined,
+    );
   });
 });
 

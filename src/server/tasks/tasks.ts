@@ -310,8 +310,9 @@ function removeFollower(tx: Transaction, row: StoredRow) {
   const follower = tx.select().from(tasks).where(eq(tasks.repeatedFromId, row.id)).get();
   if (!follower) return;
   const isFollower = eq(tasks.id, follower.id);
-  if (follower.status === 'done') {
-    // The series has moved on, so the old task comes back as a single one.
+  if (follower.status === 'done' || follower.listId !== row.listId) {
+    // The series has moved on, so the old task comes back as a single one. That includes a follower
+    // in another list, because this person may have no right to change anything there.
     tx.update(tasks).set({ repeat: null, repeatAnchor: null }).where(eq(tasks.id, row.id)).run();
   } else if (follower.updatedAt.getTime() === follower.createdAt.getTime()) {
     tx.delete(tasks).where(isFollower).run();
