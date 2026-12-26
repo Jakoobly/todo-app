@@ -65,6 +65,6 @@ Schema ändern: `src/server/db/schema.ts` bearbeiten, `npm run db:generate -- --
 
 ## Lizenz
 
-[MIT](LICENSE). Verwendete Pakete behalten ihre eigenen Lizenzen. Die Lizenztexte der Pakete, die im Browser laufen, erzeugt `npm run build` und liefert die App unter `/licenses.txt` aus. Die Symbole stammen von [Lucide](https://lucide.dev/license) (ISC).
+[MIT](LICENSE). Verwendete Pakete behalten ihre eigenen Lizenzen. Die Lizenztexte der Pakete, die im Browser laufen, erzeugt `npm run build` und liefert die App unter `/licenses.txt` aus. Die Symbole stammen von [Lucide](https://lucide.dev/license) (ISC), die Schrift ist [Inter](https://github.com/rsms/inter) (SIL Open Font License 1.1). Beides liefert die App selbst aus.
 
 Sicherheitslücken bitte [vertraulich melden](SECURITY.md).

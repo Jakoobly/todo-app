@@ -10,10 +10,13 @@ import {
   Sun,
   UserCheck,
 } from 'lucide-react';
-import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { useState } from 'react';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Celebration } from '../ui/Celebration.tsx';
 import { QuestionDialog } from '../ui/Question.tsx';
 import { Toast } from '../ui/Toast.tsx';
 import { Notices } from '../pwa/Notices.tsx';
+import { activeIndex, type Direction, directionOf } from './navigation.ts';
 
 type NavigationItem = { to: string; label: string; Icon: LucideIcon };
 
@@ -46,9 +49,87 @@ const tabItems: NavigationItem[] = [
   { ...settings, label: 'Mehr', Icon: Ellipsis },
 ];
 
-export function AppLayout() {
+/** Which way the pages move. Remembers the page before the current one. */
+function useDirection(path: string): Direction {
+  const [last, setLast] = useState<{ path: string; direction: Direction }>({
+    path,
+    direction: 'across',
+  });
+  if (last.path === path) return last.direction;
+  const direction = directionOf(last.path, path);
+  setLast({ path, direction });
+  return direction;
+}
+
+type NavigationProps = { items: NavigationItem[]; path: string };
+
+/** The page itself is "page", a page that belongs to the entry only "true". */
+const currentOf = (isActive: boolean, isPage: boolean) => {
+  if (!isActive) return undefined;
+  return isPage ? 'page' : 'true';
+};
+
+function Sidebar({ items, path }: NavigationProps) {
+  const active = activeIndex(items, path);
   return (
-    <div className="pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex">
+    <ul className="relative isolate space-y-1">
+      {active >= 0 && (
+        <li
+          aria-hidden
+          role="presentation"
+          className="glide absolute inset-x-0 top-0 -z-10 h-11 rounded-control bg-subtle"
+          style={{ translate: `0 ${active * 3}rem` }}
+        />
+      )}
+      {items.map(({ to, label, Icon }, index) => (
+        <li key={to}>
+          <Link
+            to={to}
+            aria-current={currentOf(index === active, path === to)}
+            className="flex min-h-11 items-center gap-3 rounded-control px-3 text-secondary transition-colors duration-300 hover:text-primary aria-[current]:font-medium aria-[current]:text-primary"
+          >
+            <Icon aria-hidden size={20} strokeWidth={1.75} />
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TabBar({ items, path }: NavigationProps) {
+  const active = activeIndex(items, path);
+  return (
+    <ul className="glass pointer-events-auto relative isolate mx-auto flex max-w-100 rounded-full p-1.25 shadow-float">
+      {active >= 0 && (
+        <li
+          aria-hidden
+          role="presentation"
+          className="glide absolute inset-y-1.25 left-1.25 -z-10 w-[calc((100%-0.625rem)/5)] rounded-full bg-subtle"
+          style={{ translate: `${active * 100}% 0` }}
+        />
+      )}
+      {items.map(({ to, label, Icon }, index) => (
+        <li key={to} className="min-w-0 flex-1">
+          <Link
+            to={to}
+            aria-current={currentOf(index === active, path === to)}
+            className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-secondary transition-colors duration-300 aria-[current]:text-primary"
+          >
+            <Icon aria-hidden size={22} strokeWidth={1.75} />
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AppLayout() {
+  const { pathname } = useLocation();
+  const direction = useDirection(pathname);
+  return (
+    <>
       <a
         href="#inhalt"
         className="fixed top-2 left-2 z-20 -translate-y-20 rounded-control bg-primary px-4 py-2.5 text-canvas focus:translate-y-0"
@@ -56,56 +137,37 @@ export function AppLayout() {
         Zum Inhalt springen
       </a>
 
-      <nav
-        aria-label="Hauptnavigation"
-        className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line p-3 md:block"
-      >
-        <p className="px-3 pt-3 pb-4 text-lg font-semibold">To-dos</p>
-        <ul className="space-y-1">
-          {sidebarItems.map(({ to, label, Icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                className="flex min-h-11 items-center gap-3 rounded-control px-3 hover:bg-subtle aria-[current=page]:bg-subtle aria-[current=page]:font-medium"
-              >
-                <Icon aria-hidden size={20} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="stage pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex">
+        <nav
+          aria-label="Hauptnavigation"
+          className="sticky top-0 hidden h-dvh w-62 shrink-0 overflow-y-auto border-r border-line p-3 md:block"
+        >
+          <p className="px-3 pt-3 pb-4 text-lg font-bold tracking-tight">To-dos</p>
+          <Sidebar items={sidebarItems} path={pathname} />
+        </nav>
 
-      <main
-        id="inhalt"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:pt-10 md:pb-10"
-      >
-        <Notices />
-        <Outlet />
-      </main>
+        <main
+          id="inhalt"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:pt-10 md:pb-10"
+        >
+          <Notices />
+          <div key={pathname} className={`page-${direction}`}>
+            <Outlet />
+          </div>
+        </main>
+      </div>
 
       <nav
         aria-label="Hauptnavigation"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:hidden"
       >
-        <ul className="flex">
-          {tabItems.map(({ to, label, Icon }) => (
-            <li key={to} className="min-w-0 flex-1">
-              <NavLink
-                to={to}
-                className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
-              >
-                <Icon aria-hidden size={22} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        <TabBar items={tabItems} path={pathname} />
       </nav>
       <Toast />
+      <Celebration />
       <QuestionDialog />
       <ScrollRestoration />
-    </div>
+    </>
   );
 }

@@ -65,7 +65,7 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
         onPointerMove={dragged ? drag : undefined}
         onPointerUp={drop}
         onPointerCancel={drop}
-        className={`divide-y divide-line rounded-card bg-surface ${dragged ? 'select-none' : ''}`}
+        className={`rows rounded-card bg-surface shadow-card ${dragged ? 'select-none' : ''}`}
       >
         {lines.map((line, index) => (
           <li

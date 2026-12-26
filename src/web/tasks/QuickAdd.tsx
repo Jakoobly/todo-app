@@ -34,7 +34,7 @@ export function QuickAdd({ label = 'Neue Aufgabe', focused = false, ...task }: Q
           const title = input.current?.value.trim();
           if (title && !isPending) mutate(title);
         }}
-        className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 field-ring"
+        className="flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 field-ring"
       >
         <Plus aria-hidden size={22} className="shrink-0 text-secondary" />
         <input

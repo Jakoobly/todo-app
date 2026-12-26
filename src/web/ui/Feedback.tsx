@@ -18,7 +18,10 @@ type ErrorMessageProps = { children: ReactNode; onRetry?: () => void };
 
 export function ErrorMessage({ children, onRetry }: ErrorMessageProps) {
   return (
-    <div role="alert" className="flex items-center gap-3 rounded-card bg-surface px-4 py-3">
+    <div
+      role="alert"
+      className="flex items-center gap-3 rounded-card bg-surface shadow-card px-4 py-3"
+    >
       <CircleAlert aria-hidden size={20} className="shrink-0 text-danger" />
       <p className="min-w-0 flex-1">{children}</p>
       {onRetry && <Button onClick={onRetry}>Erneut versuchen</Button>}

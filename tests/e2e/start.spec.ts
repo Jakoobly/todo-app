@@ -21,5 +21,6 @@ test('serves page and API from the same port', async ({ request }) => {
 
 test('ships the licenses of the packages it contains', async ({ request }) => {
   const text = await (await request.get('/licenses.txt')).text();
-  for (const name of ['react-dom', 'react-router', 'lucide-react']) expect(text).toContain(name);
+  for (const name of ['react-dom', 'react-router', 'lucide-react', 'Inter (OFL-1.1)'])
+    expect(text).toContain(name);
 });

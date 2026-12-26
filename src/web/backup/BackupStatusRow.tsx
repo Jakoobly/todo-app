@@ -29,7 +29,7 @@ export function BackupStatusRow() {
         aria-haspopup="dialog"
         disabled={!data}
         onClick={() => setOpen(true)}
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card bg-surface px-4 text-left"
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card bg-surface shadow-card px-4 text-left"
       >
         <DatabaseBackup aria-hidden size={20} />
         <span className="flex-1">Sicherung</span>

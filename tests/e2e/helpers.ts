@@ -1,8 +1,19 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { type Browser, devices, expect, type Page } from '@playwright/test';
 
-export const expectNoViolations = async (page: Page) =>
+/** While something fades in, its text has less contrast than in the end. */
+export const settled = (page: Page) =>
+  page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(ending.map(({ finished }) => finished));
+  });
+
+export const expectNoViolations = async (page: Page) => {
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+};
 
 /** All tests share one account, so each works in a list of its own. */
 export async function openNewList(page: Page) {

@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import { useModal } from './useModal.ts';
+import { useSheetDrag } from './useSheetDrag.ts';
 
 type SheetProps = {
   open: boolean;
@@ -16,11 +17,13 @@ const action = 'min-h-11 cursor-pointer rounded-control px-3 disabled:opacity-45
 
 /**
  * Holds everything that is only needed now and then, so that pages stay almost empty.
- * Slides up from the bottom on phones and is a centered window on larger screens.
+ * Slides up from the bottom on phones, where the finger can pull it down again, and is a centered
+ * window on larger screens.
  */
 export function Sheet({ open, title, onClose, children, reading, form }: SheetProps) {
   const ref = useModal(open);
   const titleId = useId();
+  useSheetDrag(ref, onClose);
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is the keyboard equivalent
@@ -41,7 +44,11 @@ export function Sheet({ open, title, onClose, children, reading, form }: SheetPr
       className="sheet mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-canvas text-primary shadow-dialog backdrop:bg-black/40 md:my-auto md:w-md md:rounded-sheet"
     >
       <div className="flex max-h-[90dvh] flex-col">
-        <header className="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-2">
+        <span
+          aria-hidden
+          className="mx-auto mt-2 h-1.25 w-9 shrink-0 rounded-full bg-control/45 md:hidden"
+        />
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-1 md:pt-2">
           {form && (
             <button type="button" onClick={onClose} className={`${action} justify-self-start`}>
               Abbrechen
@@ -71,6 +78,7 @@ export function Sheet({ open, title, onClose, children, reading, form }: SheetPr
         </header>
         <div
           {...(reading ? { role: 'region', 'aria-labelledby': titleId, tabIndex: 0 } : {})}
+          data-sheet-content
           className="space-y-4 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         >
           {children}

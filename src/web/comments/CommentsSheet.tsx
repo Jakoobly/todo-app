@@ -30,7 +30,7 @@ export function CommentsSheet({ task, canWrite, onClose }: CommentsSheetProps) {
         <p className="py-4 text-center text-secondary">Noch keine Kommentare.</p>
       )}
       {comments && comments.length > 0 && (
-        <ul className="divide-y divide-line rounded-card bg-surface">
+        <ul className="rows rounded-card bg-surface shadow-card">
           {comments.map((comment) => (
             <CommentRow key={comment.id} comment={comment} taskId={task.id} canWrite={canWrite} />
           ))}

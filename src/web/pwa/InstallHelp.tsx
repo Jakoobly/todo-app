@@ -33,7 +33,7 @@ const appleSteps: { Icon: LucideIcon; text: ReactNode }[] = [
 
 function AppleSteps() {
   return (
-    <ol className="divide-y divide-line rounded-card bg-surface">
+    <ol className="rows rounded-card bg-surface shadow-card">
       {appleSteps.map(({ Icon, text }, index) => (
         <li key={index} className="flex items-center gap-4 px-4 py-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-control bg-subtle">

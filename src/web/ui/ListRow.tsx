@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 import { type Status, StatusDot } from './StatusDot.tsx';
 
 type ListRowProps = {
+  ref?: Ref<HTMLLIElement>;
   title: string;
   /** Symbol right before the title. */
   icon?: ReactNode;
@@ -24,18 +25,18 @@ type ListRowProps = {
 };
 
 export function List({ children }: { children: ReactNode }) {
-  return (
-    <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">{children}</ul>
-  );
+  return <ul className="rows overflow-hidden rounded-card bg-surface shadow-card">{children}</ul>;
 }
 
 export function ListRow(props: ListRowProps) {
-  const { title, icon, detail, status, leading, trailing, below, to, onOpen, plain } = props;
+  const { ref, title, icon, detail, status, leading, trailing, below, to, onOpen, plain } = props;
   const text = (
     <>
       <span className="flex items-center gap-2">
         {icon}
-        <span className="min-w-0 wrap-anywhere">{title}</span>
+        <span className="min-w-0">
+          <span className="task-title wrap-anywhere">{title}</span>
+        </span>
       </span>
       {(detail || status) && (
         <span className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
@@ -46,10 +47,10 @@ export function ListRow(props: ListRowProps) {
       {below}
     </>
   );
-  const target = 'min-h-14 min-w-0 flex-1 cursor-pointer py-2 text-left';
+  const target = 'min-h-15 min-w-0 flex-1 cursor-pointer py-2 text-left';
 
   return (
-    <li className="flex items-center gap-3 px-4">
+    <li ref={ref} className={`flex items-center gap-3 px-4 ${leading ? 'rows-after-icon' : ''}`}>
       {leading}
       {to && (
         <Link to={to} className={`${target} flex flex-col justify-center`}>
@@ -67,7 +68,7 @@ export function ListRow(props: ListRowProps) {
         </button>
       )}
       {!to && !onOpen && (
-        <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
+        <div className="flex min-h-15 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
       )}
       {trailing}
     </li>

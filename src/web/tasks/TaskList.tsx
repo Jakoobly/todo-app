@@ -1,10 +1,11 @@
 import { Bookmark } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Member } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { urgencyOf } from '../../shared/urgency.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
+import { unfoldIfNew } from '../ui/motion.ts';
 import { CheckButton } from './CheckButton.tsx';
 import { dueText } from './dueText.ts';
 import { icons } from './icons.ts';
@@ -20,10 +21,12 @@ type TaskListProps = {
   tasks: Task[];
   /** Names the goal and the list of each task, for views that mix several. */
   showList?: boolean;
+  /** Which tasks this view contains. The others leave it when they are checked off or reopened. */
+  contains?: 'open' | 'done' | 'all';
 };
 
 /** Rows show the title and one short line. Everything else opens on tap. */
-export function TaskList({ tasks, showList = false }: TaskListProps) {
+export function TaskList({ tasks, showList = false, contains = 'open' }: TaskListProps) {
   const now = useNow();
   const [open, setOpen] = useState<Task>();
 
@@ -37,6 +40,7 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
               task={task}
               now={now}
               showList={showList}
+              leaves={contains !== 'all'}
               onOpen={() => setOpen(task)}
             />
           ))}
@@ -52,15 +56,24 @@ export function TaskList({ tasks, showList = false }: TaskListProps) {
   );
 }
 
-type TaskRowProps = { task: Task; now: Date; showList: boolean; onOpen: () => void };
+type TaskRowProps = {
+  task: Task;
+  now: Date;
+  showList: boolean;
+  leaves: boolean;
+  onOpen: () => void;
+};
 
 /** A goal leads to its subtasks, any other task opens its details. */
-function TaskRow({ task, now, showList, onOpen }: TaskRowProps) {
+function TaskRow({ task, now, showList, leaves, onOpen }: TaskRowProps) {
+  const row = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => unfoldIfNew(row.current, task.id), [task.id]);
   const { list } = useRights(task);
   const TaskIcon = task.icon && icons[task.icon].Icon;
   return (
     <ListRow
-      leading={<CheckButton task={task} />}
+      ref={row}
+      leading={<CheckButton task={task} leaves={leaves} />}
       title={task.title}
       icon={TaskIcon && <TaskIcon aria-hidden size={18} className="shrink-0 text-secondary" />}
       detail={[...detailsOf(task, now), ...(showList ? [task.parent?.title, list?.name] : [])]

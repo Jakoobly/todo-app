@@ -27,7 +27,7 @@ export function SearchPage() {
   return (
     <Page title="Suche">
       <search className="mb-6 block">
-        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 field-ring">
+        <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 field-ring">
           <Search aria-hidden size={20} className="shrink-0 text-secondary" />
           <input
             type="search"
@@ -62,7 +62,9 @@ export function SearchPage() {
           Versuche es mit einem Teil des Wortes{archive ? '' : ' oder nimm Erledigtes dazu'}.
         </EmptyState>
       )}
-      {results && results.tasks.length > 0 && <TaskList tasks={results.tasks} showList />}
+      {results && results.tasks.length > 0 && (
+        <TaskList tasks={results.tasks} showList contains={archive ? 'all' : 'open'} />
+      )}
       {results?.hasMore && (
         <p className="mt-3 text-sm text-secondary">
           Es gibt noch mehr Treffer. Gib ein weiteres Wort ein.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { taskPageSchema, tasksSchema } from '../../shared/tasks.ts';
+import { doneTodaySchema, taskPageSchema, tasksSchema } from '../../shared/tasks.ts';
 import { tasks } from '../db/schema.ts';
 import { setupPeople } from '../testing/people.ts';
 
@@ -25,6 +25,11 @@ async function search(person: Person, q: string, archive = false) {
     `/search?${new URLSearchParams({ q })}&archive=${archive}`,
   );
   return taskPageSchema.parse(await response.json()).tasks.map(({ title }) => title);
+}
+
+async function doneToday(person: Person, timeZone = berlin) {
+  const response = await person.send('GET', `/today/done?${new URLSearchParams({ timeZone })}`);
+  return doneTodaySchema.parse(await response.json()).count;
 }
 
 describe('today and planned', () => {
@@ -71,6 +76,38 @@ describe('today and planned', () => {
     const { alex } = await setupPeople();
     expect((await alex.send('GET', '/today')).status).toBe(400);
     expect((await alex.send('GET', '/planned?timeZone=Mars')).status).toBe(400);
+  });
+});
+
+describe('done today', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2027-01-05T10:00Z'), toFake: ['Date'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('counts what was completed since midnight of the person', async () => {
+    const { alex } = await setupPeople();
+    const first = await alex.add({ title: 'Eins' });
+    await alex.add({ title: 'Noch offen', due: due('2027-01-05') });
+    await alex.change(first.id, { status: 'done' });
+    expect(await doneToday(alex)).toBe(1);
+
+    await alex.change(first.id, { status: 'open' });
+    expect(await doneToday(alex)).toBe(0);
+    await alex.change(first.id, { status: 'done' });
+    vi.setSystemTime(new Date('2027-01-05T22:59:59Z'));
+    expect(await doneToday(alex)).toBe(1);
+    vi.setSystemTime(new Date('2027-01-05T23:00:00Z'));
+    expect(await doneToday(alex)).toBe(0);
+    expect(await doneToday(alex, 'America/New_York')).toBe(1);
+  });
+
+  it('keeps private tasks from others and refuses unknown time zones', async () => {
+    const { alex, bea } = await setupPeople();
+    const task = await alex.add({ title: 'Privat' });
+    await alex.change(task.id, { status: 'done' });
+    expect(await doneToday(bea)).toBe(0);
+    expect((await alex.send('GET', '/today/done?timeZone=Mars')).status).toBe(400);
   });
 });
 

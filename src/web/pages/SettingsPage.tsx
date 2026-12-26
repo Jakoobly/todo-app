@@ -13,7 +13,7 @@ export function SettingsPage() {
     <Page title="Einstellungen">
       <Link
         to="/erledigt"
-        className="mb-8 flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 md:hidden"
+        className="mb-8 flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 md:hidden"
       >
         <CircleCheck aria-hidden size={20} />
         <span className="flex-1">Erledigt</span>
@@ -24,7 +24,7 @@ export function SettingsPage() {
           <section className="space-y-3">
             <Link
               to="/personen"
-              className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4"
+              className="flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4"
             >
               <Users aria-hidden size={20} />
               <span className="flex-1">Personen und Einladungen</span>

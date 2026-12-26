@@ -4,7 +4,7 @@ import type { List } from '../../shared/lists.ts';
 import { sharedText } from './sharing.ts';
 
 export const ListRows = ({ lists }: { lists: List[] }) => (
-  <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface">
+  <ul className="rows overflow-hidden rounded-card bg-surface shadow-card">
     {lists.map((list) => (
       <li key={list.id}>
         <Link to={`/listen/${list.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2">

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, ne, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { Task, TaskPage } from '../../shared/tasks.ts';
 import type { Database } from '../db/database.ts';
 import { foldText } from '../db/fold.ts';
@@ -30,6 +30,24 @@ export function listPlanned(db: Database, userId: string, timeZone: string): Tas
     })
     .toSorted((a, b) => (a.key < b.key ? -1 : 1))
     .map(({ task }) => task);
+}
+
+/** What others take care of does not belong to the day of this person. */
+const isForPerson = (userId: string) => or(isNull(tasks.assigneeId), eq(tasks.assigneeId, userId));
+
+/** How much this person's day already saw completed, subtasks included. */
+export function countDoneToday(db: Database, userId: string, timeZone: string): number {
+  const now = Temporal.Instant.fromEpochMilliseconds(Date.now());
+  const startOfDay = now.toZonedDateTimeISO(timeZone).startOfDay().epochMilliseconds;
+  return selectTasks(
+    db,
+    userId,
+    and(
+      eq(tasks.status, 'done'),
+      gte(tasks.completedAt, new Date(startOfDay)),
+      isForPerson(userId),
+    ),
+  ).all().length;
 }
 
 /** Everything that is due up to and including today, except what others take care of. */

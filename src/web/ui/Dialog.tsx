@@ -20,7 +20,7 @@ export function Dialog({ open, title, onClose, children, actions }: DialogProps)
       ref={ref}
       aria-labelledby={titleId}
       onClose={(event) => open && event.target === event.currentTarget && onClose()}
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-card bg-surface p-5 text-primary shadow-dialog backdrop:bg-black/40"
+      className="dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-sheet bg-surface p-6 text-primary shadow-dialog backdrop:bg-black/40"
     >
       <h2 id={titleId} className="text-lg font-semibold">
         {title}

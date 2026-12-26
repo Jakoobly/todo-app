@@ -56,7 +56,7 @@ function Goal({ task, subtasks }: TaskWithSubtasks) {
     >
       <div className="space-y-3">
         {isGoal(task) && (
-          <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-4 py-2">
+          <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 py-2">
             <CheckButton task={task} />
             <div className="min-w-0 flex-1">
               <p className="text-sm text-secondary">{progressText(task.subtasks)}</p>
@@ -64,7 +64,7 @@ function Goal({ task, subtasks }: TaskWithSubtasks) {
             </div>
           </div>
         )}
-        {subtasks.length > 0 && <TaskList tasks={subtasks} />}
+        {subtasks.length > 0 && <TaskList tasks={subtasks} contains="all" />}
         {subtasks.length === 0 && (
           <EmptyState icon={ListTree} title="Noch keine Untertickets">
             Mit Untertickets wird aus der Aufgabe ein Ziel mit mehreren Schritten.

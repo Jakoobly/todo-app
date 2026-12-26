@@ -26,7 +26,7 @@ export function JoinPage() {
       {isPending && <Loading />}
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       {data && (
-        <div className="space-y-4 rounded-card bg-surface p-4">
+        <div className="space-y-4 rounded-card bg-surface shadow-card p-4">
           <div>
             <p className="text-lg font-semibold wrap-anywhere">{data.name}</p>
             <p className="text-secondary">

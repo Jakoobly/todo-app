@@ -11,7 +11,7 @@ type DetailRowProps = {
 };
 
 export function DetailGroup({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line rounded-card bg-surface">{children}</div>;
+  return <div className="rows rows-after-icon rounded-card bg-surface shadow-card">{children}</div>;
 }
 
 /** One line that shows its value and opens the matching field on tap. */
@@ -34,18 +34,26 @@ export function DetailRow({ icon: Icon, label, value, children }: DetailRowProps
         <ChevronDown
           aria-hidden
           size={18}
-          className={`shrink-0 text-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-secondary transition-transform duration-400 ease-glide ${open ? 'rotate-180' : ''}`}
         />
       </button>
       <div
         id={panelId}
-        hidden={!open}
+        data-open={open || undefined}
         // The browser wants to point at an invalid field right after this event. In a closed row it
         // could not, and "Sichern" would seem to do nothing.
         onInvalidCapture={() => flushSync(() => setOpen(true))}
-        className="px-4 pb-4"
+        // What opened below the edge of the sheet comes into view.
+        onTransitionEnd={(event) => {
+          if (open && event.target === event.currentTarget) {
+            event.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }}
+        className="fold"
       >
-        {children}
+        <div>
+          <div className="px-4 pt-1 pb-4">{children}</div>
+        </div>
       </div>
     </div>
   );

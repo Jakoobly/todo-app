@@ -24,8 +24,10 @@ import { DetailGroup, DetailRow } from '../ui/DetailRow.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { Select, TextArea } from '../ui/fields.tsx';
 import { FormSheet } from '../ui/FormSheet.tsx';
+import { Calendar } from '../ui/Calendar.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { TextField } from '../ui/TextField.tsx';
+import { TimeWheel } from '../ui/TimeWheel.tsx';
 import { changesOf, type Draft, draftOf } from './draft.ts';
 import { dateText, timeText } from './dueText.ts';
 import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
@@ -254,6 +256,7 @@ function DateRow({ draft, change }: RowProps) {
   return (
     <DetailRow icon={CalendarDays} label="Datum" value={draft.date && dateText(draft.date)}>
       <div className="space-y-3">
+        <Calendar value={draft.date} today={dateIn(0)} onChange={(date) => change({ date })} />
         <TextField
           label="Datum"
           name="date"
@@ -264,6 +267,7 @@ function DateRow({ draft, change }: RowProps) {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => change({ date: dateIn(0) })}>Heute</Button>
           <Button onClick={() => change({ date: dateIn(1) })}>Morgen</Button>
+          <Button onClick={() => change({ date: dateIn(7) })}>In einer Woche</Button>
           {draft.date && (
             <Button
               variant="plain"
@@ -283,20 +287,20 @@ function DateRow({ draft, change }: RowProps) {
 function TimeRow({ draft, change }: RowProps) {
   const { date, time, endDate, endTime } = draft;
   const end = endTime ? { date: endDate || date, time: endTime } : null;
+  // A time needs a day. Today is the obvious guess and stays visible above.
+  const begin = (value: string) => change({ time: value, ...(date ? {} : { date: dateIn(0) }) });
 
   return (
     <DetailRow icon={Clock} label="Uhrzeit" value={timeText({ date, time, end })}>
       <div className="space-y-3">
+        <TimeWheel value={time} onChange={begin} />
         <div className="grid grid-cols-2 gap-3">
           <TextField
             label="Beginn"
             name="time"
             type="time"
             value={time}
-            // A time needs a day. Today is the obvious guess and stays visible above.
-            onChange={(event) =>
-              change({ time: event.target.value, ...(date ? {} : { date: dateIn(0) }) })
-            }
+            onChange={(event) => begin(event.target.value)}
           />
           <TextField
             label="Ende (optional)"

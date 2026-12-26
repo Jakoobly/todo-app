@@ -34,7 +34,7 @@ export function HistorySheet({ path, onClose }: HistorySheetProps) {
         <p className="py-4 text-center text-secondary">Noch keine Änderungen, seit ihr teilt.</p>
       )}
       {entries.length > 0 && (
-        <ol className="divide-y divide-line rounded-card bg-surface">
+        <ol className="rows rounded-card bg-surface shadow-card">
           {entries.map((entry) => (
             <li key={entry.id} className="px-4 py-3">
               <p className="wrap-anywhere">{entryText(entry)}</p>

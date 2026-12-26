@@ -36,7 +36,7 @@ export function TrashPage() {
         </EmptyState>
       )}
       {entries && entries.length > 0 && (
-        <ul className="divide-y divide-line rounded-card bg-surface">
+        <ul className="rows rounded-card bg-surface shadow-card">
           {entries.map((entry) => (
             <TrashRow key={entry.id} {...entry} />
           ))}

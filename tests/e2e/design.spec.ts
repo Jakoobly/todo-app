@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { settled } from './helpers.ts';
 
 const pages = [
   '/heute',
@@ -23,6 +24,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const path of pages) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await settled(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -88,6 +90,7 @@ test('does not scroll sideways at 360px and keeps targets at least 44px high', a
   for (const path of pages) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await settled(page);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, path).toBeLessThanOrEqual(360);
 
@@ -133,6 +136,7 @@ test('opens task details as a sheet and shows fields only on demand', async ({ p
   await sheet.getByRole('button', { name: /Uhrzeit/ }).click();
   await expect(sheet.locator('input[type=time]')).toBeVisible();
 
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 

@@ -23,7 +23,7 @@ export function TwoFactorSetup() {
           Bewahre diese Ersatzcodes sicher auf, zum Beispiel im Passwortmanager. Sie erscheinen nur
           dieses eine Mal und helfen dir, wenn du dein Handy verlierst.
         </p>
-        <ul className="mt-3 grid grid-cols-2 gap-2 rounded-card bg-surface p-4 font-mono text-sm">
+        <ul className="mt-3 grid grid-cols-2 gap-2 rounded-card bg-surface shadow-card p-4 font-mono text-sm">
           {enrolment.backupCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}

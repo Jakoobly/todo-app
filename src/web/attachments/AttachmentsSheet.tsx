@@ -136,7 +136,7 @@ function Links({ links, canEdit }: { links: Attachments['links']; canEdit: boole
 
   return (
     <>
-      <ul aria-label="Links" className="divide-y divide-line rounded-card bg-surface">
+      <ul aria-label="Links" className="rows rounded-card bg-surface shadow-card">
         {links.map(({ id, url, title }) => {
           const { hostname } = new URL(url);
           const name = title || hostname;

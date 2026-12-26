@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
   candidatesSchema,
+  doneTodaySchema,
   tagsSchema,
   taskPageSchema,
   type NewTask,
@@ -19,6 +20,8 @@ import { queryClient } from '../auth/queries.ts';
 import { refreshAll, refreshInterval } from '../lists/queries.ts';
 import { deviceTimeZone } from './dueText.ts';
 import { ask } from '../ui/Question.tsx';
+import { celebrate } from '../ui/Celebration.tsx';
+import { announceArrival } from '../ui/motion.ts';
 import { showToast } from '../ui/Toast.tsx';
 
 // Every key starts with "tasks", so one change refreshes all views.
@@ -57,6 +60,13 @@ const view = (name: 'today' | 'planned') =>
 export const todayQuery = view('today');
 export const plannedQuery = view('planned');
 
+export const doneTodayQuery = queryOptions({
+  queryKey: ['tasks', 'done-today'],
+  queryFn: () =>
+    api(`/today/done?${new URLSearchParams({ timeZone: deviceTimeZone() })}`, doneTodaySchema),
+  refetchInterval: refreshInterval,
+});
+
 export const assignedQuery = queryOptions({
   queryKey: ['tasks', 'assigned'],
   queryFn: () => api('/assigned', tasksSchema),
@@ -91,13 +101,19 @@ export const trashQuery = queryOptions({
 });
 
 export async function createTask(task: NewTask) {
-  await api('/tasks', taskSchema, { method: 'POST', body: task });
+  const { id } = await api('/tasks', taskSchema, { method: 'POST', body: task });
+  announceArrival(id);
   await refreshTasks();
 }
 
-export async function updateTask(id: string, change: TaskChange) {
+/** Runs once a change is saved and before the views show it. The answer runs after that. */
+type BeforeRefresh = () => Promise<() => void>;
+
+export async function updateTask(id: string, change: TaskChange, saved?: BeforeRefresh) {
   const task = await api(`/tasks/${id}`, taskSchema, { method: 'PATCH', body: change });
+  const finish = await saved?.();
   await refreshTasks();
+  finish?.();
   // Nobody waits for the answer, because the change itself is done.
   if (change.status === 'done' && task.parent?.ready) void askIfReady(task.parent);
   return task;
@@ -111,7 +127,9 @@ async function askIfReady({ id, title, status }: NonNullable<Task['parent']>) {
     yes: 'Ziel abschließen',
     no: 'Noch nicht',
   });
-  if (ready) await setStatus(id, { status: 'done' }, 'Ziel erledigt', status);
+  if (!ready) return;
+  const saved = await setStatus(id, { status: 'done' }, 'Ziel erledigt', status);
+  if (saved) celebrate(title);
 }
 
 /** Names what has to be done first, as long as that is open. */
@@ -153,32 +171,39 @@ export async function deleteTask(id: string) {
   });
 }
 
-/** Sets the status right away and offers the way back. */
-async function setStatus(id: string, change: TaskChange, text: string, before: Status) {
+type RowExit = BeforeRefresh | undefined;
+
+/** Sets the status right away and offers the way back. The answer tells whether it worked. */
+async function setStatus(
+  id: string,
+  change: TaskChange,
+  text: string,
+  before: Status,
+  leave?: RowExit,
+): Promise<boolean> {
+  const undo = () => void updateTask(id, { status: before }).catch(report);
   try {
-    await updateTask(id, change);
-    showToast({
-      text,
-      action: {
-        label: 'Rückgängig',
-        run: () => void updateTask(id, { status: before }).catch(report),
-      },
+    await updateTask(id, change, async () => {
+      showToast({ text, action: { label: 'Rückgängig', run: undo } });
+      return (await leave?.()) ?? (() => undefined);
     });
+    return true;
   } catch (error) {
     report(error);
+    return false;
   }
 }
 
-/** Checks a task off or opens it again. */
-export async function toggleDone(task: Task, canEdit: boolean) {
+/** Checks a task off or opens it again. With `leave`, its row says goodbye first. */
+export async function toggleDone(task: Task, canEdit: boolean, leave?: RowExit) {
   const reason = blockedText(task);
   if (reason) return showToast({ text: reason });
   if (task.status === 'done') {
-    return setStatus(task.id, { status: 'open' }, 'Wieder offen', 'done');
+    return setStatus(task.id, { status: 'open' }, 'Wieder offen', 'done', leave);
   }
   // Without the right to edit, the server refuses and says why.
   const asks = canEdit && hasOpenSubtasks(task);
   if (asks && !(await askForSubtasks(task))) return undefined;
   const change: TaskChange = { status: 'done', ...(asks ? { completeSubtasks: true } : {}) };
-  return setStatus(task.id, change, 'Erledigt', task.status);
+  return setStatus(task.id, change, 'Erledigt', task.status, leave);
 }

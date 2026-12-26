@@ -101,6 +101,7 @@ test('checks off, undoes, deletes and restores', async ({ page }) => {
   await page.getByRole('button', { name: 'Aufgabe löschen' }).click();
   await expect(check).toBeHidden();
   await page.goto('/papierkorb');
+  await expect(page.getByText(title)).toBeVisible();
   await expectNoViolations(page);
   await page.getByRole('button', { name: `Zurückholen: ${title}` }).click();
   await expect(page.getByText(title)).toBeHidden();
@@ -118,7 +119,7 @@ test('repeats a task every second Tuesday', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Wiederholung' }).click();
   await sheet.getByLabel('Wie oft?').selectOption('Wöchentlich');
   await sheet.getByLabel('Alle wie viele Wochen?').fill('2');
-  await sheet.getByText('Di', { exact: true }).click();
+  await sheet.locator('label').getByText('Di', { exact: true }).click();
   await expectNoViolations(page);
 
   // A mistake in a closed row must become visible.

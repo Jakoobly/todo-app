@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
 // MPL-2.0 applies per file: fine as long as those packages stay unmodified.
+// OFL-1.1 is for fonts: they may be bundled and shipped together with their license text.
 const allowed = new Set([
   '0BSD',
   'Apache-2.0',
@@ -12,6 +13,7 @@ const allowed = new Set([
   'ISC',
   'MIT',
   'MPL-2.0',
+  'OFL-1.1',
 ]);
 
 const lockfile = z

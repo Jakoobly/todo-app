@@ -112,6 +112,9 @@ export type Task = z.infer<typeof taskSchema>;
 
 export const tasksSchema = z.array(taskSchema);
 
+/** How many tasks were completed today. */
+export const doneTodaySchema = z.object({ count: z.int().min(0) });
+
 export const taskWithSubtasksSchema = z.object({ task: taskSchema, subtasks: tasksSchema });
 /** Tasks that another one could wait for. */
 export const candidatesSchema = z.array(

@@ -20,7 +20,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
         {selected >= 0 && (
           <span
             aria-hidden
-            className="segmented-thumb absolute inset-y-1 left-1 -z-10 rounded-control bg-selected shadow-raised"
+            className="segmented-thumb absolute inset-y-1 left-1 -z-10 rounded-inner bg-selected shadow-raised"
             style={{
               width: `calc((100% - 0.5rem) / ${options.length})`,
               translate: `${selected * 100}%`,
@@ -30,7 +30,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
         {options.map(({ value: option, label, Icon }) => (
           <label
             key={option}
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control px-1 text-center text-sm has-checked:font-medium focus-ring"
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-inner px-1 text-center text-sm has-checked:font-medium focus-ring"
           >
             <input
               type="radio"

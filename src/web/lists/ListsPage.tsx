@@ -38,7 +38,7 @@ export function ListsPage() {
         </Button>
       }
     >
-      <div className="mb-6 divide-y divide-line rounded-card bg-surface md:hidden">
+      <div className="rows rows-after-icon mb-6 rounded-card bg-surface shadow-card md:hidden">
         <LinkRow to="/zugewiesen" icon={UserCheck} label="Mir zugewiesen" />
         <LinkRow to="/markiert" icon={Bookmark} label="Markiert" />
       </div>

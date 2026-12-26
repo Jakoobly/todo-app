@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { leaveBehind } from './leaveBehind.ts';
 
 type Message = { text: string; action?: { label: string; run: () => void } };
 
@@ -30,24 +31,50 @@ export function Toast() {
   }, [message]);
 
   return (
-    <output className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 md:bottom-6">
-      {message && (
-        <span className="pointer-events-auto flex min-h-12 max-w-md items-center gap-2 rounded-control bg-primary py-0.5 pr-1 pl-4 text-canvas shadow-dialog">
-          <span className="pr-3">{message.text}</span>
-          {message.action && (
-            <button
-              type="button"
-              onClick={() => {
-                message.action?.run();
-                set(undefined);
-              }}
-              className="min-h-11 cursor-pointer rounded-control px-3 font-semibold"
-            >
-              {message.action.label}
-            </button>
-          )}
-        </span>
-      )}
+    <output className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 md:bottom-6">
+      {message && <Bubble key={keyOf(message)} {...message} />}
     </output>
+  );
+}
+
+let lastKey = 0;
+const keys = new WeakMap<Message, number>();
+
+/** The same text again is a new message and appears anew. */
+function keyOf(message: Message): number {
+  const key = keys.get(message) ?? ++lastKey;
+  keys.set(message, key);
+  return key;
+}
+
+function Bubble({ text, action }: Message) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const bubble = ref.current;
+    return () => {
+      if (bubble) leaveBehind(bubble, { translate: ['0 0', '0 40%'], opacity: [1, 0] });
+    };
+  }, []);
+
+  return (
+    <span
+      ref={ref}
+      className="toast pointer-events-auto flex min-h-12 max-w-md items-center gap-2 rounded-sheet bg-primary py-0.5 pr-1 pl-5 text-canvas shadow-dialog"
+    >
+      <span className="pr-3">{text}</span>
+      {action && (
+        <button
+          type="button"
+          onClick={() => {
+            action.run();
+            set(undefined);
+          }}
+          className="min-h-11 cursor-pointer rounded-sheet px-4 font-semibold"
+        >
+          {action.label}
+        </button>
+      )}
+    </span>
   );
 }

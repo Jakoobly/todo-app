@@ -38,7 +38,7 @@ export function ShareSheet({ list, onClose }: ShareSheetProps) {
   const isOwner = list.role === 'owner';
   return (
     <Sheet open title={isOwner ? 'Teilen' : 'Mitglieder'} onClose={onClose}>
-      <ul aria-label="Mitglieder" className="divide-y divide-line rounded-card bg-surface">
+      <ul aria-label="Mitglieder" className="rows rounded-card bg-surface shadow-card">
         {list.members.map((member) => (
           <MemberRow key={member.id} list={list} member={member} canChange={isOwner} />
         ))}

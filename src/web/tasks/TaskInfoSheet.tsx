@@ -38,7 +38,7 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
       <p className="px-1 text-lg font-semibold wrap-anywhere">{task.title}</p>
       {isMine && <StatusChoice task={task} />}
       {facts.length > 0 && (
-        <dl className="divide-y divide-line rounded-card bg-surface">
+        <dl className="rows rounded-card bg-surface shadow-card">
           {facts.map(([label, value]) => (
             <div key={label} className="px-4 py-3">
               <dt className="text-sm text-secondary">{label}</dt>

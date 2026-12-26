@@ -8,7 +8,7 @@ export const progressText = ({ done, total }: Task['subtasks']) => `${done} von 
 export const ProgressBar = ({ done, total }: Task['subtasks']) => (
   <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-subtle">
     <span
-      className="block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
+      className="block h-full progress-value rounded-full bg-primary"
       style={{ width: `${(done / total) * 100}%` }}
     />
   </span>
