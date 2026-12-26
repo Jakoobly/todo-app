@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { leaveBehind } from './leaveBehind.ts';
+import { isPhone } from './screen.ts';
 import { enterStage, leaveStage } from './stage.ts';
-
-/** On phones a sheet comes from the bottom, on larger screens it is a window. */
-export const isPhone = () => matchMedia('(max-width: 767.98px)').matches;
 
 function animateExit(dialog: HTMLDialogElement) {
   const isSheet = dialog.classList.contains('sheet');

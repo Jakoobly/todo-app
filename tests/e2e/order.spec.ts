@@ -238,6 +238,9 @@ test('a finger that moves at once scrolls instead', async ({ page, isMobile }) =
   test.skip(!isMobile, 'only for fingers');
   await openNewList(page);
   await add(page, ...Array.from({ length: 14 }, (_, index) => `Aufgabe ${index + 10}`));
+  // On phones the page still scrolls to the task that was added last.
+  await page.reload();
+  await expect(rows(page).last()).toBeVisible();
   await page.evaluate(() => scrollTo(0, 0));
   await settled(page);
   const box = await boxOf(rows(page).filter({ hasText: 'Aufgabe 15' }));
@@ -255,6 +258,9 @@ test('a finger that moves at once scrolls instead', async ({ page, isMobile }) =
 test('the page scrolls along at the edge of the screen', async ({ page, isMobile }) => {
   await openNewList(page);
   await add(page, ...Array.from({ length: 16 }, (_, index) => `Aufgabe ${index + 10}`));
+  // On phones the page still scrolls to the task that was added last.
+  await page.reload();
+  await expect(rows(page).last()).toBeVisible();
   await page.evaluate(() => scrollTo(0, 0));
   await settled(page);
   const box = await boxOf(rows(page).filter({ hasText: 'Aufgabe 10' }));

@@ -18,6 +18,7 @@ import { Toast } from '../ui/Toast.tsx';
 import { useLanguage, t } from '../i18n/language.ts';
 import type { WebText } from '../i18n/texts.ts';
 import { Notices } from '../pwa/Notices.tsx';
+import { DockContext, useDock } from './dock.ts';
 import { activeIndex, type Direction, directionOf } from './navigation.ts';
 import { useStillReturn } from './useStillReturn.ts';
 
@@ -133,6 +134,8 @@ export function AppLayout() {
   useLanguage();
   const { pathname } = useLocation();
   const direction = useDirection(pathname);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  useDock(dock);
   useStillReturn();
   return (
     <>
@@ -157,21 +160,23 @@ export function AppLayout() {
         <main
           id="inhalt"
           tabIndex={-1}
-          className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:pt-10 md:pb-10"
+          className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom)+var(--dock))] outline-none md:px-8 md:pt-10 md:pb-10"
         >
           <Notices />
           <div key={pathname} className={`page-${direction}`}>
-            <Outlet />
+            <DockContext value={dock}>
+              <Outlet />
+            </DockContext>
           </div>
         </main>
       </div>
 
-      <nav
-        aria-label={t('nav.main')}
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:hidden"
-      >
-        <TabBar items={tabItems} path={pathname} />
-      </nav>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:hidden">
+        <div ref={setDock} className="dock" />
+        <nav aria-label={t('nav.main')}>
+          <TabBar items={tabItems} path={pathname} />
+        </nav>
+      </div>
       <Toast />
       <Celebration />
       <QuestionDialog />

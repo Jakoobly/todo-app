@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useEffectEvent } from 'react';
 import { setStage } from './stage.ts';
-import { isPhone } from './useModal.ts';
+import { isPhone } from './screen.ts';
 
 type Touching = { y: number; time: number; distance: number; dragging: boolean };
 

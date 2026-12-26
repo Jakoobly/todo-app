@@ -285,6 +285,7 @@ export const de = {
     new: 'Neue Aufgabe',
     newToday: 'Neue Aufgabe für heute',
     newSubtask: 'Neues Unterticket',
+    quickAdd: 'Schnell hinzufügen',
     textKept: 'Dein Text steht noch im Feld.',
     attachments_one: '{{count}} Link',
     attachments_other: '{{count}} Links',

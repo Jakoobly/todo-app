@@ -65,6 +65,7 @@ export function TodayPage() {
               listId={firstList.id}
               due={{ date: localDate(now), time: null, timeZone: deviceTimeZone(), end: null }}
               label={t('task.newToday')}
+              docked
             />
           )}
         </div>

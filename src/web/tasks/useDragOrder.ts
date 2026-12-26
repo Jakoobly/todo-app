@@ -4,6 +4,7 @@ import type { Heading, Order } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
 import { blockAt, type Line, move, neighboursOf, orderOf } from '../lists/moves.ts';
+import { dockHeight } from '../layout/dock.ts';
 import { play, tick } from '../ui/motion.ts';
 import { showToast } from '../ui/Toast.tsx';
 import { applyOrder, taskLines } from './arrange.ts';
@@ -168,7 +169,7 @@ export function useDragOrder({ tasks, headings = noHeadings, enabled, save }: Dr
           measure(lines);
         }
         const above = Math.max(0, edge.size - y);
-        const below = Math.max(0, y - (innerHeight - edge.size));
+        const below = Math.max(0, y - (innerHeight - dockHeight() - edge.size));
         const speed = Math.min(1, (below - above) / edge.size) * edge.speed;
         if (speed !== 0) scrollBy({ top: speed, behavior: 'instant' });
         makeRoom(lines);

@@ -104,6 +104,19 @@
   initial-value: #248a3d;
 }
 
+/* Registered as lengths, so that scripts can read them in pixels. */
+@property --dock {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-extra {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* The fixed design values of the app. Only these colors, radii and shadows exist as classes. */
 :root {
   color-scheme: light;
@@ -346,6 +359,22 @@
         scale: 0.96;
         opacity: 0;
       }
+    }
+  }
+
+  /* Known without a script, so that a page from the history finds its scroll position again. */
+  :root:has(.dock > *) {
+    --dock: calc(4rem + var(--dock-extra));
+  }
+
+  .dock {
+    transition: translate 0.25s var(--ease-glide);
+  }
+
+  /* What gets the focus or was just added must not end up behind the dock and the navigation. */
+  @media (width < 48rem) {
+    #inhalt :is([data-row], a, button, input) {
+      scroll-margin-bottom: calc(6rem + env(safe-area-inset-bottom) + var(--dock));
     }
   }
 

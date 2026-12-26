@@ -284,6 +284,7 @@ export const en: WebTexts = {
     new: 'New task',
     newToday: 'New task for today',
     newSubtask: 'New subtask',
+    quickAdd: 'Quick add',
     textKept: 'Your text is still in the field.',
     attachments_one: '{{count}} link',
     attachments_other: '{{count}} links',

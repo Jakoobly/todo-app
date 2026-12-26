@@ -1,3 +1,5 @@
+import { isPhone } from './screen.ts';
+
 /** The curve of everything that slides, see --ease-glide in styles.css. */
 const glide = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -69,7 +71,13 @@ export const announceArrival = (taskId: string) => arriving.add(taskId);
 export function unfoldIfNew(row: HTMLElement | null, taskId: string) {
   if (!row || !arriving.delete(taskId)) return;
   const animation = fold(row, 'closed', 'open', foldTime);
-  animation.addEventListener('finish', () => animation.cancel());
+  animation.addEventListener('finish', () => {
+    animation.cancel();
+    if (!isPhone()) return;
+    // The field for new tasks stays in place there, while the row can be anywhere in the list.
+    const behavior = prefersStillness() ? 'instant' : 'smooth';
+    row.scrollIntoView({ block: 'nearest', behavior });
+  });
 }
 
 /** A short tick in phones that support it. Browsers without it do nothing. */

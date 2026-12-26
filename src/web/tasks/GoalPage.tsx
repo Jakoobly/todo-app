@@ -81,7 +81,7 @@ function Goal({ task, subtasks: saved }: TaskWithSubtasks) {
           </EmptyState>
         )}
         {canEdit && (
-          <QuickAdd listId={task.listId} parentId={task.id} label={t('task.newSubtask')} />
+          <QuickAdd listId={task.listId} parentId={task.id} label={t('task.newSubtask')} docked />
         )}
       </div>
       {open === 'order' && (

@@ -92,7 +92,7 @@ function ListContent({ list }: { list: List }) {
             {t('lists.nothingOpenText')}
           </EmptyState>
         )}
-        {tasks && canEdit && <QuickAdd listId={list.id} />}
+        {tasks && canEdit && <QuickAdd listId={list.id} docked />}
         {tasks &&
           list.sections.map((section) => (
             <TaskSection
