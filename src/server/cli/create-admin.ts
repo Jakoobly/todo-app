@@ -13,16 +13,16 @@ import { openTerminal, reportFailure } from './terminal.ts';
 const { ask, close } = openTerminal();
 const db = openDatabase(loadConfig(process.env).DATABASE_PATH);
 try {
-  const name = await ask({ text: 'Name: ', schema: nameSchema, hint: 'Der Name fehlt.' });
-  const email = await ask({ text: 'E-Mail: ', schema: emailSchema, hint: 'Ungültige E-Mail.' });
+  const name = await ask({ text: 'Name: ', schema: nameSchema, hint: 'The name is missing.' });
+  const email = await ask({ text: 'Email: ', schema: emailSchema, hint: 'Invalid email.' });
   const password = await ask({
-    text: `Passwort (mindestens ${passwordMinLength} Zeichen, wird nicht angezeigt): `,
+    text: `Password (at least ${passwordMinLength} characters, not shown): `,
     schema: passwordSchema,
-    hint: `Das Passwort braucht mindestens ${passwordMinLength} Zeichen.`,
+    hint: `The password needs at least ${passwordMinLength} characters.`,
     secret: true,
   });
   await createAccount(db, { name, email, password, role: 'admin' });
-  process.stdout.write('Konto angelegt. Melde dich jetzt in der App an.\n');
+  process.stdout.write('Account created. Now sign in to the app.\n');
 } catch (error) {
   reportFailure(error);
 } finally {

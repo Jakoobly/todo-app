@@ -7,19 +7,19 @@ import { openTerminal, reportFailure } from './terminal.ts';
 const { ask, close } = openTerminal();
 try {
   const file = process.argv[2];
-  if (!file) throw new Error('Gib die Sicherungsdatei an: npm run backup:restore -- <Datei>');
+  if (!file) throw new Error('Name the backup file: npm run backup:restore -- <file>');
   const { DATABASE_PATH: databasePath, AUTH_SECRET: configuredSecret } = loadConfig(process.env);
   const identity = await ask({
-    text: 'Geheimer Schlüssel (wird nicht angezeigt): ',
+    text: 'Secret key (not shown): ',
     schema: z.string().trim().min(1),
-    hint: 'Der Schlüssel fehlt.',
+    hint: 'The key is missing.',
     secret: true,
   });
   const { hasSecret } = await restoreBackup({ file, identity, databasePath });
-  process.stdout.write('Wiederhergestellt. Du kannst die App jetzt starten.\n');
+  process.stdout.write('Restored. You can start the app now.\n');
   if (!hasSecret && !configuredSecret) {
     process.stdout.write(
-      'Achtung: Trage zuerst das frühere AUTH_SECRET in .env ein. Es ist nicht in der Sicherung.\n',
+      'Warning: First add the previous AUTH_SECRET to .env. It is not in the backup.\n',
     );
   }
 } catch (error) {

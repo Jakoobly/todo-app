@@ -22,7 +22,7 @@ The first time, create the administrator account in a second terminal:
 npm run admin:create
 ```
 
-Then sign in to the app and set up the second factor with an authenticator app. There is exactly one administrator account and no open registration. The commands in the terminal currently answer in German.
+Then sign in to the app and set up the second factor with an authenticator app. There is exactly one administrator account and no open registration.
 
 Production version with interface and API on one port (http://localhost:3000):
 

@@ -1,6 +1,6 @@
 # Results of the probes
 
-The test pages and scripts are in German, so button texts are quoted with a translation.
+The internal test page is in German, so its button text is quoted with a translation.
 
 ## Push (S1-06)
 

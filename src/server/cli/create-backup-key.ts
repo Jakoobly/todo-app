@@ -4,12 +4,12 @@ import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 const identity = await generateX25519Identity();
 const recipient = await identityToRecipient(identity);
 
-process.stdout.write(`Diese Zeile gehört in die Datei .env:
+process.stdout.write(`Add this line to the .env file:
 
 BACKUP_RECIPIENT=${recipient}
 
-Diesen geheimen Schlüssel brauchst du nur zum Wiederherstellen. Bewahre ihn NICHT auf diesem Gerät
-auf, sondern zum Beispiel im Passwortmanager und auf Papier. Ohne ihn sind alle Sicherungen wertlos:
+You only need this secret key for restoring. Do NOT keep it on this device, but for example in a
+password manager and on paper. Without it, all backups are worthless:
 
 ${identity}
 

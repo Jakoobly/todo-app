@@ -274,7 +274,7 @@ The goal is WCAG 2.2 AA, guided by EN 301 549.
 
 ## 9. Documentation
 
-All documentation in the repository is in English, including file names and comments. Quote interface texts as they appear in the English version of the app.
+All documentation in the repository is in English, including file names and comments. Commands in the terminal answer in English too. Quote interface texts as they appear in the English version of the app.
 
 | File                                          | Content                                                           | Update when               |
 | --------------------------------------------- | ----------------------------------------------------------------- | ------------------------- |

@@ -22,7 +22,9 @@ const changesSchema = z.object({
 
 const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
 if (!clientId || !clientSecret) {
-  throw new Error('GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET fehlen in .env, siehe docs/probes.md');
+  throw new Error(
+    'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are missing in .env, see docs/probes.md',
+  );
 }
 
 const print = (text: string) => process.stdout.write(`${text}\n`);
@@ -64,11 +66,11 @@ async function connect() {
     outgoing.setHeader('Content-Type', 'text/plain; charset=utf-8');
     const value = url.searchParams.get('code');
     if (url.searchParams.get('state') !== state || !value) {
-      code.reject(new Error(`Anmeldung abgebrochen: ${url.searchParams.get('error') ?? 'state'}`));
-      return outgoing.writeHead(400).end('Das hat nicht geklappt. Details stehen im Terminal.');
+      code.reject(new Error(`Sign-in canceled: ${url.searchParams.get('error') ?? 'state'}`));
+      return outgoing.writeHead(400).end('That did not work. Details are in the terminal.');
     }
     code.resolve(value);
-    return outgoing.end('Verbunden. Du kannst dieses Fenster schließen.');
+    return outgoing.end('Connected. You can close this window.');
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -86,7 +88,7 @@ async function connect() {
     access_type: 'offline',
     prompt: 'consent',
   }).toString();
-  print(`Öffne diese Adresse auf diesem Rechner und melde dich an:\n\n${signIn}\n`);
+  print(`Open this address on this computer and sign in:\n\n${signIn}\n`);
 
   try {
     const tokens = await requestToken({
@@ -95,7 +97,7 @@ async function connect() {
       code_verifier: verifier,
       redirect_uri: redirectUri,
     });
-    if (!tokens.refresh_token) throw new Error('Google hat keine dauerhafte Verbindung erteilt.');
+    if (!tokens.refresh_token) throw new Error('Google did not grant a lasting connection.');
     const saved = { refreshToken: tokens.refresh_token, connectedAt: new Date().toISOString() };
     mkdirSync('data', { recursive: true });
     writeFileSync(file, JSON.stringify(saved), { mode: 0o600 });
@@ -113,7 +115,7 @@ async function reconnect() {
     grant_type: 'refresh_token',
     refresh_token: saved.refreshToken,
   });
-  print(`✓ Verbindung von vor ${days.toFixed(1)} Tagen funktioniert noch`);
+  print(`✓ Connection from ${days.toFixed(1)} days ago still works`);
   return tokens.access_token;
 }
 
@@ -129,26 +131,26 @@ const call = (method: string, path: string, body?: unknown) =>
 const calendar = idSchema.parse(
   await call('POST', '/calendars', { summary: 'To-dos (Test)', timeZone: 'Europe/Berlin' }),
 );
-print('✓ Kalender angelegt');
+print('✓ Calendar created');
 const events = `/calendars/${encodeURIComponent(calendar.id)}/events`;
 
 try {
   const first = changesSchema.parse(await call('GET', events));
   const event = idSchema.parse(
-    await call('POST', events, { summary: 'Testtermin', start: at(1), end: at(2) }),
+    await call('POST', events, { summary: 'Test event', start: at(1), end: at(2) }),
   );
-  print('✓ Termin angelegt');
-  await call('PATCH', `${events}/${event.id}`, { summary: 'Testtermin geändert' });
-  print('✓ Termin geändert');
+  print('✓ Event created');
+  await call('PATCH', `${events}/${event.id}`, { summary: 'Test event changed' });
+  print('✓ Event changed');
 
   const changes = changesSchema.parse(
     await call('GET', `${events}?syncToken=${encodeURIComponent(first.nextSyncToken)}`),
   );
-  if (!changes.items.some((item) => item.summary === 'Testtermin geändert')) {
-    throw new Error('Die Änderung kam beim Abrufen nicht an.');
+  if (!changes.items.some((item) => item.summary === 'Test event changed')) {
+    throw new Error('The change did not arrive when fetching.');
   }
-  print('✓ Änderungen abgerufen');
+  print('✓ Changes fetched');
 } finally {
   await call('DELETE', `/calendars/${encodeURIComponent(calendar.id)}`);
-  print('✓ Testkalender wieder gelöscht');
+  print('✓ Test calendar deleted again');
 }

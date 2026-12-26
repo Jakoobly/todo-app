@@ -83,11 +83,11 @@ describe('backup', () => {
     const databasePath = temporaryDatabasePath();
     const wrongKey = await generateX25519Identity();
     await expect(restoreBackup({ file, identity: wrongKey, databasePath })).rejects.toThrow(
-      'passt nicht',
+      'does not fit',
     );
     bytes[bytes.length - 20] = (bytes[bytes.length - 20] ?? 0) ^ 1;
     writeFileSync(file, bytes);
-    await expect(restoreBackup({ file, identity, databasePath })).rejects.toThrow('beschädigt');
+    await expect(restoreBackup({ file, identity, databasePath })).rejects.toThrow('damaged');
     expect(readdirSync(dirname(databasePath))).toEqual([]);
   });
 
@@ -96,7 +96,7 @@ describe('backup', () => {
     fill(db);
     await job.run();
     await expect(restoreBackup({ file: newest(), identity, databasePath })).rejects.toThrow(
-      'Hier liegen schon Daten',
+      'There already is data here',
     );
     expect(db.select().from(tasks).all()).toHaveLength(1);
   });

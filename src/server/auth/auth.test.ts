@@ -272,7 +272,7 @@ describe('accounts', () => {
     const input = { name: 'Admin', password, role: 'admin' } as const;
     await createAccount(db, { ...input, email: 'a@example.org' });
     await expect(createAccount(db, { ...input, email: 'b@example.org' })).rejects.toThrow(
-      'Es gibt schon',
+      'There already is',
     );
     expect(db.select().from(users).all()).toHaveLength(1);
   });

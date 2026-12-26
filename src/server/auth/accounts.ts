@@ -31,10 +31,10 @@ type AccountRow = {
 export function insertAccount(tx: Transaction, row: AccountRow): string {
   const { name, email, role, passwordHash, listName } = row;
   if (role === 'admin' && tx.select().from(users).where(eq(users.role, 'admin')).get()) {
-    throw new Error('Es gibt schon ein Verwalterkonto.');
+    throw new Error('There already is an administrator account.');
   }
   if (tx.select().from(users).where(eq(users.email, email)).get()) {
-    throw new EmailTakenError('Für diese E-Mail gibt es schon ein Konto.');
+    throw new EmailTakenError('There already is an account for this email.');
   }
   const { id } = tx.insert(users).values({ name, email, role }).returning({ id: users.id }).get();
   tx.insert(accounts)

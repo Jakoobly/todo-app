@@ -24,7 +24,7 @@ export function openTerminal() {
     const { value, done } = await lines.next();
     hidden = false;
     if (question.secret) process.stdout.write('\n');
-    if (done) throw new Error('Abgebrochen.');
+    if (done) throw new Error('Canceled.');
     const answer = question.schema.safeParse(value);
     if (answer.success) return answer.data;
     if (!interactive) throw new Error(question.hint);

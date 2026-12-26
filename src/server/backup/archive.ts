@@ -64,7 +64,7 @@ type RestoreOptions = { file: string; identity: string; databasePath: string };
 
 /** Restores into an empty place. Never replaces an existing database. */
 export async function restoreBackup({ file, identity, databasePath }: RestoreOptions) {
-  if (!(await isFile(file))) throw new Error(`Die Datei ${file} gibt es nicht.`);
+  if (!(await isFile(file))) throw new Error(`The file ${file} does not exist.`);
   const directory = dirname(databasePath);
   const secretPath = join(directory, secretName);
   const targets = [databasePath, `${databasePath}-wal`, `${databasePath}-shm`, secretPath];
@@ -72,23 +72,21 @@ export async function restoreBackup({ file, identity, databasePath }: RestoreOpt
   const blocking = targets.filter((_, index) => found[index]);
   if (blocking.length > 0) {
     const names = blocking.map((path) => basename(path)).join(', ');
-    throw new Error(
-      `Hier liegen schon Daten (${names}). Verschiebe sie zuerst an einen anderen Ort.`,
-    );
+    throw new Error(`There already is data here (${names}). Move it somewhere else first.`);
   }
 
   const decrypter = new Decrypter();
   try {
     decrypter.addIdentity(identity);
   } catch {
-    throw new Error('Das ist kein gültiger Schlüssel. Er beginnt mit AGE-SECRET-KEY-1.');
+    throw new Error('This is not a valid key. It starts with AGE-SECRET-KEY-1.');
   }
 
   await mkdir(directory, { recursive: true });
   return withStaging(join(directory, '.restore-staging'), async (staging) => {
     const archive = join(staging, 'archive.tar.gz');
     await transform(file, archive, (input) => decrypter.decrypt(input)).catch((error: unknown) => {
-      const message = 'Der Schlüssel passt nicht oder die Datei ist beschädigt.';
+      const message = 'The key does not fit or the file is damaged.';
       throw new Error(message, { cause: error });
     });
     const content = join(staging, 'content');
@@ -97,7 +95,7 @@ export async function restoreBackup({ file, identity, databasePath }: RestoreOpt
 
     const database = join(content, databaseName);
     const secret = join(content, secretName);
-    if (!(await isFile(database))) throw new Error('Die Sicherung enthält keine Datenbank.');
+    if (!(await isFile(database))) throw new Error('The backup contains no database.');
     checkDatabase(database);
 
     const hasSecret = await isFile(secret);
@@ -129,7 +127,7 @@ function checkDatabase(path: string) {
   try {
     const intact = client.pragma('integrity_check', { simple: true }) === 'ok';
     if (!intact || (client.pragma('foreign_key_check') as unknown[]).length > 0) {
-      throw new Error('Die Datenbank in der Sicherung ist beschädigt. Nimm eine ältere.');
+      throw new Error('The database in the backup is damaged. Use an older one.');
     }
   } finally {
     client.close();
