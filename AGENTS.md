@@ -246,7 +246,7 @@ Verlinke nicht auf die frühere EU-Plattform zur Online-Streitbeilegung. Sie ist
 
 Ziel ist WCAG 2.2 AA, orientiert an EN 301 549.
 
-- Semantisches HTML vor ARIA. Seitensprache (`lang="de"`), sinnvolle Überschriften und Seitentitel setzen.
+- Semantisches HTML vor ARIA. Seitensprache (`lang`, folgt der gewählten Sprache), sinnvolle Überschriften und Seitentitel setzen.
 - Alles ist per Tastatur bedienbar, mit sichtbarem Fokus und ohne Tastaturfalle.
 - Kontrast mindestens 4,5:1 für Text, 3:1 für großen Text und Bedienelemente. Information nie nur über Farbe vermitteln.
 - Formularfelder haben Labels. Fehlermeldungen stehen am Feld und nennen die Lösung.
@@ -388,7 +388,7 @@ Vor dem ersten öffentlichen Release und vor größeren Änderungen vollständig
 
 - Rechte werden immer auf dem Server geprüft. Jeder neue Endpunkt bekommt einen Test mit einer fremden Person.
 - Alle Eingaben werden mit Zod geprüft. Schemaänderungen nur über Migrationen.
-- Texte der Oberfläche auf Deutsch, Code auf Englisch.
+- Code auf Englisch. Texte der Oberfläche stehen nie direkt im Code, sondern in jeder Sprache in `src/web/i18n/` und für Meldungen des Servers in `src/server/i18n/`. Abruf mit `t('gruppe.name')`, nie auf oberster Ebene eines Moduls. Datum und Uhrzeit über `src/web/i18n/dates.ts`.
 - Oberfläche nach dem Vorbild von Apple Erinnerungen: Seiten zeigen nur das Nötigste, vor allem am Handy. Details, Formulare und Auswahl öffnen sich bei Bedarf als `Sheet`, Rückfragen als `Dialog`.
 - Der Server läuft ohne Build direkt in Node: Importe mit Endung `.ts`, keine Enums, Namespaces oder Parameter-Properties.
 - Keine Passwörter oder Schlüssel im Repository. Keine echten Aufgaben als Testdaten.

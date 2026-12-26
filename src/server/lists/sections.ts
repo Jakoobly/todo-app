@@ -8,7 +8,6 @@ import { requireRole } from './lists.ts';
 type Connection = Database | Transaction;
 
 const maxSections = 100;
-const gone = 'Diesen Abschnitt gibt es nicht mehr';
 
 export const sectionIds = (db: Connection, listId: string): string[] =>
   db
@@ -25,7 +24,7 @@ export function requireSection(db: Connection, listId: string, id: string) {
     .from(sections)
     .where(and(eq(sections.id, id), eq(sections.listId, listId)))
     .get();
-  if (!section) throw new Problem(404, gone);
+  if (!section) throw new Problem(404, 'sectionGone');
   return section;
 }
 
@@ -33,7 +32,7 @@ export function createSection(db: Database, userId: string, listId: string, name
   db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
     if (sectionIds(tx, listId).length >= maxSections) {
-      throw new Problem(409, `Mehr als ${maxSections} Abschnitte gehen nicht`);
+      throw new Problem(409, 'tooManySections', { max: maxSections });
     }
     const position = sql`(select coalesce(max(position), 0) + 1 from sections where list_id = ${listId})`;
     tx.insert(sections).values({ listId, name, position }).run();

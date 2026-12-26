@@ -7,6 +7,7 @@ import { linkInfoSchema } from '../../shared/people.ts';
 import { api, errorText } from '../api/client.ts';
 import { AuthPage } from '../auth/AuthPage.tsx';
 import { meQuery, queryClient } from '../auth/queries.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
@@ -26,10 +27,10 @@ export function LinkPage() {
   if (isPending) return <Loading />;
   if (error) {
     return (
-      <AuthPage title="Link öffnen">
+      <AuthPage title={t('links.open')}>
         <ErrorMessage>{errorText(error)}</ErrorMessage>
         <Link to="/heute" className="mt-4 inline-flex min-h-11 items-center underline">
-          Zur App
+          {t('links.toApp')}
         </Link>
       </AuthPage>
     );
@@ -53,8 +54,8 @@ function JoinForm({ token }: { token: string }) {
   });
 
   return (
-    <AuthPage title="Willkommen">
-      <p className="mb-5 text-secondary">Lege dein Konto an, dann kann es losgehen.</p>
+    <AuthPage title={t('links.welcome')}>
+      <p className="mb-5 text-secondary">{t('links.welcomeText')}</p>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -63,20 +64,26 @@ function JoinForm({ token }: { token: string }) {
           mutate({ name: text('name'), email: text('email').trim(), password: text('password') });
         }}
       >
-        <TextField label="Name" name="name" autoComplete="name" maxLength={80} required />
         <TextField
-          label="E-Mail"
+          label={t('common.name')}
+          name="name"
+          autoComplete="name"
+          maxLength={80}
+          required
+        />
+        <TextField
+          label={t('auth.email')}
           name="email"
           type="email"
           autoComplete="username"
           autoCapitalize="none"
-          hint="Nur zum Anmelden. Du bekommst keine E-Mails."
+          hint={t('links.emailHint')}
           required
         />
         <NewPasswordField />
         {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
         <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-          Konto anlegen
+          {t('links.createAccount')}
         </Button>
       </form>
     </AuthPage>
@@ -95,9 +102,9 @@ function ResetForm({ token, name }: { token: string; name: string | null }) {
   });
 
   return (
-    <AuthPage title="Neues Passwort">
+    <AuthPage title={t('account.newPassword')}>
       <p className="mb-5 text-secondary">
-        {name ? `Hallo ${name}, wähle` : 'Wähle'} ein neues Passwort und melde dich danach damit an.
+        {name ? t('links.resetTextFor', { name }) : t('links.resetText')}
       </p>
       <form
         className="space-y-4"
@@ -109,7 +116,7 @@ function ResetForm({ token, name }: { token: string; name: string | null }) {
         <NewPasswordField />
         {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
         <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-          Passwort speichern
+          {t('links.savePassword')}
         </Button>
       </form>
     </AuthPage>
@@ -118,11 +125,11 @@ function ResetForm({ token, name }: { token: string; name: string | null }) {
 
 const NewPasswordField = () => (
   <TextField
-    label="Passwort"
+    label={t('auth.password')}
     name="password"
     type="password"
     autoComplete="new-password"
-    hint={`Mindestens ${passwordMinLength} Zeichen, zum Beispiel vier zufällige Wörter.`}
+    hint={t('links.passwordHint', { min: passwordMinLength })}
     minLength={passwordMinLength}
     maxLength={passwordMaxLength}
     required

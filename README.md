@@ -63,6 +63,16 @@ Schema ändern: `src/server/db/schema.ts` bearbeiten, `npm run db:generate -- --
 - `tests/e2e`: Browser-Tests (Playwright)
 - `docs`: Entscheidungen und Datenschutz
 
+## Sprachen
+
+Die App gibt es auf Deutsch und Englisch. Sie startet in der Sprache des Browsers, sonst auf Deutsch, und lässt sich unter „Einstellungen“ umstellen. Eine weitere Sprache braucht:
+
+1. einen Eintrag in `src/shared/i18n.ts` und `public/language.js`
+2. je eine Datei neben `src/web/i18n/de.ts` und `src/server/i18n/de.ts`
+3. ihren Namen in `src/web/i18n/LanguagePicker.tsx`, ihr Datumsformat in `src/web/i18n/language.ts` und ihren Text in `public/offline.html` und `public/offline.css`
+
+Fehlt danach ein Text, meldet ihn `npm run typecheck`.
+
 ## Lizenz
 
 [MIT](LICENSE). Verwendete Pakete behalten ihre eigenen Lizenzen. Die Lizenztexte der Pakete, die im Browser laufen, erzeugt `npm run build` und liefert die App unter `/licenses.txt` aus. Die Symbole stammen von [Lucide](https://lucide.dev/license) (ISC), die Schrift ist [Inter](https://github.com/rsms/inter) (SIL Open Font License 1.1). Beides liefert die App selbst aus.

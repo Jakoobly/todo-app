@@ -1,5 +1,7 @@
 import type { Due } from '../../shared/due.ts';
+import { formatDate } from '../i18n/dates.ts';
 import { localDate } from '../../shared/urgency.ts';
+import { t } from '../i18n/language.ts';
 
 /** Noon keeps the calendar date the same in every time zone of the device. */
 const atNoon = (date: string) => new Date(`${date}T12:00:00`);
@@ -14,11 +16,11 @@ export const deviceTimeZone = () => new Intl.DateTimeFormat().resolvedOptions().
 
 /** "Heute", "Morgen", "Fr., 15. Jan." or, in another year, with the year. */
 export function dateText(date: string, now = new Date()): string {
-  if (date === inDays(now, 0)) return 'Heute';
-  if (date === inDays(now, 1)) return 'Morgen';
-  if (date === inDays(now, -1)) return 'Gestern';
+  if (date === inDays(now, 0)) return t('nav.today');
+  if (date === inDays(now, 1)) return t('dates.tomorrow');
+  if (date === inDays(now, -1)) return t('dates.yesterday');
   const day = atNoon(date);
-  return day.toLocaleDateString('de-DE', {
+  return formatDate(day, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -34,7 +36,7 @@ export function timeText(
   if (!end) return time;
   return end.date === date
     ? `${time}–${end.time}`
-    : `${time} bis ${dateText(end.date, now)}, ${end.time}`;
+    : t('dates.period', { start: time, end: `${dateText(end.date, now)}, ${end.time}` });
 }
 
 export function dueText(due: Due, now = new Date(), timeZone = deviceTimeZone()): string {

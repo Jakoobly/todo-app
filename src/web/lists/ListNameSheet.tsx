@@ -1,3 +1,4 @@
+import { t } from '../i18n/language.ts';
 import { FormSheet } from '../ui/FormSheet.tsx';
 import { TextField } from '../ui/TextField.tsx';
 
@@ -12,7 +13,7 @@ export function ListNameSheet({ title, name = '', save, onClose }: ListNameSheet
   return (
     <FormSheet title={title} onClose={onClose} save={(text) => save(text('name'))}>
       <TextField
-        label="Name"
+        label={t('common.name')}
         name="name"
         defaultValue={name}
         maxLength={80}

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
@@ -22,7 +23,7 @@ export function JoinPage() {
   });
 
   return (
-    <Page title="Gemeinsame Liste">
+    <Page title={t('sharing.sharedList')}>
       {isPending && <Loading />}
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       {data && (
@@ -31,8 +32,8 @@ export function JoinPage() {
             <p className="text-lg font-semibold wrap-anywhere">{data.name}</p>
             <p className="text-secondary">
               {data.joined
-                ? 'Du bist schon dabei.'
-                : `Von ${data.ownerName}. Du darfst sie ${data.role === 'edit' ? 'bearbeiten' : 'ansehen'}. Die anderen Mitglieder sehen dann deinen Namen.`}
+                ? t('sharing.alreadyIn')
+                : t(`sharing.joinText.${data.role}`, { name: data.ownerName })}
             </p>
           </div>
           {data.joined ? (
@@ -41,7 +42,7 @@ export function JoinPage() {
               replace
               className="inline-flex min-h-11 items-center underline"
             >
-              Zur Liste
+              {t('sharing.toList')}
             </Link>
           ) : (
             <Button
@@ -50,7 +51,7 @@ export function JoinPage() {
               disabled={join.isPending}
               onClick={() => join.mutate()}
             >
-              Beitreten
+              {t('sharing.join')}
             </Button>
           )}
           {join.error && <ErrorMessage>{errorText(join.error)}</ErrorMessage>}

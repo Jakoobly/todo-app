@@ -10,7 +10,8 @@ RUN npm run build
 FROM --platform=$BUILDPLATFORM node:26.15.1-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
-RUN npm ci --omit=dev --ignore-scripts
+# i18next names TypeScript as an optional peer, so npm installs it. Nothing here needs it.
+RUN npm ci --omit=dev --ignore-scripts && rm -rf node_modules/typescript node_modules/@typescript
 
 FROM node:26.15.1-slim
 WORKDIR /app

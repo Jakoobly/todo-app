@@ -1,110 +1,92 @@
 import type { Change, HistoryEntry, HistoryKind } from '../../shared/history.ts';
-import { roleLabels } from '../lists/sharing.ts';
+import { t } from '../i18n/language.ts';
+import { roleLabel } from '../lists/sharing.ts';
 import { dueText } from '../tasks/dueText.ts';
-import { icons } from '../tasks/icons.ts';
-import { priorityLabels, statusLabels } from '../tasks/labels.ts';
+import { iconLabel } from '../tasks/icons.ts';
+import { priorityLabel, statusLabel } from '../tasks/labels.ts';
 import { repeatText } from '../tasks/repeatDraft.ts';
 
-const memberIn = (changes: Change[]) => changes.find(({ field }) => field === 'member');
-
-const nameIn = (changes: Change[]) => changes.find(({ field }) => field === 'name');
-
 /** What someone did, to be read after their name. */
-const actions: Record<HistoryKind, (entry: HistoryEntry) => string> = {
-  'list.created': () => 'hat die Liste angelegt',
-  'list.renamed': () => 'hat die Liste umbenannt',
-  'list.deleted': () => 'hat die Liste gelöscht',
-  'list.restored': () => 'hat die Liste wiederhergestellt',
-  'list.ordered': () => 'hat die Reihenfolge geändert',
-  'section.created': ({ changes }) => `hat den Abschnitt „${nameIn(changes)?.to}“ angelegt`,
-  'section.renamed': () => 'hat einen Abschnitt umbenannt',
-  'section.deleted': ({ changes }) => `hat den Abschnitt „${nameIn(changes)?.from}“ gelöscht`,
-  'member.added': ({ changes }) => `hat ${memberIn(changes)?.to} hinzugefügt`,
-  'member.joined': () => 'ist über den Link beigetreten',
-  'member.role': ({ changes }) => `hat die Rechte von ${memberIn(changes)?.to} geändert`,
-  'member.left': () => 'hat die Liste verlassen',
-  'member.removed': ({ changes }) => `hat ${memberIn(changes)?.from} entfernt`,
-  'owner.changed': () => '',
-  'link.created': () => 'hat einen Link erstellt',
-  'link.revoked': () => 'hat den Link beendet',
-  'task.created': ({ task }) => `hat „${task}“ angelegt`,
-  'task.changed': ({ task, changes }) =>
-    changes.some(({ field }) => field === 'list')
-      ? `hat „${task}“ in eine andere Liste verschoben`
-      : `hat „${task}“ geändert`,
-  'task.deleted': ({ task }) => `hat „${task}“ gelöscht`,
-  'task.restored': ({ task }) => `hat „${task}“ wiederhergestellt`,
-  'comment.added': ({ task }) => `hat „${task}“ kommentiert`,
-  'comment.edited': ({ task }) => `hat einen Kommentar bei „${task}“ bearbeitet`,
-  'comment.deleted': ({ task }) => `hat einen Kommentar bei „${task}“ gelöscht`,
-  'image.added': ({ task }) => `hat ein Bild an „${task}“ gehängt`,
-  'image.removed': ({ task }) => `hat ein Bild von „${task}“ entfernt`,
-  'url.added': ({ task, changes }) => `hat den Link „${nameIn(changes)?.to}“ an „${task}“ gehängt`,
-  'url.removed': ({ task, changes }) =>
-    `hat den Link „${nameIn(changes)?.from}“ von „${task}“ entfernt`,
-};
+function actionOf({ kind, task, changes }: HistoryEntry): string {
+  const isMove = kind === 'task.changed' && changes.some(({ field }) => field === 'list');
+  // Sentences name the person or the thing that the entry is about.
+  const named = changes.find(({ field }) => field === 'member' || field === 'name');
+  return t(isMove ? 'history.task.moved' : `history.${kind}`, {
+    task: task ?? '',
+    from: String(named?.from ?? ''),
+    to: String(named?.to ?? ''),
+  });
+}
 
 export function entryText(entry: HistoryEntry): string {
   const { kind, actor, changes } = entry;
   // These two also happen without anyone from the list, when a person is removed from the app.
-  if (kind === 'owner.changed') return `Die Liste gehört jetzt ${memberIn(changes)?.to}`;
+  if (kind === 'owner.changed') return actionOf(entry);
   if (kind === 'member.removed' && !actor) {
-    return `${memberIn(changes)?.from} ist nicht mehr in der App`;
+    const member = changes.find(({ field }) => field === 'member');
+    return t('history.personGone', { name: String(member?.from ?? '') });
   }
-  return `${actor ?? 'Ehemaliges Mitglied'} ${actions[kind](entry)}`;
+  return t('history.entry', {
+    name: actor ?? t('common.formerMember'),
+    action: actionOf(entry),
+  });
 }
 
-const none = 'keine Angabe';
-const yesOrNo = (value: boolean) => (value ? 'Ja' : 'Nein');
+const yesOrNo = (value: boolean) => (value ? t('common.yes') : t('common.no'));
 /** Far away from every date, so that no day is called "Heute". It would be wrong tomorrow. */
 const never = new Date(0);
 
 function valuesOf(change: Change): [label: string, from: string, to: string] | undefined {
   switch (change.field) {
     case 'name':
-      return ['Name', change.from, change.to];
+      return [t('common.name'), change.from, change.to];
     case 'title':
-      return ['Titel', change.from, change.to];
+      return [t('task.title'), change.from, change.to];
     case 'notes':
-      return ['Notizen', change.from, change.to];
+      return [t('task.notes'), change.from, change.to];
     case 'place':
-      return ['Ort', change.from, change.to];
+      return [t('task.place'), change.from, change.to];
     case 'priority':
-      return ['Priorität', priorityLabels[change.from], priorityLabels[change.to]];
+      return [t('task.priority'), priorityLabel(change.from), priorityLabel(change.to)];
     case 'status':
-      return ['Status', statusLabels[change.from], statusLabels[change.to]];
+      return [t('task.status'), statusLabel(change.from), statusLabel(change.to)];
     case 'due': {
       const text = (due: typeof change.from) => (due ? dueText(due, never) : '');
-      return ['Termin', text(change.from), text(change.to)];
+      return [t('task.due'), text(change.from), text(change.to)];
     }
     case 'repeat': {
-      const text = (repeat: typeof change.from) => (repeat ? repeatText(repeat) : 'Nie');
-      return ['Wiederholung', text(change.from), text(change.to)];
+      const text = (repeat: typeof change.from) =>
+        repeat ? repeatText(repeat) : t('repeat.never');
+      return [t('repeat.title'), text(change.from), text(change.to)];
     }
     case 'assignee':
-      return ['Zuständig', change.from ?? 'Niemand', change.to ?? 'Niemand'];
+      return [
+        t('task.assignee'),
+        change.from ?? t('common.nobody'),
+        change.to ?? t('common.nobody'),
+      ];
     case 'role':
       return [
-        'Recht',
-        change.from ? roleLabels[change.from] : '',
-        change.to ? roleLabels[change.to] : '',
+        t('history.right'),
+        change.from ? roleLabel(change.from) : '',
+        change.to ? roleLabel(change.to) : '',
       ];
     case 'after':
-      return ['Erst nach', change.from, change.to];
+      return [t('task.after'), change.from, change.to];
     case 'icon': {
-      const text = (icon: typeof change.from) => (icon ? icons[icon].label : '');
-      return ['Symbol', text(change.from), text(change.to)];
+      const text = (icon: typeof change.from) => (icon ? iconLabel(icon) : '');
+      return [t('task.icon'), text(change.from), text(change.to)];
     }
     case 'flagged':
-      return ['Markiert', yesOrNo(change.from), yesOrNo(change.to)];
+      return [t('nav.flagged'), yesOrNo(change.from), yesOrNo(change.to)];
     case 'tags':
-      return ['Tags', change.from, change.to];
+      return [t('task.tags'), change.from, change.to];
     case 'section':
-      return ['Abschnitt', change.from, change.to];
+      return [t('task.section'), change.from, change.to];
     case 'subtasks':
-      return ['Untertickets erledigt', String(change.from), String(change.to)];
+      return [t('history.subtasksDone'), String(change.from), String(change.to)];
     case 'goal':
-      return ['Ziel', statusLabels[change.from], statusLabels[change.to]];
+      return [t('goal.goal'), statusLabel(change.from), statusLabel(change.to)];
     case 'member':
     case 'list':
       // Already part of the sentence.
@@ -128,5 +110,5 @@ export const changeTexts = ({ kind, changes }: HistoryEntry): string[] =>
     const [label, from, to] = values;
     // A right that was given for the first time has no old value.
     if (change.field === 'role' && !from) return [`${label}: ${to}`];
-    return [`${label}: ${from || none} → ${to || none}`];
+    return [`${label}: ${from || t('history.noValue')} → ${to || t('history.noValue')}`];
   });

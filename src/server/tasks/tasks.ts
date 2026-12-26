@@ -161,7 +161,7 @@ const chosenOrder = [asc(tasks.position), asc(tasks.createdAt), asc(tasks.id)];
 
 function findRow(db: Connection, userId: string, taskId: string): Row {
   const row = selectTasks(db, userId, eq(tasks.id, taskId)).get();
-  if (!row) throw new Problem(404, 'Diese Aufgabe gibt es nicht mehr');
+  if (!row) throw new Problem(404, 'taskGone');
   return row;
 }
 
@@ -199,15 +199,12 @@ const endOfList = (listId: string) =>
 
 function requireParticipant(db: Connection, listId: string, userId: string | null) {
   if (userId !== null && !isParticipant(db, listId, userId)) {
-    throw new Problem(400, 'Diese Person ist in der Liste nicht dabei');
+    throw new Problem(400, 'notAMember');
   }
 }
 
-export const goalsNeverRepeat = 'Ein Ziel mit Untertickets kann sich nicht wiederholen';
-const repeatNeedsDate = 'Eine Wiederholung braucht ein Datum';
-
 function checkDue(due: Due | null | undefined) {
-  if (due && !isValidPeriod(due)) throw new Problem(400, 'Das Ende muss nach dem Beginn liegen');
+  if (due && !isValidPeriod(due)) throw new Problem(400, 'endBeforeStart');
 }
 
 export function createTask(
@@ -217,7 +214,7 @@ export function createTask(
 ): Task {
   const { due, listId, tags, ...values } = input;
   checkDue(due);
-  if (values.repeat && !due) throw new Problem(400, repeatNeedsDate);
+  if (values.repeat && !due) throw new Problem(400, 'repeatNeedsDate');
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
     requireParticipant(tx, listId, values.assigneeId);
@@ -248,10 +245,10 @@ export function createTask(
 function prepareGoal(tx: Transaction, userId: string, goalId: string, listId: string): number {
   const goal = findRow(tx, userId, goalId);
   if (goal.listId !== listId) {
-    throw new Problem(400, 'Ein Unterticket gehört in die Liste seines Ziels');
+    throw new Problem(400, 'subtaskOtherList');
   }
-  if (goal.repeat) throw new Problem(400, goalsNeverRepeat);
-  if (goal.level >= maxLevel) throw new Problem(400, 'Hier geht keine weitere Ebene');
+  if (goal.repeat) throw new Problem(400, 'goalsNeverRepeat');
+  if (goal.level >= maxLevel) throw new Problem(400, 'tooDeep');
   touch(tx, goalId);
   reopen(tx, [goal, ...ancestorsOf(tx, goal)]);
   return goal.level + 1;
@@ -266,7 +263,7 @@ const statusColumns = (row: StoredRow, status: Status) => ({
 /** A new date or unit starts a new rhythm. Any other change keeps the old one. */
 function repeatColumns(row: StoredRow, repeat: Repeat | null, dueDate: string | null) {
   if (!repeat) return { repeat: null, repeatAnchor: null };
-  if (!dueDate) throw new Problem(400, repeatNeedsDate);
+  if (!dueDate) throw new Problem(400, 'repeatNeedsDate');
   const keepsRhythm = dueDate === row.dueDate && repeat.unit === row.repeat?.unit;
   return { repeat, repeatAnchor: keepsRhythm ? row.repeatAnchor : dueDate };
 }
@@ -373,12 +370,12 @@ export function updateTask(
     const targetList = moves ? listId : row.listId;
     if (moves) requireRole(tx, userId, targetList, 'edit');
     if (moves && row.parentId) {
-      throw new Problem(400, 'Ein Unterticket bleibt in der Liste seines Ziels');
+      throw new Problem(400, 'subtaskKeepsList');
     }
-    if (repeat && row.subtaskTotal > 0) throw new Problem(400, goalsNeverRepeat);
+    if (repeat && row.subtaskTotal > 0) throw new Problem(400, 'goalsNeverRepeat');
     if (assigneeId) requireParticipant(tx, targetList, assigneeId);
     if (values.sectionId) {
-      if (row.parentId) throw new Problem(400, 'Ein Unterticket steht bei seinem Ziel');
+      if (row.parentId) throw new Problem(400, 'subtaskNoSection');
       requireSection(tx, targetList, values.sectionId);
     }
     const nextAssignee = assigneeId === undefined ? row.assigneeId : assigneeId;

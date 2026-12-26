@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
@@ -9,9 +10,7 @@ import { CodeForm } from './CodeForm.tsx';
 import { meQuery, queryClient, signIn } from './queries.ts';
 
 const messageFor = (error: Error) =>
-  error instanceof ApiError && error.status === 401
-    ? 'E-Mail oder Passwort stimmt nicht.'
-    : errorText(error);
+  error instanceof ApiError && error.status === 401 ? t('auth.wrongPassword') : errorText(error);
 
 export function SignInForm() {
   const [needsCode, setNeedsCode] = useState(false);
@@ -35,7 +34,7 @@ export function SignInForm() {
       }}
     >
       <TextField
-        label="E-Mail"
+        label={t('auth.email')}
         name="email"
         type="email"
         autoComplete="username"
@@ -43,7 +42,7 @@ export function SignInForm() {
         required
       />
       <TextField
-        label="Passwort"
+        label={t('auth.password')}
         name="password"
         type="password"
         autoComplete="current-password"
@@ -51,11 +50,9 @@ export function SignInForm() {
       />
       {error && <ErrorMessage>{messageFor(error)}</ErrorMessage>}
       <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-        Anmelden
+        {t('auth.signIn')}
       </Button>
-      <p className="text-sm text-secondary">
-        Passwort vergessen? Bitte die Person, die dich eingeladen hat, um einen neuen Link.
-      </p>
+      <p className="text-sm text-secondary">{t('auth.forgotten')}</p>
     </form>
   );
 }

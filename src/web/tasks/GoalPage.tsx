@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { TaskWithSubtasks } from '../../shared/tasks.ts';
 import { ApiError, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { listsQuery } from '../lists/queries.ts';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
@@ -36,7 +37,7 @@ function Goal({ task, subtasks }: TaskWithSubtasks) {
     ? { to: `/aufgaben/${task.parent.id}`, label: task.parent.title }
     : {
         to: `/listen/${task.listId}`,
-        label: lists.find(({ id }) => id === task.listId)?.name ?? 'Liste',
+        label: lists.find(({ id }) => id === task.listId)?.name ?? t('task.list'),
       };
 
   return (
@@ -46,7 +47,7 @@ function Goal({ task, subtasks }: TaskWithSubtasks) {
       action={
         <Button
           variant="plain"
-          aria-label="Details"
+          aria-label={t('task.details')}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
         >
@@ -66,11 +67,13 @@ function Goal({ task, subtasks }: TaskWithSubtasks) {
         )}
         {subtasks.length > 0 && <TaskList tasks={subtasks} contains="all" />}
         {subtasks.length === 0 && (
-          <EmptyState icon={ListTree} title="Noch keine Untertickets">
-            Mit Untertickets wird aus der Aufgabe ein Ziel mit mehreren Schritten.
+          <EmptyState icon={ListTree} title={t('goal.empty')}>
+            {t('goal.emptyText')}
           </EmptyState>
         )}
-        {canEdit && <QuickAdd listId={task.listId} parentId={task.id} label="Neues Unterticket" />}
+        {canEdit && (
+          <QuickAdd listId={task.listId} parentId={task.id} label={t('task.newSubtask')} />
+        )}
       </div>
       {open && (
         <TaskDetails

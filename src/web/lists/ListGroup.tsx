@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import type { Group, List } from '../../shared/lists.ts';
+import { t } from '../i18n/language.ts';
 import { showToast } from '../ui/Toast.tsx';
 import { errorText } from '../api/client.ts';
 import { HeadingMenu } from './HeadingMenu.tsx';
@@ -37,8 +38,7 @@ export function ListGroup({ group, lists }: { group: Group; lists: List[] }) {
         </h2>
         <HeadingMenu
           heading={group}
-          kind="Gruppe"
-          hint="Die Listen bleiben erhalten."
+          kind="group"
           rename={(next) => changeGroup(id, { name: next })}
           remove={() => deleteGroup(id)}
         />
@@ -47,9 +47,7 @@ export function ListGroup({ group, lists }: { group: Group; lists: List[] }) {
         {lists.length > 0 ? (
           <ListRows lists={lists} />
         ) : (
-          <p className="px-1 text-sm text-secondary">
-            Noch leer. Lege Listen mit „Sortieren“ hinein.
-          </p>
+          <p className="px-1 text-sm text-secondary">{t('lists.group.empty')}</p>
         )}
       </div>
     </section>

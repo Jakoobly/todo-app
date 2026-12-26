@@ -12,7 +12,13 @@ import { createTestDatabase } from './database.ts';
 export const appUrl = 'http://localhost:3000';
 export const password = 'ein langes Testpasswort';
 
-type RequestOptions = { method?: string; body?: unknown; cookie?: string; origin?: string };
+type RequestOptions = {
+  method?: string;
+  body?: unknown;
+  cookie?: string;
+  origin?: string;
+  language?: string;
+};
 
 let clients = 0;
 
@@ -42,13 +48,14 @@ export function createTestApp() {
   });
 
   function request(path: string, options: RequestOptions = {}) {
-    const { method = 'GET', body, cookie, origin = appUrl } = options;
+    const { method = 'GET', body, cookie, origin = appUrl, language } = options;
     clients += 1;
     const headers = new Headers({
       origin,
       // Every request counts as another sender, so that only the limits under test apply.
       'x-forwarded-for': `10.0.${Math.floor(clients / 250)}.${(clients % 250) + 1}`,
     });
+    if (language) headers.set('accept-language', language);
     if (cookie) headers.set('cookie', cookie);
     if (body !== undefined) headers.set('content-type', 'application/json');
     return app.request(`${appUrl}${path}`, {

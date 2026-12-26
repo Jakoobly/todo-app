@@ -15,6 +15,7 @@ import type { List } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
 import { HistorySheet } from '../history/HistorySheet.tsx';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { orderTasks, tasksQuery } from '../tasks/queries.ts';
@@ -69,7 +70,7 @@ function ListContent({ list }: { list: List }) {
       action={
         <Button
           variant="plain"
-          aria-label={canEdit ? 'Liste bearbeiten' : 'Mehr zur Liste'}
+          aria-label={canEdit ? t('lists.edit') : t('lists.more')}
           aria-haspopup="dialog"
           onClick={() => setOpen('menu')}
         >
@@ -82,8 +83,8 @@ function ListContent({ list }: { list: List }) {
       <div className="space-y-3">
         <TaskList tasks={single} />
         {tasks?.length === 0 && list.sections.length === 0 && !canEdit && (
-          <EmptyState icon={ListIcon} title="Nichts offen">
-            Neue Aufgaben erscheinen hier von selbst.
+          <EmptyState icon={ListIcon} title={t('lists.nothingOpen')}>
+            {t('lists.nothingOpenText')}
           </EmptyState>
         )}
         {tasks && canEdit && <QuickAdd listId={list.id} />}
@@ -119,8 +120,8 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
       await navigate('/listen', { replace: true });
       await refreshAll();
       showToast({
-        text: 'Liste gelöscht',
-        action: { label: 'Rückgängig', run: () => void restoreList(list.id) },
+        text: t('lists.deleted'),
+        action: { label: t('common.undo'), run: () => void restoreList(list.id) },
       });
     },
   });
@@ -128,7 +129,7 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
   if (open === 'rename') {
     return (
       <ListNameSheet
-        title="Umbenennen"
+        title={t('common.rename')}
         name={list.name}
         save={(name) => renameList(list.id, name)}
         onClose={close}
@@ -150,7 +151,7 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
   if (open === 'section') {
     return (
       <ListNameSheet
-        title="Neuer Abschnitt"
+        title={t('lists.newSection')}
         save={(name) => createSection(list.id, name)}
         onClose={close}
       />
@@ -160,50 +161,50 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
     <>
       <Sheet open={open === 'menu'} title={list.name} onClose={close}>
         <Button className="w-full" onClick={() => setOpen('share')}>
-          <Users aria-hidden size={18} /> {list.role === 'owner' ? 'Teilen' : 'Mitglieder'}
+          <Users aria-hidden size={18} />{' '}
+          {list.role === 'owner' ? t('common.share') : t('sharing.members')}
         </Button>
         {list.members.length > 1 && (
           <Button className="w-full" onClick={() => setOpen('history')}>
-            <History aria-hidden size={18} /> Verlauf
+            <History aria-hidden size={18} /> {t('history.title')}
           </Button>
         )}
         {canEdit && (
           <Button className="w-full" onClick={() => setOpen('rename')}>
-            <Pencil aria-hidden size={18} /> Umbenennen
+            <Pencil aria-hidden size={18} /> {t('common.rename')}
           </Button>
         )}
         {canEdit && (
           <Button className="w-full" onClick={() => setOpen('section')}>
-            <Rows3 aria-hidden size={18} /> Neuer Abschnitt
+            <Rows3 aria-hidden size={18} /> {t('lists.newSection')}
           </Button>
         )}
         {canEdit && tasks.length + list.sections.length > 1 && (
           <Button className="w-full" onClick={() => setOpen('order')}>
-            <ArrowUpDown aria-hidden size={18} /> Aufgaben sortieren
+            <ArrowUpDown aria-hidden size={18} /> {t('lists.sortTasks')}
           </Button>
         )}
         <GroupChoice list={list} />
         {list.role === 'owner' && (
           <Button variant="danger" className="w-full" onClick={() => setOpen('delete')}>
-            <Trash2 aria-hidden size={18} /> Liste löschen
+            <Trash2 aria-hidden size={18} /> {t('lists.delete')}
           </Button>
         )}
       </Sheet>
       <Dialog
         open={open === 'delete'}
-        title={`„${list.name}“ löschen?`}
+        title={t('lists.deleteTitle', { name: list.name })}
         onClose={close}
         actions={
           <>
-            <Button onClick={close}>Abbrechen</Button>
+            <Button onClick={close}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
-              Löschen
+              {t('common.delete')}
             </Button>
           </>
         }
       >
-        Die Liste und ihre Aufgaben kommen für 30 Tage in den Papierkorb
-        {list.members.length > 1 && ' und verschwinden bei allen Mitgliedern'}.
+        {t(list.members.length > 1 ? 'lists.deleteTextShared' : 'lists.deleteText')}
         {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
       </Dialog>
     </>

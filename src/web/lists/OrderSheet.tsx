@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { type PointerEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Heading, Order } from '../../shared/lists.ts';
+import { t } from '../i18n/language.ts';
 import { FormSheet } from '../ui/FormSheet.tsx';
 import { type Line, linesOf, move, neighboursOf, orderOf } from './moves.ts';
 
@@ -29,12 +30,14 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
     const heading = next
       .slice(0, next.indexOf(line))
       .findLast(({ isHeading }) => isHeading && !line.isHeading);
-    const place = `Zeile ${next.indexOf(line) + 1} von ${next.length}`;
+    const place = { title: line.title, row: next.indexOf(line) + 1, total: next.length };
     // Everything has to be in its new place before the focus is set or the next step is measured.
     flushSync(() => {
       setLines(next);
       setAnnouncement(
-        `${line.title} ist jetzt in ${place}${heading ? `, unter ${heading.title}` : ''}`,
+        heading
+          ? t('lists.movedBelow', { ...place, heading: heading.title })
+          : t('lists.moved', place),
       );
     });
     return true;
@@ -58,7 +61,7 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
   const drop = () => setDragged(undefined);
 
   return (
-    <FormSheet title="Reihenfolge" onClose={onClose} save={() => save(orderOf(lines))}>
+    <FormSheet title={t('lists.order')} onClose={onClose} save={() => save(orderOf(lines))}>
       <input type="hidden" name="order" value={JSON.stringify(orderOf(lines))} />
       <ol
         // The list keeps the pointer, because the row itself changes its place while it is dragged.
@@ -94,7 +97,7 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
             </span>
             <button
               type="button"
-              aria-label={`${line.title} nach oben`}
+              aria-label={t('lists.moveUp', { title: line.title })}
               disabled={neighboursOf(lines, index, -1).length === 0}
               onClick={(event) => {
                 const target = event.currentTarget;
@@ -107,7 +110,7 @@ export function OrderSheet({ items, headings, save, onClose }: OrderSheetProps) 
             </button>
             <button
               type="button"
-              aria-label={`${line.title} nach unten`}
+              aria-label={t('lists.moveDown', { title: line.title })}
               disabled={neighboursOf(lines, index, 1).length === 0}
               onClick={(event) => {
                 const target = event.currentTarget;

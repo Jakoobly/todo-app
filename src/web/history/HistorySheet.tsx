@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { dateAndTime } from '../i18n/dates.ts';
 import { historyPageSchema } from '../../shared/history.ts';
 import { api, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { changeTexts, entryText } from './historyText.ts';
-
-const timeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
 type HistorySheetProps = {
   /** Path of the list or task in the API. */
@@ -27,11 +27,11 @@ export function HistorySheet({ path, onClose }: HistorySheetProps) {
   const entries = data?.pages.flatMap((page) => page.entries) ?? [];
 
   return (
-    <Sheet open reading title="Verlauf" onClose={onClose}>
+    <Sheet open reading title={t('history.title')} onClose={onClose}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {data && entries.length === 0 && (
-        <p className="py-4 text-center text-secondary">Noch keine Änderungen, seit ihr teilt.</p>
+        <p className="py-4 text-center text-secondary">{t('history.empty')}</p>
       )}
       {entries.length > 0 && (
         <ol className="rows rounded-card bg-surface shadow-card">
@@ -44,7 +44,7 @@ export function HistorySheet({ path, onClose }: HistorySheetProps) {
                 </p>
               ))}
               <time dateTime={entry.createdAt} className="text-sm text-secondary">
-                {timeFormat.format(new Date(entry.createdAt))}
+                {dateAndTime(entry.createdAt)}
               </time>
             </li>
           ))}
@@ -56,7 +56,7 @@ export function HistorySheet({ path, onClose }: HistorySheetProps) {
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
         >
-          Mehr anzeigen
+          {t('common.showMore')}
         </Button>
       )}
     </Sheet>

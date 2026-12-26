@@ -36,7 +36,7 @@ function requireAttachment(db: Connection, userId: string, id: string, needed: L
     .from(attachments)
     .where(and(eq(attachments.id, id), isLink))
     .get();
-  const gone = new Problem(404, 'Diesen Link gibt es nicht mehr');
+  const gone = new Problem(404, 'attachmentGone');
   if (!attachment) throw gone;
   try {
     return { attachment, task: requireTask(db, userId, attachment.taskId, needed) };
@@ -49,7 +49,7 @@ function requireAttachment(db: Connection, userId: string, id: string, needed: L
 function requireSpace(db: Connection, userId: string, taskId: string) {
   const task = requireTask(db, userId, taskId, 'edit');
   if (linksOf(db, taskId).length >= maxAttachments) {
-    throw new Problem(409, `Mehr als ${maxAttachments} Links gehen an einer Aufgabe nicht`);
+    throw new Problem(409, 'tooManyAttachments', { max: maxAttachments });
   }
   return task;
 }

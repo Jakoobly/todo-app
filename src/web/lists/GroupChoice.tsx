@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { List } from '../../shared/lists.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { Select } from '../ui/fields.tsx';
 import { chooseGroup, groupsQuery } from './queries.ts';
@@ -15,11 +16,11 @@ export function GroupChoice({ list }: { list: List }) {
   return (
     <>
       <Select
-        label="Gruppe (nur für dich)"
+        label={t('lists.groupChoice')}
         value={isPending ? variables : (list.groupId ?? '')}
         onChange={(event) => mutate(event.target.value)}
       >
-        <option value="">Ohne Gruppe</option>
+        <option value="">{t('lists.noGroup')}</option>
         {groups.map(({ id, name }) => (
           <option key={id} value={id}>
             {name}

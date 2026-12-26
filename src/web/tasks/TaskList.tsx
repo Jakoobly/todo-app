@@ -3,13 +3,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Member } from '../../shared/lists.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { urgencyOf } from '../../shared/urgency.ts';
+import { t } from '../i18n/language.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
 import { unfoldIfNew } from '../ui/motion.ts';
 import { CheckButton } from './CheckButton.tsx';
 import { dueText } from './dueText.ts';
 import { icons } from './icons.ts';
-import { priorityLabels, statusLabels } from './labels.ts';
+import { statusLabel } from './labels.ts';
 import { isGoal, ProgressBar, progressText } from './Progress.tsx';
 import { blockedText } from './queries.ts';
 import { repeatText } from './repeatDraft.ts';
@@ -69,7 +70,7 @@ function TaskRow({ task, now, showList, leaves, onOpen }: TaskRowProps) {
   const row = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => unfoldIfNew(row.current, task.id), [task.id]);
   const { list } = useRights(task);
-  const TaskIcon = task.icon && icons[task.icon].Icon;
+  const TaskIcon = task.icon && icons[task.icon];
   return (
     <ListRow
       ref={row}
@@ -83,7 +84,7 @@ function TaskRow({ task, now, showList, leaves, onOpen }: TaskRowProps) {
       trailing={
         <>
           {task.flagged && (
-            <Bookmark aria-label="Markiert" size={18} className="shrink-0 fill-current" />
+            <Bookmark aria-label={t('nav.flagged')} size={18} className="shrink-0 fill-current" />
           )}
           <Assignee task={task} members={list?.members ?? []} />
         </>
@@ -101,9 +102,6 @@ function Assignee({ task, members }: { task: Task; members: Member[] }) {
   return person ? <Avatar name={person.name} /> : null;
 }
 
-const counted = (count: number, one: string, many: string) =>
-  count > 0 && `${count} ${count === 1 ? one : many}`;
-
 const detailsOf = (task: Task, now: Date) => {
   const { due, status, priority, repeat, tags, subtasks } = task;
   return [
@@ -111,10 +109,10 @@ const detailsOf = (task: Task, now: Date) => {
     isGoal(task) && progressText(subtasks),
     due && dueText(due, now),
     status !== 'done' && repeat && repeatText(repeat),
-    (status === 'in_progress' || status === 'waiting') && statusLabels[status],
-    priority === 'high' && `Priorität ${priorityLabels.high.toLowerCase()}`,
+    (status === 'in_progress' || status === 'waiting') && statusLabel(status),
+    priority === 'high' && t('task.highPriority'),
     tags.map((tag) => `#${tag}`).join(' '),
-    counted(task.attachmentCount, 'Link', 'Links'),
-    counted(task.commentCount, 'Kommentar', 'Kommentare'),
+    task.attachmentCount > 0 && t('task.attachments', { count: task.attachmentCount }),
+    task.commentCount > 0 && t('task.comments', { count: task.commentCount }),
   ];
 };

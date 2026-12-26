@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { CreatedLink } from '../../shared/people.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { links } from '../db/schema.ts';
+import { Problem } from '../problem.ts';
 
 const hour = 60 * 60_000;
 const lifetime = { invitation: 7 * 24 * hour, 'password-reset': 24 * hour };
@@ -27,11 +28,7 @@ export function createLink(
   return { url: `${appUrl}/einladung#${token}`, expiresAt: expiresAt.toISOString() };
 }
 
-export class LinkError extends Error {
-  override name = 'LinkError';
-}
-
-/** Returns the link if it can still be used, otherwise throws the reason in plain words. */
+/** Returns the link if it can still be used, otherwise throws the reason. */
 export function findUsableLink(db: Database | Transaction, token: string): Link {
   const link = db
     .select()
@@ -39,14 +36,14 @@ export function findUsableLink(db: Database | Transaction, token: string): Link 
     .where(eq(links.tokenHash, hashToken(token)))
     .get();
   if (!link) {
-    throw new LinkError('Dieser Link ist ungültig. Prüfe, ob du ihn vollständig kopiert hast.');
+    throw new Problem(410, 'linkInvalid');
   }
-  if (link.usedAt) throw new LinkError('Dieser Link wurde schon benutzt. Melde dich einfach an.');
+  if (link.usedAt) throw new Problem(410, 'linkUsed');
   if (link.revokedAt) {
-    throw new LinkError('Dieser Link wurde zurückgezogen. Bitte um einen neuen.');
+    throw new Problem(410, 'linkRevoked');
   }
   if (link.expiresAt <= new Date()) {
-    throw new LinkError('Dieser Link ist abgelaufen. Bitte um einen neuen.');
+    throw new Problem(410, 'linkExpired');
   }
   return link;
 }
@@ -54,7 +51,7 @@ export function findUsableLink(db: Database | Transaction, token: string): Link 
 /** Must run in the same transaction as whatever the link permits. */
 export function redeemLink(tx: Transaction, token: string, kind: LinkKind): Link {
   const link = findUsableLink(tx, token);
-  if (link.kind !== kind) throw new LinkError('Dieser Link passt nicht zu dieser Seite.');
+  if (link.kind !== kind) throw new Problem(410, 'linkWrongPage');
   tx.update(links).set({ usedAt: new Date() }).where(eq(links.id, link.id)).run();
   return link;
 }

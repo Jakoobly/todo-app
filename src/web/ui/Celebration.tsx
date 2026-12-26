@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { t } from '../i18n/language.ts';
 import { CheckMark } from './CheckMark.tsx';
 
 const visibleFor = 2200;
@@ -40,7 +41,7 @@ export function Celebration() {
           <span className="mt-4 text-lg font-semibold tracking-tight wrap-anywhere">
             {reached.title}
           </span>
-          <span className="text-secondary">Ziel geschafft</span>
+          <span className="text-secondary">{t('goal.reached')}</span>
         </span>
       )}
     </output>

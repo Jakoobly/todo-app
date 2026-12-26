@@ -1,18 +1,19 @@
-const statuses = {
-  overdue: { label: 'Überfällig', color: 'bg-status-red' },
-  soon: { label: 'Bald fällig', color: 'bg-status-yellow' },
-  done: { label: 'Erledigt', color: 'bg-status-green' },
+import { t } from '../i18n/language.ts';
+
+const colors = {
+  overdue: 'bg-status-red',
+  soon: 'bg-status-yellow',
+  done: 'bg-status-green',
 };
 
-export type Status = keyof typeof statuses;
+export type Status = keyof typeof colors;
 
 /** The text is always visible, so the color never carries the meaning alone. */
 export function StatusDot({ status }: { status: Status }) {
-  const { label, color } = statuses[status];
   return (
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
-      <span aria-hidden className={`size-2 rounded-full ${color}`} />
-      {label}
+      <span aria-hidden className={`size-2 rounded-full ${colors[status]}`} />
+      {t(`urgency.${status}`)}
     </span>
   );
 }

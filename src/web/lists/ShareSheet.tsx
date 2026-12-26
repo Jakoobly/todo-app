@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import type { List, Member, ShareRole } from '../../shared/lists.ts';
 import { errorText } from '../api/client.ts';
 import { useMe } from '../auth/me.ts';
+import { t } from '../i18n/language.ts';
 import { ShareLink } from '../people/ShareLink.tsx';
 import { Button } from '../ui/Button.tsx';
 import { DetailGroup, DetailRow } from '../ui/DetailRow.tsx';
@@ -22,14 +23,12 @@ import {
   createShareLink,
   removeMember,
   revokeShareLink,
-  roleLabels,
+  roleLabel,
   shareLinkQuery,
 } from './sharing.ts';
 
-const roleOptions = [
-  { value: 'edit', label: 'Bearbeiten' },
-  { value: 'view', label: 'Nur ansehen' },
-] as const;
+const roleOptions = () =>
+  (['edit', 'view'] as const).map((value) => ({ value, label: roleLabel(value) }));
 
 type ShareSheetProps = { list: List; onClose: () => void };
 
@@ -37,8 +36,8 @@ type ShareSheetProps = { list: List; onClose: () => void };
 export function ShareSheet({ list, onClose }: ShareSheetProps) {
   const isOwner = list.role === 'owner';
   return (
-    <Sheet open title={isOwner ? 'Teilen' : 'Mitglieder'} onClose={onClose}>
-      <ul aria-label="Mitglieder" className="rows rounded-card bg-surface shadow-card">
+    <Sheet open title={isOwner ? t('common.share') : t('sharing.members')} onClose={onClose}>
+      <ul aria-label={t('sharing.members')} className="rows rounded-card bg-surface shadow-card">
         {list.members.map((member) => (
           <MemberRow key={member.id} list={list} member={member} canChange={isOwner} />
         ))}
@@ -67,7 +66,7 @@ function MemberRow({ list, member, canChange }: MemberRowProps) {
         : changeRole(list.id, member.id, action),
     onSettled: () => setAsking(false),
   });
-  const name = member.id === me.id ? `${member.name} (du)` : member.name;
+  const name = member.id === me.id ? t('sharing.you', { name: member.name }) : member.name;
 
   return (
     <li className="px-4">
@@ -75,7 +74,7 @@ function MemberRow({ list, member, canChange }: MemberRowProps) {
         <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
         {canChange && member.role !== 'owner' ? (
           <select
-            aria-label={`Rechte von ${member.name}`}
+            aria-label={t('sharing.rightsOf', { name: member.name })}
             value={member.role}
             disabled={isPending}
             onChange={({ target: { value } }) => {
@@ -84,32 +83,32 @@ function MemberRow({ list, member, canChange }: MemberRowProps) {
             }}
             className="-mr-2 min-h-11 cursor-pointer rounded-control bg-surface px-2 text-base text-secondary"
           >
-            {roleOptions.map(({ value, label }) => (
+            {roleOptions().map(({ value, label }) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-            <option value="remove">Entfernen …</option>
+            <option value="remove">{t('sharing.removeChoice')}</option>
           </select>
         ) : (
-          <span className="text-secondary">{roleLabels[member.role]}</span>
+          <span className="text-secondary">{roleLabel(member.role)}</span>
         )}
       </div>
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       <Dialog
         open={asking}
-        title={`${member.name} entfernen?`}
+        title={t('sharing.removeTitle', { name: member.name })}
         onClose={() => setAsking(false)}
         actions={
           <>
-            <Button onClick={() => setAsking(false)}>Abbrechen</Button>
+            <Button onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={isPending} onClick={() => mutate('remove')}>
-              Entfernen
+              {t('common.remove')}
             </Button>
           </>
         }
       >
-        Die Liste verschwindet dort sofort. Ein offener Link gilt danach nicht mehr.
+        {t('sharing.removeText')}
       </Dialog>
     </li>
   );
@@ -128,13 +127,17 @@ function AddPerson({ list }: { list: List }) {
   const problem = loadError ?? error;
 
   return (
-    <DetailRow icon={UserPlus} label="Person hinzufügen">
+    <DetailRow icon={UserPlus} label={t('sharing.addPerson')}>
       {available.length === 0 ? (
-        <p className="text-secondary">Es gibt gerade niemanden, der noch nicht dabei ist.</p>
+        <p className="text-secondary">{t('sharing.nobodyLeft')}</p>
       ) : (
         <div className="space-y-4">
-          <Select label="Person" value={userId} onChange={({ target }) => setUserId(target.value)}>
-            <option value="">Auswählen …</option>
+          <Select
+            label={t('sharing.person')}
+            value={userId}
+            onChange={({ target }) => setUserId(target.value)}
+          >
+            <option value="">{t('sharing.choose')}</option>
             {available.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -142,9 +145,9 @@ function AddPerson({ list }: { list: List }) {
             ))}
           </Select>
           <Segmented
-            legend="Darf"
+            legend={t('sharing.may')}
             name="member-role"
-            options={roleOptions}
+            options={roleOptions()}
             value={role}
             onChange={setRole}
           />
@@ -154,7 +157,7 @@ function AddPerson({ list }: { list: List }) {
             disabled={!userId || isPending}
             onClick={() => mutate()}
           >
-            Hinzufügen
+            {t('sharing.add')}
           </Button>
         </div>
       )}
@@ -176,27 +179,27 @@ function LinkRow({ listId }: { listId: string }) {
   return (
     <DetailRow
       icon={Link2}
-      label="Link"
-      value={link ? `Aktiv, ${roleLabels[link.role].toLowerCase()}` : ''}
+      label={t('links.link')}
+      value={link ? t(`sharing.linkActive.${link.role}`) : ''}
     >
       <div className="space-y-4">
         {create.data ? (
           <ShareLink
             url={create.data.url}
-            purpose="Gemeinsame Liste"
-            hint="Gilt für alle mit einem Konto, bis du ihn beendest. Er wird nur jetzt angezeigt."
+            purpose={t('sharing.sharedList')}
+            hint={t('sharing.linkHint')}
           />
         ) : (
           <>
             <Segmented
-              legend="Wer den Link öffnet, darf"
+              legend={t('sharing.linkRight')}
               name="link-role"
-              options={roleOptions}
+              options={roleOptions()}
               value={role}
               onChange={setRole}
             />
             <Button className="w-full" disabled={create.isPending} onClick={() => create.mutate()}>
-              {link ? 'Durch neuen Link ersetzen' : 'Link erstellen'}
+              {link ? t('sharing.replaceLink') : t('links.create')}
             </Button>
           </>
         )}
@@ -207,7 +210,7 @@ function LinkRow({ listId }: { listId: string }) {
             disabled={revoke.isPending}
             onClick={() => revoke.mutate()}
           >
-            Link beenden
+            {t('sharing.endLink')}
           </Button>
         )}
         {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
@@ -225,7 +228,7 @@ function LeaveButton({ list }: { list: List }) {
     onSuccess: async () => {
       await navigate('/listen', { replace: true });
       await refreshAll();
-      showToast({ text: 'Du hast die Liste verlassen' });
+      showToast({ text: t('sharing.left') });
     },
     onError: () => setAsking(false),
   });
@@ -233,23 +236,23 @@ function LeaveButton({ list }: { list: List }) {
   return (
     <>
       <Button variant="danger" className="w-full" onClick={() => setAsking(true)}>
-        <LogOut aria-hidden size={18} /> Liste verlassen
+        <LogOut aria-hidden size={18} /> {t('sharing.leave')}
       </Button>
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       <Dialog
         open={asking}
-        title={`„${list.name}“ verlassen?`}
+        title={t('sharing.leaveTitle', { name: list.name })}
         onClose={() => setAsking(false)}
         actions={
           <>
-            <Button onClick={() => setAsking(false)}>Abbrechen</Button>
+            <Button onClick={() => setAsking(false)}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={isPending} onClick={() => mutate()}>
-              Verlassen
+              {t('sharing.leaveConfirm')}
             </Button>
           </>
         }
       >
-        Danach siehst du sie nur wieder, wenn du neu eingeladen wirst.
+        {t('sharing.leaveText')}
       </Dialog>
     </>
   );

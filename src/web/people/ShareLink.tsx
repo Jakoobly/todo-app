@@ -1,5 +1,6 @@
 import { Copy, Share } from 'lucide-react';
 import { useState } from 'react';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { TextField } from '../ui/TextField.tsx';
 
@@ -11,16 +12,16 @@ export function ShareLink({ url, purpose, hint }: ShareLinkProps) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setMessage('Kopiert.');
+      setMessage(t('links.copied'));
     } catch {
-      setMessage('Kopieren ging nicht. Markiere den Link und kopiere ihn von Hand.');
+      setMessage(t('links.copyFailed'));
     }
   }
 
   return (
     <div className="space-y-3">
       <TextField
-        label="Link"
+        label={t('links.link')}
         value={url}
         readOnly
         onFocus={(event) => event.currentTarget.select()}
@@ -29,7 +30,7 @@ export function ShareLink({ url, purpose, hint }: ShareLinkProps) {
       <div className="flex gap-3">
         <Button className="flex-1" onClick={copy}>
           <Copy aria-hidden size={18} />
-          Kopieren
+          {t('links.copy')}
         </Button>
         {'share' in navigator && (
           <Button
@@ -38,7 +39,7 @@ export function ShareLink({ url, purpose, hint }: ShareLinkProps) {
             onClick={() => navigator.share({ title: purpose, url }).catch(() => undefined)}
           >
             <Share aria-hidden size={18} />
-            Teilen
+            {t('common.share')}
           </Button>
         )}
       </div>

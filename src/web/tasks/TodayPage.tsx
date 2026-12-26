@@ -3,6 +3,7 @@ import { Sun } from 'lucide-react';
 import type { Task } from '../../shared/tasks.ts';
 import { localDate, urgencyOf } from '../../shared/urgency.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { listsQuery } from '../lists/queries.ts';
 import { dayAndMonth } from '../ui/calendar.ts';
@@ -24,7 +25,7 @@ export function TodayPage() {
 
   return (
     <Page
-      title="Heute"
+      title={t('nav.today')}
       overline={dayAndMonth(localDate(now))}
       action={
         tasks &&
@@ -33,7 +34,10 @@ export function TodayPage() {
           <Ring
             done={finished.count}
             total={finished.count + tasks.length}
-            label={`${finished.count} von ${finished.count + tasks.length} für heute erledigt`}
+            label={t('views.todayProgress', {
+              done: finished.count,
+              total: finished.count + tasks.length,
+            })}
           />
         )
       }
@@ -41,23 +45,23 @@ export function TodayPage() {
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {tasks?.length === 0 && (
-        <EmptyState icon={Sun} title="Für heute ist nichts offen">
-          Aufgaben mit Datum erscheinen hier, sobald sie dran sind.
+        <EmptyState icon={Sun} title={t('views.todayEmpty')}>
+          {t('views.todayEmptyText')}
         </EmptyState>
       )}
       {tasks && (
         <div className="space-y-6">
           <TaskSections
             sections={[
-              { title: 'Überfällig', tasks: tasks.filter(isOverdue) },
-              { title: 'Heute', tasks: tasks.filter((task) => !isOverdue(task)) },
+              { title: t('urgency.overdue'), tasks: tasks.filter(isOverdue) },
+              { title: t('nav.today'), tasks: tasks.filter((task) => !isOverdue(task)) },
             ]}
           />
           {firstList && (
             <QuickAdd
               listId={firstList.id}
               due={{ date: localDate(now), time: null, timeZone: deviceTimeZone(), end: null }}
-              label="Neue Aufgabe für heute"
+              label={t('task.newToday')}
             />
           )}
         </div>

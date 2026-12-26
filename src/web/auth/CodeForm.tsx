@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
@@ -9,7 +10,7 @@ import { type CodeKind, meQuery, queryClient, verifyCode } from './queries.ts';
 
 const messageFor = (error: Error) =>
   error instanceof ApiError && error.status > 0 && error.status < 429
-    ? 'Der Code stimmt nicht oder ist abgelaufen.'
+    ? t('auth.codeWrong')
     : errorText(error);
 
 type CodeFormProps = {
@@ -36,7 +37,7 @@ export function CodeForm({ onCancel, setup = false }: CodeFormProps) {
       {kind === 'totp' ? (
         <TextField
           key="totp"
-          label="Code aus der Authenticator-App"
+          label={t('auth.code')}
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -46,9 +47,9 @@ export function CodeForm({ onCancel, setup = false }: CodeFormProps) {
       ) : (
         <TextField
           key="backup-code"
-          label="Ersatzcode"
+          label={t('auth.backupCode')}
           name="code"
-          hint="Jeder Ersatzcode funktioniert nur einmal."
+          hint={t('auth.backupCodeHint')}
           autoComplete="off"
           autoCapitalize="none"
           required
@@ -56,7 +57,7 @@ export function CodeForm({ onCancel, setup = false }: CodeFormProps) {
       )}
       {error && <ErrorMessage>{messageFor(error)}</ErrorMessage>}
       <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-        {setup ? 'Bestätigen' : 'Weiter'}
+        {setup ? t('auth.confirm') : t('common.continue')}
       </Button>
       {!setup && (
         <Button
@@ -67,12 +68,12 @@ export function CodeForm({ onCancel, setup = false }: CodeFormProps) {
             setKind(kind === 'totp' ? 'backup-code' : 'totp');
           }}
         >
-          {kind === 'totp' ? 'Ersatzcode verwenden' : 'Authenticator-App verwenden'}
+          {kind === 'totp' ? t('auth.useBackupCode') : t('auth.useApp')}
         </Button>
       )}
       {onCancel && (
         <Button variant="plain" className="w-full" onClick={onCancel}>
-          Zurück
+          {t('common.back')}
         </Button>
       )}
     </form>

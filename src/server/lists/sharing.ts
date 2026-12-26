@@ -12,8 +12,6 @@ import { nextPosition, requireRole } from './lists.ts';
 
 type Connection = Database | Transaction;
 
-const noPerson = 'Diese Person gibt es nicht mehr';
-
 /** Everyone else in the app, to choose from when sharing. */
 export const listContacts = (db: Database, userId: string): Contact[] =>
   db
@@ -52,9 +50,9 @@ export function addMember(
       .from(users)
       .where(and(eq(users.id, userId), isNull(users.removedAt)))
       .get();
-    if (!person) throw new Problem(404, noPerson);
+    if (!person) throw new Problem(404, 'personGone');
     if (userId === ownerId || findMember(tx, listId, userId)) {
-      throw new Problem(409, 'Diese Person ist schon dabei');
+      throw new Problem(409, 'alreadyMember');
     }
     insertMember(tx, listId, userId, role);
     record(tx, {
@@ -78,7 +76,7 @@ export function changeRole(
   db.transaction((tx) => {
     requireRole(tx, ownerId, listId, 'owner');
     const member = findMember(tx, listId, userId);
-    if (!member) throw new Problem(404, noPerson);
+    if (!member) throw new Problem(404, 'personGone');
     if (member.role === role) return;
     tx.update(listMembers).set({ role }).where(isMember(listId, userId)).run();
     record(tx, {
@@ -101,9 +99,9 @@ export function removeMember(db: Database, actorId: string, listId: string, user
     const leaves = actorId === userId;
     const role = requireRole(tx, actorId, listId, leaves ? 'view' : 'owner');
     if (leaves && role === 'owner') {
-      throw new Problem(400, 'Die Liste gehört dir. Du kannst sie löschen, aber nicht verlassen.');
+      throw new Problem(400, 'ownerCannotLeave');
     }
-    if (!findMember(tx, listId, userId)) throw new Problem(404, noPerson);
+    if (!findMember(tx, listId, userId)) throw new Problem(404, 'personGone');
     dropMember(tx, listId, userId);
     clearAssignments(tx, listId, userId);
     record(tx, {
@@ -185,7 +183,7 @@ function findByToken(db: Connection, userId: string, token: string) {
     .where(and(eq(shareLinks.tokenHash, hashToken(token)), isNull(lists.deletedAt)))
     .get();
   if (!found) {
-    throw new Problem(404, 'Dieser Link gilt nicht mehr. Bitte um einen neuen.');
+    throw new Problem(404, 'shareLinkGone');
   }
   const { ownerId, ...preview } = found;
   const joined = ownerId === userId || findMember(db, found.listId, userId) !== undefined;

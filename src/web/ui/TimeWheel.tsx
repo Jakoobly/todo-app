@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../i18n/language.ts';
 import { tick } from './motion.ts';
 import { hours, minutes, timeAt, wheelPosition } from './time.ts';
 
@@ -107,9 +108,9 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
 
   return (
     <fieldset className="relative isolate flex justify-center gap-2 text-xl tabular-nums before:absolute before:inset-x-0 before:top-20 before:-z-10 before:h-10 before:rounded-control before:bg-subtle">
-      <legend className="sr-only">Beginn drehen</legend>
+      <legend className="sr-only">{t('dates.turnStart')}</legend>
       <Column
-        label="Stunde"
+        label={t('dates.hour')}
         items={hours}
         index={hour}
         onChange={(next) => onChange(timeAt(next, minute))}
@@ -118,7 +119,7 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
         :
       </span>
       <Column
-        label="Minute"
+        label={t('dates.minute')}
         items={minutes}
         index={minute}
         onChange={(next) => onChange(timeAt(hour, next))}

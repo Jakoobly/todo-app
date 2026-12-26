@@ -1,10 +1,11 @@
 import { Shapes } from 'lucide-react';
 import { useState } from 'react';
 import type { IconName } from '../../shared/icons.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { DetailRow } from '../ui/DetailRow.tsx';
 import { TextField } from '../ui/TextField.tsx';
-import { findIcons, icons } from './icons.ts';
+import { findIcons, iconLabel, icons } from './icons.ts';
 
 type IconRowProps = { value: IconName | null; onChange: (icon: IconName | null) => void };
 
@@ -15,13 +16,13 @@ export function IconRow({ value, onChange }: IconRowProps) {
 
   return (
     <DetailRow
-      icon={value ? icons[value].Icon : Shapes}
-      label="Symbol"
-      value={value ? icons[value].label : ''}
+      icon={value ? icons[value] : Shapes}
+      label={t('task.icon')}
+      value={value ? iconLabel(value) : ''}
     >
       <input type="hidden" name="icon" value={value ?? ''} />
       <TextField
-        label="Symbol suchen"
+        label={t('task.findIcon')}
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -31,7 +32,8 @@ export function IconRow({ value, onChange }: IconRowProps) {
       />
       <div className="mt-3 grid max-h-60 grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1 overflow-y-auto p-0.5">
         {found.map((name) => {
-          const { Icon, label } = icons[name];
+          const Icon = icons[name];
+          const label = iconLabel(name);
           return (
             <button
               key={name}
@@ -48,11 +50,11 @@ export function IconRow({ value, onChange }: IconRowProps) {
         })}
       </div>
       <output className="block text-sm text-secondary">
-        {found.length === 0 && 'Dazu gibt es kein Symbol.'}
+        {found.length === 0 && t('task.noIcon')}
       </output>
       {value && (
         <Button className="mt-2 w-full" onClick={() => onChange(null)}>
-          Symbol entfernen
+          {t('task.removeIcon')}
         </Button>
       )}
     </DetailRow>

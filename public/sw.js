@@ -1,18 +1,17 @@
-// Deliberately small: the app needs a connection. The only cached files are the page that says so
-// and its stylesheet. Everything else, above all /api, always goes to the network untouched.
-const cacheName = 'offline-v1';
+// Deliberately small: the app needs a connection. The only cached files are the page that says so,
+// its stylesheet and the script that picks its language. Everything else, above all /api, always goes to the network untouched.
+const cacheName = 'offline-v2';
 const offlinePage = '/offline.html';
-const offlineStyles = '/offline.css';
+const offlineFiles = ['/offline.css', '/language.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(cacheName)
       .then((cache) =>
-        cache.addAll([
-          new Request(offlinePage, { cache: 'reload' }),
-          new Request(offlineStyles, { cache: 'reload' }),
-        ]),
+        cache.addAll(
+          [offlinePage, ...offlineFiles].map((path) => new Request(path, { cache: 'reload' })),
+        ),
       )
       .then(() => self.skipWaiting()),
   );
@@ -33,8 +32,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match(offlinePage)));
-  } else if (new URL(request.url).pathname === offlineStyles) {
-    event.respondWith(fetch(request).catch(() => caches.match(offlineStyles)));
+  } else if (offlineFiles.includes(new URL(request.url).pathname)) {
+    event.respondWith(fetch(request).catch(() => caches.match(request, { ignoreSearch: true })));
   }
 });
 

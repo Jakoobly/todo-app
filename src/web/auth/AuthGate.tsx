@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { AuthPage } from './AuthPage.tsx';
 import { MeContext } from './me.ts';
@@ -22,18 +23,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (me === null) {
     return (
-      <AuthPage title="Anmelden">
+      <AuthPage title={t('auth.signIn')}>
         <SignInForm />
       </AuthPage>
     );
   }
   if (me.role === 'admin' && !me.twoFactorEnabled) {
     return (
-      <AuthPage title="Konto schützen">
-        <p className="mb-5 text-secondary">
-          Dein Konto verwaltet die App. Deshalb braucht es neben dem Passwort einen Code aus einer
-          Authenticator-App.
-        </p>
+      <AuthPage title={t('auth.protect')}>
+        <p className="mb-5 text-secondary">{t('auth.protectText')}</p>
         <TwoFactorSetup />
       </AuthPage>
     );

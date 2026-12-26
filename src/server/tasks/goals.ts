@@ -60,7 +60,7 @@ export function finishDescendants(tx: Transaction, goal: StoredRow, agreed: bool
     ({ status, deletedAt }) => status !== 'done' && !deletedAt,
   );
   if (open.length > 0 && !agreed) {
-    throw new Problem(409, 'Dieses Ziel hat noch offene Untertickets');
+    throw new Problem(409, 'goalStillOpen');
   }
   requireFree(tx, [goal, ...open]);
   setAll(tx, open, { status: 'done', completedAt: goal.completedAt });

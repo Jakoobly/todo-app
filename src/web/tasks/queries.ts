@@ -17,6 +17,7 @@ import {
 import type { Order } from '../../shared/lists.ts';
 import { api, errorText } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
+import { t } from '../i18n/language.ts';
 import { refreshAll, refreshInterval } from '../lists/queries.ts';
 import { deviceTimeZone } from './dueText.ts';
 import { ask } from '../ui/Question.tsx';
@@ -122,20 +123,22 @@ export async function updateTask(id: string, change: TaskChange, saved?: BeforeR
 /** After the last open subtask. A goal is never completed without this answer. */
 async function askIfReady({ id, title, status }: NonNullable<Task['parent']>) {
   const ready = await ask({
-    title: 'Ist das Ziel fertig?',
-    text: `Alle Untertickets von „${title}“ sind erledigt.`,
-    yes: 'Ziel abschließen',
-    no: 'Noch nicht',
+    title: t('goal.readyTitle'),
+    text: t('goal.readyText', { title }),
+    yes: t('goal.readyYes'),
+    no: t('goal.readyNo'),
   });
   if (!ready) return;
-  const saved = await setStatus(id, { status: 'done' }, 'Ziel erledigt', status);
+  const saved = await setStatus(id, { status: 'done' }, t('goal.done'), status);
   if (saved) celebrate(title);
 }
 
 /** Names what has to be done first, as long as that is open. */
 export function blockedText({ status, after }: Task) {
-  const open = after.filter(({ done }) => !done).map(({ title }) => `„${title}“`);
-  return status !== 'done' && open.length > 0 ? `Erst nach ${open.join(', ')}` : '';
+  const open = after.filter(({ done }) => !done).map(({ title }) => t('task.quoted', { title }));
+  return status !== 'done' && open.length > 0
+    ? t('task.afterNamed', { titles: open.join(', ') })
+    : '';
 }
 
 export const hasOpenSubtasks = ({ subtasks }: Task) => subtasks.done < subtasks.total;
@@ -143,10 +146,10 @@ export const hasOpenSubtasks = ({ subtasks }: Task) => subtasks.done < subtasks.
 export function askForSubtasks({ subtasks: { done, total } }: Task) {
   const open = total - done;
   return ask({
-    title: 'Untertickets mit erledigen?',
-    text: open === 1 ? 'Ein Unterticket ist noch offen.' : `${open} Untertickets sind noch offen.`,
-    yes: 'Alle erledigen',
-    no: 'Abbrechen',
+    title: t('goal.completeAllTitle'),
+    text: t('goal.completeAllText', { count: open }),
+    yes: t('goal.completeAllYes'),
+    no: t('common.cancel'),
   });
 }
 
@@ -166,8 +169,8 @@ export async function deleteTask(id: string) {
   await api(`/tasks/${id}`, z.unknown(), { method: 'DELETE' });
   await refreshTasks();
   showToast({
-    text: 'Aufgabe gelöscht',
-    action: { label: 'Rückgängig', run: () => void restoreTask(id).catch(report) },
+    text: t('task.deleted'),
+    action: { label: t('common.undo'), run: () => void restoreTask(id).catch(report) },
   });
 }
 
@@ -184,7 +187,7 @@ async function setStatus(
   const undo = () => void updateTask(id, { status: before }).catch(report);
   try {
     await updateTask(id, change, async () => {
-      showToast({ text, action: { label: 'Rückgängig', run: undo } });
+      showToast({ text, action: { label: t('common.undo'), run: undo } });
       return (await leave?.()) ?? (() => undefined);
     });
     return true;
@@ -199,11 +202,11 @@ export async function toggleDone(task: Task, canEdit: boolean, leave?: RowExit) 
   const reason = blockedText(task);
   if (reason) return showToast({ text: reason });
   if (task.status === 'done') {
-    return setStatus(task.id, { status: 'open' }, 'Wieder offen', 'done', leave);
+    return setStatus(task.id, { status: 'open' }, t('task.reopened'), 'done', leave);
   }
   // Without the right to edit, the server refuses and says why.
   const asks = canEdit && hasOpenSubtasks(task);
   if (asks && !(await askForSubtasks(task))) return undefined;
   const change: TaskChange = { status: 'done', ...(asks ? { completeSubtasks: true } : {}) };
-  return setStatus(task.id, change, 'Erledigt', task.status, leave);
+  return setStatus(task.id, change, t('status.done'), task.status, leave);
 }

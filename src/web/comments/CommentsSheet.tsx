@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { dateAndTime } from '../i18n/dates.ts';
 import type { Comment } from '../../shared/comments.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
 import { useMe } from '../auth/me.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
@@ -11,8 +13,6 @@ import { TextArea } from '../ui/fields.tsx';
 import { LinkedText } from '../ui/LinkedText.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { addComment, commentsQuery, deleteComment, editComment } from './queries.ts';
-
-const timeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Text that was not sent yet, by person and task. It survives closing the sheet by accident. */
 const unsent = new Map<string, string>();
@@ -23,11 +23,11 @@ export function CommentsSheet({ task, canWrite, onClose }: CommentsSheetProps) {
   const { data: comments, error, isPending, refetch } = useQuery(commentsQuery(task.id));
 
   return (
-    <Sheet open reading={!canWrite} title="Kommentare" onClose={onClose}>
+    <Sheet open reading={!canWrite} title={t('comments.title')} onClose={onClose}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {comments?.length === 0 && (
-        <p className="py-4 text-center text-secondary">Noch keine Kommentare.</p>
+        <p className="py-4 text-center text-secondary">{t('comments.empty')}</p>
       )}
       {comments && comments.length > 0 && (
         <ul className="rows rounded-card bg-surface shadow-card">
@@ -62,7 +62,7 @@ function CommentForm({ taskId }: { taskId: string }) {
       }}
     >
       <TextArea
-        label="Neuer Kommentar"
+        label={t('comments.new')}
         rows={2}
         value={text}
         onChange={(event) => change(event.target.value)}
@@ -77,7 +77,7 @@ function CommentForm({ taskId }: { taskId: string }) {
         className="w-full"
         disabled={isPending || !text.trim()}
       >
-        Senden
+        {t('comments.send')}
       </Button>
     </form>
   );
@@ -104,10 +104,10 @@ function CommentRow({ comment, taskId, canWrite }: CommentRowProps) {
     <li className="px-4 py-3">
       <p className="flex flex-wrap gap-x-2 text-sm text-secondary">
         <span className="font-medium text-primary">
-          {comment.author?.name ?? 'Ehemaliges Mitglied'}
+          {comment.author?.name ?? t('common.formerMember')}
         </span>
-        <time dateTime={comment.createdAt}>{timeFormat.format(new Date(comment.createdAt))}</time>
-        {comment.edited && <span>bearbeitet</span>}
+        <time dateTime={comment.createdAt}>{dateAndTime(comment.createdAt)}</time>
+        {comment.edited && <span>{t('comments.edited')}</span>}
       </p>
       {mode === 'edit' ? (
         <form
@@ -118,7 +118,7 @@ function CommentRow({ comment, taskId, canWrite }: CommentRowProps) {
           }}
         >
           <TextArea
-            label="Kommentar bearbeiten"
+            label={t('comments.edit')}
             rows={2}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -127,10 +127,10 @@ function CommentRow({ comment, taskId, canWrite }: CommentRowProps) {
           />
           <div className="flex justify-end gap-2">
             <Button variant="plain" onClick={close}>
-              Abbrechen
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={save.isPending || !text.trim()}>
-              Speichern
+              {t('common.save')}
             </Button>
           </div>
         </form>
@@ -149,28 +149,28 @@ function CommentRow({ comment, taskId, canWrite }: CommentRowProps) {
               setMode('edit');
             }}
           >
-            Bearbeiten
+            {t('common.edit')}
           </Button>
           <Button variant="plain" className="text-sm" onClick={() => setMode('delete')}>
-            Löschen
+            {t('common.delete')}
           </Button>
         </div>
       )}
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       <Dialog
         open={mode === 'delete'}
-        title="Kommentar löschen?"
+        title={t('comments.deleteTitle')}
         onClose={close}
         actions={
           <>
-            <Button onClick={close}>Abbrechen</Button>
+            <Button onClick={close}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
-              Löschen
+              {t('common.delete')}
             </Button>
           </>
         }
       >
-        Er lässt sich danach nicht wiederherstellen.
+        {t('comments.deleteText')}
       </Dialog>
     </li>
   );

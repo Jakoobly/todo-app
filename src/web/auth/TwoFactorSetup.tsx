@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
@@ -19,10 +20,7 @@ export function TwoFactorSetup() {
   return (
     <div className="space-y-5">
       <div>
-        <p>
-          Bewahre diese Ersatzcodes sicher auf, zum Beispiel im Passwortmanager. Sie erscheinen nur
-          dieses eine Mal und helfen dir, wenn du dein Handy verlierst.
-        </p>
+        <p>{t('auth.backupCodes')}</p>
         <ul className="mt-3 grid grid-cols-2 gap-2 rounded-card bg-surface shadow-card p-4 font-mono text-sm">
           {enrolment.backupCodes.map((code) => (
             <li key={code}>{code}</li>
@@ -48,7 +46,7 @@ function PasswordStep({ onDone }: { onDone: (enrolment: Enrolment) => void }) {
       }}
     >
       <TextField
-        label="Passwort bestätigen"
+        label={t('auth.confirmPassword')}
         name="password"
         type="password"
         autoComplete="current-password"
@@ -57,12 +55,12 @@ function PasswordStep({ onDone }: { onDone: (enrolment: Enrolment) => void }) {
       {error && (
         <ErrorMessage>
           {error instanceof ApiError && error.status === 400
-            ? 'Das Passwort stimmt nicht.'
+            ? t('auth.passwordWrong')
             : errorText(error)}
         </ErrorMessage>
       )}
       <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-        Weiter
+        {t('common.continue')}
       </Button>
     </form>
   );
@@ -71,17 +69,17 @@ function PasswordStep({ onDone }: { onDone: (enrolment: Enrolment) => void }) {
 function ScanStep({ uri, onDone }: { uri: string; onDone: () => void }) {
   return (
     <div className="space-y-4">
-      <p>Scanne den Code mit deiner Authenticator-App.</p>
-      <QrCode value={uri} label="QR-Code für die Authenticator-App" />
+      <p>{t('auth.scan')}</p>
+      <QrCode value={uri} label={t('auth.qrCode')} />
       <a href={uri} className="flex min-h-11 items-center justify-center underline">
-        Auf diesem Gerät öffnen
+        {t('auth.openHere')}
       </a>
       <p className="text-sm text-secondary">
-        Oder gib diesen Schlüssel von Hand ein:{' '}
+        {t('auth.typeKey')}{' '}
         <code className="break-all text-primary">{new URL(uri).searchParams.get('secret')}</code>
       </p>
       <Button variant="primary" className="w-full" onClick={onDone}>
-        Weiter
+        {t('common.continue')}
       </Button>
     </div>
   );

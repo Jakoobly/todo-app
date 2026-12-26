@@ -1,4 +1,5 @@
 import { RefreshCw, WifiOff } from 'lucide-react';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { useOnline } from './online.ts';
 import { useNewVersion } from './version.ts';
@@ -15,14 +16,14 @@ export function Notices() {
       {!online && (
         <span className={`${box} min-h-14`}>
           <WifiOff aria-hidden size={20} className="shrink-0" />
-          Keine Verbindung. Änderungen werden gerade nicht gespeichert.
+          {t('pwa.offline')}
         </span>
       )}
       {online && newVersion && (
         <span className={box}>
           <RefreshCw aria-hidden size={20} className="shrink-0" />
-          <span className="flex-1">Neue Version verfügbar</span>
-          <Button onClick={() => window.location.reload()}>Neu laden</Button>
+          <span className="flex-1">{t('pwa.newVersion')}</span>
+          <Button onClick={() => window.location.reload()}>{t('pwa.reload')}</Button>
         </span>
       )}
     </output>

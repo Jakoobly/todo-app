@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
+import { dayOfMonth } from '../i18n/dates.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { restoreList } from '../lists/queries.ts';
 import { Button } from '../ui/Button.tsx';
@@ -9,30 +11,28 @@ import { showToast } from '../ui/Toast.tsx';
 import { restoreTask, trashQuery } from './queries.ts';
 
 const day = 24 * 60 * 60_000;
-const dateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' });
-
 export function TrashPage() {
   const { data, error, isPending, refetch } = useQuery(trashQuery);
   const entries =
     data &&
     [
-      ...data.lists.map((list) => ({ ...list, kind: 'Liste', restore: restoreList })),
+      ...data.lists.map((list) => ({ ...list, kind: t('task.list'), restore: restoreList })),
       ...data.tasks.map((task) => ({
         id: task.id,
         name: task.title,
         deletedAt: task.deletedAt,
-        kind: 'Aufgabe',
+        kind: t('task.task'),
         restore: restoreTask,
       })),
     ].toSorted((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 
   return (
-    <Page title="Papierkorb">
+    <Page title={t('trash.title')}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {entries?.length === 0 && (
-        <EmptyState icon={Trash2} title="Der Papierkorb ist leer">
-          Gelöschtes bleibt hier 30 Tage und lässt sich wiederherstellen.
+        <EmptyState icon={Trash2} title={t('trash.empty')}>
+          {t('trash.emptyText')}
         </EmptyState>
       )}
       {entries && entries.length > 0 && (
@@ -57,7 +57,7 @@ type TrashRowProps = {
 function TrashRow({ id, name, kind, deletedAt, restore }: TrashRowProps) {
   const { mutate, isPending } = useMutation({
     mutationFn: () => restore(id),
-    onSuccess: () => showToast({ text: 'Wiederhergestellt' }),
+    onSuccess: () => showToast({ text: t('trash.restored') }),
     onError: (error) => showToast({ text: errorText(error) }),
   });
   const goneOn = new Date(new Date(deletedAt).getTime() + 30 * day);
@@ -67,16 +67,16 @@ function TrashRow({ id, name, kind, deletedAt, restore }: TrashRowProps) {
       <div className="min-w-0 flex-1">
         <p className="wrap-anywhere">{name}</p>
         <p className="text-sm text-secondary">
-          {kind} · bis {dateFormat.format(goneOn)}
+          {t('trash.until', { kind, date: dayOfMonth(goneOn) })}
         </p>
       </div>
       <Button
         variant="plain"
-        aria-label={`Zurückholen: ${name}`}
+        aria-label={t('trash.restoreNamed', { name })}
         disabled={isPending}
         onClick={() => mutate()}
       >
-        Zurückholen
+        {t('trash.restore')}
       </Button>
     </li>
   );

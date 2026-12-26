@@ -13,6 +13,6 @@ export function checkOrder(
     ![...ids, ...Object.keys(under)].every((id) => known.has(id)) ||
     !targets.every((id) => knownHeadings.has(id))
   ) {
-    throw new Problem(404, 'Hier hat sich etwas geändert. Bitte öffne das Sortieren noch einmal.');
+    throw new Problem(404, 'orderChanged');
   }
 }

@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { weekdayNames } from '../i18n/dates.ts';
+import { t } from '../i18n/language.ts';
 import { daysOf, longDate, monthOf, monthText, shiftDate, shiftMonth } from './calendar.ts';
 
 type CalendarProps = {
@@ -10,7 +12,6 @@ type CalendarProps = {
   onChange: (date: string) => void;
 };
 
-const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const steps: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -53,7 +54,7 @@ export function Calendar({ value, today, onChange }: CalendarProps) {
       <div className="flex items-center justify-between">
         <button
           type="button"
-          aria-label="Voriger Monat"
+          aria-label={t('dates.previousMonth')}
           onClick={() => setMonth(shiftMonth(month, -1))}
           className={arrow}
         >
@@ -64,7 +65,7 @@ export function Calendar({ value, today, onChange }: CalendarProps) {
         </p>
         <button
           type="button"
-          aria-label="Nächster Monat"
+          aria-label={t('dates.nextMonth')}
           onClick={() => setMonth(shiftMonth(month, 1))}
           className={arrow}
         >
@@ -72,7 +73,7 @@ export function Calendar({ value, today, onChange }: CalendarProps) {
         </button>
       </div>
       <div aria-hidden className="grid grid-cols-7 text-center text-sm text-secondary">
-        {weekdays.map((name) => (
+        {weekdayNames().map((name) => (
           <span key={name}>{name}</span>
         ))}
       </div>

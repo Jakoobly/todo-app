@@ -5,8 +5,6 @@ import type { Database } from '../db/database.ts';
 import { readBody } from '../problem.ts';
 import { addComment, deleteComment, editComment, listComments } from './comments.ts';
 
-const invalid = 'Ein Kommentar braucht Text und darf höchstens 2000 Zeichen haben';
-
 /** Every change answers with all comments of the task. */
 export function createCommentRoutes({ db }: { db: Database }) {
   const app = new Hono<AppEnv>();
@@ -16,12 +14,12 @@ export function createCommentRoutes({ db }: { db: Database }) {
   );
 
   app.post('/tasks/:id/comments', async (c) => {
-    const { text } = await readBody(c, saveCommentSchema, invalid);
+    const { text } = await readBody(c, saveCommentSchema, 'commentInvalid');
     return c.json(addComment(db, c.get('user').id, c.req.param('id'), text), 201);
   });
 
   app.patch('/comments/:id', async (c) => {
-    const { text } = await readBody(c, saveCommentSchema, invalid);
+    const { text } = await readBody(c, saveCommentSchema, 'commentInvalid');
     return c.json(editComment(db, c.get('user').id, c.req.param('id'), text));
   });
 

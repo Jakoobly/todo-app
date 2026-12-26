@@ -13,7 +13,7 @@ export function createAttachmentRoutes({ db }: { db: Database }) {
   );
 
   app.post('/tasks/:id/links', async (c) => {
-    const link = await readBody(c, newLinkSchema, 'Das ist keine vollständige Webadresse');
+    const link = await readBody(c, newLinkSchema, 'urlInvalid');
     addLink(db, c.get('user').id, c.req.param('id'), link);
     return c.json({ ok: true }, 201);
   });

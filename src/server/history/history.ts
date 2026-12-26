@@ -39,7 +39,12 @@ export function record(tx: Transaction, { task, changes = [], ...event }: NewEve
 
 const pageSize = 50;
 
-type Source = { listId: string; taskId?: string };
+type Source = {
+  listId: string;
+  taskId?: string;
+  /** Stands for people whose account is gone. */
+  formerMember: string;
+};
 
 /**
  * What happened since the list is shared. Earlier entries stay hidden from everyone, because they
@@ -48,7 +53,7 @@ type Source = { listId: string; taskId?: string };
 export function readHistory(
   db: Connection,
   userId: string,
-  { listId, taskId }: Source,
+  { listId, taskId, formerMember }: Source,
   before?: number,
 ): HistoryPage {
   requireRole(db, userId, listId, 'view');
@@ -76,6 +81,7 @@ export function readHistory(
   const nameOf = readNames(
     db,
     page.flatMap(({ event }) => event.changes),
+    formerMember,
   );
 
   return {
@@ -99,7 +105,7 @@ export function readHistory(
 }
 
 /** Names are looked up when reading, so that they disappear together with the account. */
-function readNames(db: Connection, changes: Change[]) {
+function readNames(db: Connection, changes: Change[], formerMember: string) {
   const ids = changes.flatMap((change) =>
     change.field === 'assignee' || change.field === 'member' ? [change.from, change.to] : [],
   );
@@ -116,5 +122,5 @@ function readNames(db: Connection, changes: Change[]) {
       .all()
       .map(({ id, name }) => [id, name]),
   );
-  return (id: string | null) => id && (names.get(id) ?? 'Ehemaliges Mitglied');
+  return (id: string | null) => id && (names.get(id) ?? formerMember);
 }

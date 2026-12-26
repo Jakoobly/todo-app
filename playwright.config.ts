@@ -17,17 +17,18 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
-  use: { baseURL: `http://127.0.0.1:${port}`, launchOptions },
+  // The app starts in the language of the browser, and the tests read German.
+  use: { baseURL: `http://127.0.0.1:${port}`, launchOptions, locale: 'de-DE' },
   projects: [
     { name: 'setup', testMatch: 'sign-in.setup.ts' },
     {
       name: 'desktop',
-      use: { ...devices['Desktop Chrome'], locale: 'de-DE', storageState },
+      use: { ...devices['Desktop Chrome'], storageState },
       dependencies: ['setup'],
     },
     {
       name: 'mobile',
-      use: { ...devices['Pixel 7'], locale: 'de-DE', storageState },
+      use: { ...devices['Pixel 7'], storageState },
       dependencies: ['setup'],
     },
   ],

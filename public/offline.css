@@ -35,3 +35,9 @@ a {
   font-weight: 500;
   text-decoration: none;
 }
+
+/* The page holds its text in every language and shows the one that language.js has set. */
+:root[lang='de'] main:not([lang='de']),
+:root[lang='en'] main:not([lang='en']) {
+  display: none;
+}

@@ -8,20 +8,18 @@ import { listCandidates } from './dependencies.ts';
 import { listTags } from './tags.ts';
 import { createTask, listTasks, orderTasks, readTask, trashTask, updateTask } from './tasks.ts';
 
-const invalid = 'Bitte prüfe deine Angaben';
-
 export function createTaskRoutes({ db }: { db: Database }) {
   const app = new Hono<AppEnv>();
 
   app.get('/lists/:id/tasks', (c) => c.json(listTasks(db, c.get('user').id, c.req.param('id'))));
 
   app.post('/lists/:id/tasks/order', async (c) => {
-    const order = await readBody(c, orderSchema, 'Ungültige Reihenfolge');
+    const order = await readBody(c, orderSchema, 'orderInvalid');
     return c.json(orderTasks(db, c.get('user').id, c.req.param('id'), order));
   });
 
   app.post('/tasks', async (c) => {
-    const input = await readBody(c, createTaskSchema, invalid);
+    const input = await readBody(c, createTaskSchema, 'checkInput');
     return c.json(createTask(db, c.get('user').id, input), 201);
   });
 
@@ -34,7 +32,7 @@ export function createTaskRoutes({ db }: { db: Database }) {
   );
 
   app.patch('/tasks/:id', async (c) => {
-    const input = await readBody(c, updateTaskSchema, invalid);
+    const input = await readBody(c, updateTaskSchema, 'checkInput');
     return c.json(updateTask(db, c.get('user').id, c.req.param('id'), input));
   });
 

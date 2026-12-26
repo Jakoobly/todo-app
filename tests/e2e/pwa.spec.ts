@@ -26,7 +26,7 @@ test('registers a service worker that stores only the offline page', async ({ pa
     const keys = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
     return keys.flat().map((request) => new URL(request.url).pathname);
   });
-  expect(cached.toSorted()).toEqual(['/offline.css', '/offline.html']);
+  expect(cached.toSorted()).toEqual(['/language.js', '/offline.css', '/offline.html']);
 });
 
 test('explains a missing connection instead of showing an empty page', async ({

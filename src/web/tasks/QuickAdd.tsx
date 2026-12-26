@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useRef } from 'react';
 import type { Due } from '../../shared/due.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { createTask } from './queries.ts';
 
@@ -16,7 +17,7 @@ type QuickAddProps = {
 };
 
 /** One tap, type, Enter. The field stays active for the next task. */
-export function QuickAdd({ label = 'Neue Aufgabe', focused = false, ...task }: QuickAddProps) {
+export function QuickAdd({ label = t('task.new'), focused = false, ...task }: QuickAddProps) {
   const input = useRef<HTMLInputElement>(null);
   const { mutate, error, isPending } = useMutation({
     mutationFn: (title: string) => createTask({ ...task, title }),
@@ -50,7 +51,7 @@ export function QuickAdd({ label = 'Neue Aufgabe', focused = false, ...task }: Q
           className="min-h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-secondary"
         />
       </form>
-      {error && <ErrorMessage>{errorText(error)} Dein Text steht noch im Feld.</ErrorMessage>}
+      {error && <ErrorMessage>{`${errorText(error)} ${t('task.textKept')}`}</ErrorMessage>}
     </>
   );
 }

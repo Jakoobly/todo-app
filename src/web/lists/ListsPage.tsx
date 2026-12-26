@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { Button } from '../ui/Button.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
@@ -31,22 +32,22 @@ export function ListsPage() {
 
   return (
     <Page
-      title="Listen"
+      title={t('nav.lists')}
       action={
         <Button variant="plain" onClick={() => setOpen('new')}>
-          <Plus aria-hidden size={20} /> Neue Liste
+          <Plus aria-hidden size={20} /> {t('lists.new')}
         </Button>
       }
     >
       <div className="rows rows-after-icon mb-6 rounded-card bg-surface shadow-card md:hidden">
-        <LinkRow to="/zugewiesen" icon={UserCheck} label="Mir zugewiesen" />
-        <LinkRow to="/markiert" icon={Bookmark} label="Markiert" />
+        <LinkRow to="/zugewiesen" icon={UserCheck} label={t('nav.assigned')} />
+        <LinkRow to="/markiert" icon={Bookmark} label={t('nav.flagged')} />
       </div>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {data?.length === 0 && (
-        <EmptyState icon={ListIcon} title="Noch keine Liste">
-          Lege eine an, um Aufgaben zu sammeln.
+        <EmptyState icon={ListIcon} title={t('lists.empty')}>
+          {t('lists.emptyText')}
         </EmptyState>
       )}
       {data && (
@@ -64,24 +65,26 @@ export function ListsPage() {
       <div className="mt-6 flex flex-wrap gap-2">
         {data && data.length > 0 && (
           <Button variant="plain" onClick={() => setOpen('group')}>
-            <FolderPlus aria-hidden size={18} /> Neue Gruppe
+            <FolderPlus aria-hidden size={18} /> {t('lists.newGroup')}
           </Button>
         )}
         {data && data.length + groups.length > 1 && (
           <Button variant="plain" onClick={() => setOpen('order')}>
-            <ArrowUpDown aria-hidden size={18} /> Sortieren
+            <ArrowUpDown aria-hidden size={18} /> {t('lists.sort')}
           </Button>
         )}
         <Link
           to="/papierkorb"
           className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 hover:bg-subtle"
         >
-          <Trash2 aria-hidden size={18} /> Papierkorb
+          <Trash2 aria-hidden size={18} /> {t('trash.title')}
         </Link>
       </div>
 
-      {open === 'new' && <ListNameSheet title="Neue Liste" save={createList} onClose={close} />}
-      {open === 'group' && <ListNameSheet title="Neue Gruppe" save={createGroup} onClose={close} />}
+      {open === 'new' && <ListNameSheet title={t('lists.new')} save={createList} onClose={close} />}
+      {open === 'group' && (
+        <ListNameSheet title={t('lists.newGroup')} save={createGroup} onClose={close} />
+      )}
       {open === 'order' && data && (
         <OrderSheet
           items={data.map(({ id, name, groupId }) => ({ id, title: name, headingId: groupId }))}

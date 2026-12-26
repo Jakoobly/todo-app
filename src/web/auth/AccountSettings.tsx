@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { meSchema, passwordMaxLength, passwordMinLength } from '../../shared/account.ts';
 import { api, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { FormSheet } from '../ui/FormSheet.tsx';
 import { List, ListRow } from '../ui/ListRow.tsx';
@@ -19,27 +20,32 @@ export function AccountSettings() {
 
   return (
     <section>
-      <h2 className="mb-2 text-sm text-secondary">Konto</h2>
+      <h2 className="mb-2 text-sm text-secondary">{t('account.title')}</h2>
       <List>
-        <ListRow title="Name" detail={me.name} onOpen={() => setSheet('name')} />
-        <ListRow title="Passwort ändern" onOpen={() => setSheet('password')} />
+        <ListRow title={t('common.name')} detail={me.name} onOpen={() => setSheet('name')} />
+        <ListRow title={t('account.changePassword')} onOpen={() => setSheet('password')} />
         {me.twoFactorEnabled ? (
-          <ListRow title="Zweiter Faktor" detail="Eingerichtet" />
+          <ListRow title={t('account.secondFactor')} detail={t('account.secondFactorOn')} />
         ) : (
           <ListRow
-            title="Zweiter Faktor"
-            detail="Schützt dein Konto zusätzlich mit einem Code"
+            title={t('account.secondFactor')}
+            detail={t('account.secondFactorOff')}
             onOpen={() => setSheet('two-factor')}
           />
         )}
-        <ListRow title="Abmelden" detail={me.email} plain onOpen={() => signOut.mutate()} />
+        <ListRow
+          title={t('auth.signOut')}
+          detail={me.email}
+          plain
+          onOpen={() => signOut.mutate()}
+        />
       </List>
       {signOut.error && <ErrorMessage>{errorText(signOut.error)}</ErrorMessage>}
 
       {sheet === 'name' && <NameSheet name={me.name} onClose={close} />}
       {sheet === 'password' && <PasswordSheet email={me.email} onClose={close} />}
       {sheet === 'two-factor' && !me.twoFactorEnabled && (
-        <Sheet open title="Zweiter Faktor" onClose={close}>
+        <Sheet open title={t('account.secondFactor')} onClose={close}>
           <TwoFactorSetup />
         </Sheet>
       )}
@@ -50,7 +56,7 @@ export function AccountSettings() {
 function NameSheet({ name, onClose }: { name: string; onClose: () => void }) {
   return (
     <FormSheet
-      title="Name"
+      title={t('common.name')}
       onClose={onClose}
       save={async (text) => {
         const me = await api('/me', meSchema, { method: 'PATCH', body: { name: text('name') } });
@@ -58,7 +64,7 @@ function NameSheet({ name, onClose }: { name: string; onClose: () => void }) {
       }}
     >
       <TextField
-        label="Name"
+        label={t('common.name')}
         name="name"
         defaultValue={name}
         autoComplete="name"
@@ -72,7 +78,7 @@ function NameSheet({ name, onClose }: { name: string; onClose: () => void }) {
 function PasswordSheet({ email, onClose }: { email: string; onClose: () => void }) {
   return (
     <FormSheet
-      title="Passwort"
+      title={t('auth.password')}
       onClose={onClose}
       save={(text) =>
         api('/me/password', z.unknown(), {
@@ -84,18 +90,18 @@ function PasswordSheet({ email, onClose }: { email: string; onClose: () => void 
       {/* Tells password managers which account the new password belongs to. */}
       <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
       <TextField
-        label="Aktuelles Passwort"
+        label={t('account.currentPassword')}
         name="current"
         type="password"
         autoComplete="current-password"
         required
       />
       <TextField
-        label="Neues Passwort"
+        label={t('account.newPassword')}
         name="new"
         type="password"
         autoComplete="new-password"
-        hint={`Mindestens ${passwordMinLength} Zeichen. Andere Geräte werden abgemeldet.`}
+        hint={t('account.newPasswordHint', { min: passwordMinLength })}
         minLength={passwordMinLength}
         maxLength={passwordMaxLength}
         required

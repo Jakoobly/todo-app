@@ -19,9 +19,7 @@ import {
 
 type Options = { db: Database; appUrl: string; logEvent: LogEvent };
 
-const invalid = 'Bitte prüfe deine Angaben';
 const linkSchema = z.object({ token: tokenSchema });
-const invalidLink = 'Dieser Link ist ungültig. Prüfe, ob du ihn vollständig kopiert hast.';
 
 export function createSharingRoutes({ db, appUrl, logEvent }: Options) {
   const app = new Hono<AppEnv>();
@@ -29,14 +27,14 @@ export function createSharingRoutes({ db, appUrl, logEvent }: Options) {
   app.get('/people', (c) => c.json(listContacts(db, c.get('user').id)));
 
   app.post('/lists/:id/members', async (c) => {
-    const input = await readBody(c, addMemberSchema, invalid);
+    const input = await readBody(c, addMemberSchema, 'checkInput');
     addMember(db, c.get('user').id, c.req.param('id'), input);
     logEvent('list.member-added', { userId: c.get('user').id });
     return c.json({ ok: true }, 201);
   });
 
   app.patch('/lists/:id/members/:userId', async (c) => {
-    const { role } = await readBody(c, changeRoleSchema, invalid);
+    const { role } = await readBody(c, changeRoleSchema, 'checkInput');
     const { id, userId } = c.req.param();
     changeRole(db, c.get('user').id, id, { userId, role });
     logEvent('list.role-changed', { userId: c.get('user').id });
@@ -53,7 +51,7 @@ export function createSharingRoutes({ db, appUrl, logEvent }: Options) {
   app.get('/lists/:id/link', (c) => c.json(findShareLink(db, c.get('user').id, c.req.param('id'))));
 
   app.post('/lists/:id/link', async (c) => {
-    const { role } = await readBody(c, changeRoleSchema, invalid);
+    const { role } = await readBody(c, changeRoleSchema, 'checkInput');
     const link = createShareLink(db, c.get('user').id, { listId: c.req.param('id'), role, appUrl });
     logEvent('list.link-created', { userId: c.get('user').id });
     return c.json(link, 201);
@@ -66,12 +64,12 @@ export function createSharingRoutes({ db, appUrl, logEvent }: Options) {
   });
 
   app.post('/share-links/check', async (c) => {
-    const { token } = await readBody(c, linkSchema, invalidLink);
+    const { token } = await readBody(c, linkSchema, 'linkInvalid');
     return c.json(previewShareLink(db, c.get('user').id, token));
   });
 
   app.post('/share-links/join', async (c) => {
-    const { token } = await readBody(c, linkSchema, invalidLink);
+    const { token } = await readBody(c, linkSchema, 'linkInvalid');
     const joined = joinByLink(db, c.get('user').id, token);
     logEvent('list.joined', { userId: c.get('user').id });
     return c.json(joined);

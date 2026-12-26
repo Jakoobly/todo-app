@@ -1,22 +1,23 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
+import { t } from '../i18n/language.ts';
 import { Segmented } from '../ui/Segmented.tsx';
-import { applyTheme, currentTheme, type Theme } from './theme.ts';
+import { applyTheme, currentTheme, type Theme, themes } from './theme.ts';
 
-const options = [
-  { value: 'system', label: 'System', Icon: Monitor },
-  { value: 'light', label: 'Hell', Icon: Sun },
-  { value: 'dark', label: 'Dunkel', Icon: Moon },
-] as const;
+const icons = { system: Monitor, light: Sun, dark: Moon };
 
 export function ThemePicker() {
   const [theme, setTheme] = useState<Theme>(currentTheme);
 
   return (
     <Segmented
-      legend="Darstellung"
+      legend={t('settings.appearance')}
       name="theme"
-      options={options}
+      options={themes.map((option) => ({
+        value: option,
+        label: t(`settings.${option}`),
+        Icon: icons[option],
+      }))}
       value={theme}
       onChange={(value) => {
         applyTheme(value);

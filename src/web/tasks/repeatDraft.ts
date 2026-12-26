@@ -1,6 +1,6 @@
 import type { Repeat } from '../../shared/repeat.ts';
-
-export const weekdayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+import { weekdayNames } from '../i18n/dates.ts';
+import { t } from '../i18n/language.ts';
 
 /** A repetition as form fields. An empty unit means that the task does not repeat. */
 export type RepeatDraft = {
@@ -36,16 +36,11 @@ export function repeatOf(draft: RepeatDraft): Repeat | null {
   };
 }
 
-const texts = {
-  day: ['Täglich', 'Tage'],
-  week: ['Wöchentlich', 'Wochen'],
-  month: ['Monatlich', 'Monate'],
-  year: ['Jährlich', 'Jahre'],
-};
-
 /** "Täglich" or "Alle 2 Wochen (Di, Fr)". */
 export function repeatText({ unit, every, weekdays }: Repeat): string {
-  const [always, plural] = texts[unit];
-  const days = weekdays.map((day) => weekdayNames[day - 1]).join(', ');
-  return (every === 1 ? always : `Alle ${every} ${plural}`) + (days && ` (${days})`);
+  const names = weekdayNames();
+  const days = weekdays.map((day) => names[day - 1]).join(', ');
+  const text =
+    every === 1 ? t(`repeat.always.${unit}`) : t(`repeat.every.${unit}`, { number: every });
+  return text + (days && ` (${days})`);
 }

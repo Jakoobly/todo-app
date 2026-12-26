@@ -55,14 +55,9 @@ export function requireRole(
     .from(lists)
     .where(and(eq(lists.id, listId), accessibleTo(userId)))
     .get();
-  if (!found?.role) throw new Problem(404, 'Diese Liste gibt es nicht mehr');
+  if (!found?.role) throw new Problem(404, 'listGone');
   if (rank[found.role] < rank[needed]) {
-    throw new Problem(
-      403,
-      needed === 'owner'
-        ? 'Das darf nur, wem die Liste gehört'
-        : 'Du darfst diese Liste nur ansehen',
-    );
+    throw new Problem(403, needed === 'owner' ? 'ownerOnly' : 'viewOnly');
   }
   return found.role;
 }
@@ -136,7 +131,7 @@ export const listLists = (db: Connection, userId: string): List[] => selectLists
 
 function getList(db: Connection, userId: string, listId: string): List {
   const [list] = selectLists(db, userId, eq(lists.id, listId));
-  if (!list) throw new Problem(404, 'Diese Liste gibt es nicht mehr');
+  if (!list) throw new Problem(404, 'listGone');
   return list;
 }
 

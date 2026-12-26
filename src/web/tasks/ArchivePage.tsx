@@ -3,6 +3,7 @@ import { CircleCheck } from 'lucide-react';
 import type { Task } from '../../shared/tasks.ts';
 import { localDate } from '../../shared/urgency.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { Button } from '../ui/Button.tsx';
 import { EmptyState, ErrorMessage, Loading } from '../ui/Feedback.tsx';
@@ -24,12 +25,12 @@ export function ArchivePage() {
   const tasks = data?.pages.flatMap((page) => page.tasks) ?? [];
 
   return (
-    <Page title="Erledigt">
+    <Page title={t('nav.done')}>
       {isPending && <Loading />}
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {data && tasks.length === 0 && (
-        <EmptyState icon={CircleCheck} title="Noch nichts erledigt">
-          Abgehakte Aufgaben landen hier und lassen sich wieder öffnen.
+        <EmptyState icon={CircleCheck} title={t('views.doneEmpty')}>
+          {t('views.doneEmptyText')}
         </EmptyState>
       )}
       <div className="space-y-6">
@@ -45,7 +46,7 @@ export function ArchivePage() {
             disabled={isFetchingNextPage}
             onClick={() => void fetchNextPage()}
           >
-            Mehr anzeigen
+            {t('common.showMore')}
           </Button>
         )}
       </div>

@@ -15,19 +15,21 @@ import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Celebration } from '../ui/Celebration.tsx';
 import { QuestionDialog } from '../ui/Question.tsx';
 import { Toast } from '../ui/Toast.tsx';
+import { useLanguage, t } from '../i18n/language.ts';
+import type { WebText } from '../i18n/texts.ts';
 import { Notices } from '../pwa/Notices.tsx';
 import { activeIndex, type Direction, directionOf } from './navigation.ts';
 
-type NavigationItem = { to: string; label: string; Icon: LucideIcon };
+type NavigationItem = { to: string; label: WebText; Icon: LucideIcon };
 
-const today = { to: '/heute', label: 'Heute', Icon: Sun };
-const planned = { to: '/geplant', label: 'Geplant', Icon: CalendarDays };
-const assigned = { to: '/zugewiesen', label: 'Mir zugewiesen', Icon: UserCheck };
-const flagged = { to: '/markiert', label: 'Markiert', Icon: Bookmark };
-const lists = { to: '/listen', label: 'Listen', Icon: List };
-const done = { to: '/erledigt', label: 'Erledigt', Icon: CircleCheck };
-const search = { to: '/suche', label: 'Suche', Icon: Search };
-const settings = { to: '/einstellungen', label: 'Einstellungen', Icon: Settings };
+const today: NavigationItem = { to: '/heute', label: 'nav.today', Icon: Sun };
+const planned: NavigationItem = { to: '/geplant', label: 'nav.planned', Icon: CalendarDays };
+const assigned: NavigationItem = { to: '/zugewiesen', label: 'nav.assigned', Icon: UserCheck };
+const flagged: NavigationItem = { to: '/markiert', label: 'nav.flagged', Icon: Bookmark };
+const lists: NavigationItem = { to: '/listen', label: 'nav.lists', Icon: List };
+const done: NavigationItem = { to: '/erledigt', label: 'nav.done', Icon: CircleCheck };
+const search: NavigationItem = { to: '/suche', label: 'nav.search', Icon: Search };
+const settings: NavigationItem = { to: '/einstellungen', label: 'nav.settings', Icon: Settings };
 
 const sidebarItems: NavigationItem[] = [
   today,
@@ -46,7 +48,7 @@ const tabItems: NavigationItem[] = [
   planned,
   lists,
   search,
-  { ...settings, label: 'Mehr', Icon: Ellipsis },
+  { ...settings, label: 'nav.more', Icon: Ellipsis },
 ];
 
 /** Which way the pages move. Remembers the page before the current one. */
@@ -89,7 +91,7 @@ function Sidebar({ items, path }: NavigationProps) {
             className="flex min-h-11 items-center gap-3 rounded-control px-3 text-secondary transition-colors duration-300 hover:text-primary aria-[current]:font-medium aria-[current]:text-primary"
           >
             <Icon aria-hidden size={20} strokeWidth={1.75} />
-            {label}
+            {t(label)}
           </Link>
         </li>
       ))}
@@ -117,7 +119,7 @@ function TabBar({ items, path }: NavigationProps) {
             className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-secondary transition-colors duration-300 aria-[current]:text-primary"
           >
             <Icon aria-hidden size={22} strokeWidth={1.75} />
-            {label}
+            {t(label)}
           </Link>
         </li>
       ))}
@@ -126,6 +128,8 @@ function TabBar({ items, path }: NavigationProps) {
 }
 
 export function AppLayout() {
+  // Everything around the page changes together with the language.
+  useLanguage();
   const { pathname } = useLocation();
   const direction = useDirection(pathname);
   return (
@@ -134,12 +138,12 @@ export function AppLayout() {
         href="#inhalt"
         className="fixed top-2 left-2 z-20 -translate-y-20 rounded-control bg-primary px-4 py-2.5 text-canvas focus:translate-y-0"
       >
-        Zum Inhalt springen
+        {t('nav.skip')}
       </a>
 
       <div className="stage pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex">
         <nav
-          aria-label="Hauptnavigation"
+          aria-label={t('nav.main')}
           className="sticky top-0 hidden h-dvh w-62 shrink-0 overflow-y-auto border-r border-line p-3 md:block"
         >
           <p className="px-3 pt-3 pb-4 text-lg font-bold tracking-tight">To-dos</p>
@@ -159,7 +163,7 @@ export function AppLayout() {
       </div>
 
       <nav
-        aria-label="Hauptnavigation"
+        aria-label={t('nav.main')}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <TabBar items={tabItems} path={pathname} />

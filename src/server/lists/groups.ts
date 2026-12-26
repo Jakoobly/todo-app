@@ -23,14 +23,14 @@ const own = (userId: string, id: string) =>
 /** Groups of others look like groups that do not exist. */
 export function requireGroup(db: Connection, userId: string, id: string) {
   if (!db.select().from(listGroups).where(own(userId, id)).get()) {
-    throw new Problem(404, 'Diese Gruppe gibt es nicht mehr');
+    throw new Problem(404, 'groupGone');
   }
 }
 
 export function createGroup(db: Database, userId: string, name: string): Group[] {
   return db.transaction((tx) => {
     if (listGroupsOf(tx, userId).length >= maxGroups) {
-      throw new Problem(409, `Mehr als ${maxGroups} Gruppen gehen nicht`);
+      throw new Problem(409, 'tooManyGroups', { max: maxGroups });
     }
     const position = sql`(select coalesce(max(position), 0) + 1 from list_groups where user_id = ${userId})`;
     tx.insert(listGroups).values({ userId, name, position }).run();

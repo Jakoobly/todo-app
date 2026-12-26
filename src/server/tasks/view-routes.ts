@@ -12,6 +12,7 @@ import {
   listToday,
   searchTasks,
 } from './views.ts';
+import { translate } from '../i18n/translate.ts';
 
 const viewSchema = z.object({ timeZone: timeZoneSchema });
 const searchSchema = z.object({
@@ -30,14 +31,14 @@ export function createViewRoutes({ db }: { db: Database }) {
   ] as const) {
     app.get(path, (c) => {
       const input = viewSchema.safeParse(c.req.query());
-      if (!input.success) return c.json({ error: 'Unbekannte Zeitzone' }, 400);
+      if (!input.success) return c.json({ error: translate(c, 'timeZoneUnknown') }, 400);
       return c.json(list(db, c.get('user').id, input.data.timeZone));
     });
   }
 
   app.get('/today/done', (c) => {
     const input = viewSchema.safeParse(c.req.query());
-    if (!input.success) return c.json({ error: 'Unbekannte Zeitzone' }, 400);
+    if (!input.success) return c.json({ error: translate(c, 'timeZoneUnknown') }, 400);
     return c.json({ count: countDoneToday(db, c.get('user').id, input.data.timeZone) });
   });
 
@@ -47,9 +48,9 @@ export function createViewRoutes({ db }: { db: Database }) {
 
   app.get('/search', (c) => {
     const input = searchSchema.safeParse(c.req.query());
-    if (!input.success) return c.json({ error: 'Der Suchtext ist zu lang' }, 400);
+    if (!input.success) return c.json({ error: translate(c, 'searchTooLong') }, 400);
     const userId = c.get('user').id;
-    if (searches.isBlocked(userId)) return c.json({ error: 'Zu viele Anfragen' }, 429);
+    if (searches.isBlocked(userId)) return c.json({ error: translate(c, 'tooManyRequests') }, 429);
     searches.record(userId);
     return c.json(searchTasks(db, userId, { text: input.data.q, archive: input.data.archive }));
   });

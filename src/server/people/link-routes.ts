@@ -12,8 +12,10 @@ import { createRateLimiter } from '../auth/rate-limit.ts';
 import type { AppEnv, LogEvent } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
 import { accounts, sessions } from '../db/schema.ts';
-import { findUsableLink, LinkError, redeemLink } from './links.ts';
+import { Problem } from '../problem.ts';
+import { findUsableLink, redeemLink } from './links.ts';
 import { findPerson } from './people.ts';
+import { translate } from '../i18n/translate.ts';
 
 type Options = { auth: Auth; db: Database; logEvent: LogEvent };
 
@@ -23,7 +25,7 @@ export function createLinkRoutes({ auth, db, logEvent }: Options) {
   const attempts = createRateLimiter({ max: 60, windowMs: 60_000 });
 
   app.use('/links/*', async (c, next) => {
-    if (attempts.isBlocked('all')) return c.json({ error: 'Zu viele Versuche' }, 429);
+    if (attempts.isBlocked('all')) return c.json({ error: translate(c, 'tooManyAttempts') }, 429);
     attempts.record('all');
     return next();
   });
@@ -39,16 +41,17 @@ export function createLinkRoutes({ auth, db, logEvent }: Options) {
 
   app.post('/links/accept', async (c) => {
     const input = acceptInvitationSchema.safeParse(await c.req.json().catch(() => null));
-    if (!input.success) return c.json({ error: 'Bitte fülle alle Felder richtig aus' }, 400);
+    if (!input.success) return c.json({ error: translate(c, 'fieldsInvalid') }, 400);
     const { token, name, email, password } = input.data;
 
     return answer(c, async () => {
       // Checked before the costly hash, and again inside the transaction.
       findUsableLink(db, token);
       const passwordHash = await hashPassword(password);
+      const listName = translate(c, 'firstList');
       const userId = db.transaction((tx) => {
         redeemLink(tx, token, 'invitation');
-        return insertAccount(tx, { name, email, role: 'member', passwordHash });
+        return insertAccount(tx, { name, email, role: 'member', passwordHash, listName });
       });
       logEvent('invitation.accepted', { userId });
 
@@ -66,7 +69,7 @@ export function createLinkRoutes({ auth, db, logEvent }: Options) {
 
   app.post('/links/reset', async (c) => {
     const input = resetPasswordSchema.safeParse(await c.req.json().catch(() => null));
-    if (!input.success) return c.json({ error: 'Das Passwort ist zu kurz oder zu lang' }, 400);
+    if (!input.success) return c.json({ error: translate(c, 'passwordLength') }, 400);
     const { token, password } = input.data;
 
     return answer(c, async () => {
@@ -74,7 +77,7 @@ export function createLinkRoutes({ auth, db, logEvent }: Options) {
       const passwordHash = await hashPassword(password);
       const userId = db.transaction((tx) => {
         const link = redeemLink(tx, token, 'password-reset');
-        if (!link.userId) throw new LinkError('Dieser Link ist ungültig.');
+        if (!link.userId) throw new Problem(410, 'linkInvalid');
         tx.update(accounts)
           .set({ password: passwordHash })
           .where(and(eq(accounts.userId, link.userId), eq(accounts.providerId, 'credential')))
@@ -90,13 +93,12 @@ export function createLinkRoutes({ auth, db, logEvent }: Options) {
   return app;
 }
 
-/** Turns the expected problems into messages; everything else stays a server error. */
+/** A taken address is an expected problem here; everything else is passed on. */
 async function answer(c: Context<AppEnv>, action: () => object | Promise<object>) {
   try {
     return c.json(await action());
   } catch (error) {
-    if (error instanceof LinkError) return c.json({ error: error.message }, 410);
-    if (error instanceof EmailTakenError) return c.json({ error: error.message }, 409);
+    if (error instanceof EmailTakenError) throw new Problem(409, 'emailTaken');
     throw error;
   }
 }

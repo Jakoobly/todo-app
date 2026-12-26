@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { createContext, type ReactNode, use, useEffect, useId, useRef, useState } from 'react';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 import { ErrorMessage } from './Feedback.tsx';
@@ -70,18 +71,18 @@ export function FormSheet({ title, onClose, save, children, extras }: FormSheetP
       <LeaveContext value={leave}>{extras}</LeaveContext>
       <Dialog
         open={next !== undefined}
-        title="Änderungen verwerfen?"
+        title={t('form.discardTitle')}
         onClose={stay}
         actions={
           <>
-            <Button onClick={stay}>Weiter bearbeiten</Button>
+            <Button onClick={stay}>{t('form.keepEditing')}</Button>
             <Button variant="danger" onClick={next?.go}>
-              Verwerfen
+              {t('form.discard')}
             </Button>
           </>
         }
       >
-        Deine Eingaben sind noch nicht gespeichert.
+        {t('form.discardText')}
       </Dialog>
     </Sheet>
   );

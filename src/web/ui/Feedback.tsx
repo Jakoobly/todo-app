@@ -1,5 +1,6 @@
 import { CircleAlert, LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { t } from '../i18n/language.ts';
 import { Button } from './Button.tsx';
 
 type EmptyStateProps = { icon: LucideIcon; title: string; children: ReactNode };
@@ -24,12 +25,12 @@ export function ErrorMessage({ children, onRetry }: ErrorMessageProps) {
     >
       <CircleAlert aria-hidden size={20} className="shrink-0 text-danger" />
       <p className="min-w-0 flex-1">{children}</p>
-      {onRetry && <Button onClick={onRetry}>Erneut versuchen</Button>}
+      {onRetry && <Button onClick={onRetry}>{t('common.tryAgain')}</Button>}
     </div>
   );
 }
 
-export function Loading({ label = 'Wird geladen …' }: { label?: string }) {
+export function Loading({ label = t('common.loading') }: { label?: string }) {
   return (
     <output className="flex items-center justify-center gap-2 py-8 text-secondary">
       <LoaderCircle aria-hidden size={20} className="animate-spin" />

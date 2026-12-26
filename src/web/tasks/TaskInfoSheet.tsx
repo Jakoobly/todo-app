@@ -2,12 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Status, Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
 import { useMe } from '../auth/me.ts';
+import { t } from '../i18n/language.ts';
 import { listsQuery } from '../lists/queries.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
 import { dueText } from './dueText.ts';
-import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
+import { priorityLabel, statusLabel, statusOptions } from './labels.ts';
 import { TaskExtras } from './TaskExtras.tsx';
 import { updateTask } from './queries.ts';
 import { repeatText } from './repeatDraft.ts';
@@ -21,20 +22,20 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
   const members = lists.find(({ id }) => id === task.listId)?.members ?? [];
   const isMine = task.assigneeId === me.id;
   const facts = [
-    ['Zuständig', members.find(({ id }) => id === task.assigneeId)?.name],
-    ['Termin', task.due && dueText(task.due)],
-    ['Wiederholung', task.repeat && repeatText(task.repeat)],
-    ['Status', !isMine && statusLabels[task.status]],
-    ['Wartet auf', task.after.map(({ title }) => title).join(', ')],
-    ['Priorität', task.priority !== 'none' && priorityLabels[task.priority]],
-    ['Tags', task.tags.map((tag) => `#${tag}`).join(' ')],
-    ['Markiert', task.flagged && 'Ja'],
-    ['Notizen', task.notes],
-    ['Ort', task.place],
+    [t('task.assignee'), members.find(({ id }) => id === task.assigneeId)?.name],
+    [t('task.due'), task.due && dueText(task.due)],
+    [t('repeat.title'), task.repeat && repeatText(task.repeat)],
+    [t('task.status'), !isMine && statusLabel(task.status)],
+    [t('task.waitsFor'), task.after.map(({ title }) => title).join(', ')],
+    [t('task.priority'), task.priority !== 'none' && priorityLabel(task.priority)],
+    [t('task.tags'), task.tags.map((tag) => `#${tag}`).join(' ')],
+    [t('nav.flagged'), task.flagged && t('common.yes')],
+    [t('task.notes'), task.notes],
+    [t('task.place'), task.place],
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));
 
   return (
-    <Sheet open title="Details" onClose={onClose}>
+    <Sheet open title={t('task.details')} onClose={onClose}>
       <p className="px-1 text-lg font-semibold wrap-anywhere">{task.title}</p>
       {isMine && <StatusChoice task={task} />}
       {facts.length > 0 && (
@@ -49,9 +50,7 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
       )}
       <TaskExtras task={task} />
       <p className="px-1 text-sm text-secondary">
-        {isMine
-          ? 'Du bist zuständig und darfst den Status ändern, sonst nur ansehen.'
-          : 'Du darfst diese Liste nur ansehen.'}
+        {isMine ? t('task.viewOnlyAssigned') : t('task.viewOnly')}
       </p>
     </Sheet>
   );
@@ -66,9 +65,9 @@ function StatusChoice({ task }: { task: Task }) {
   return (
     <>
       <Segmented
-        legend="Status"
+        legend={t('task.status')}
         name="status"
-        options={optionsOf(statusLabels)}
+        options={statusOptions()}
         value={isPending ? variables : saved}
         onChange={(status) => mutate(status)}
       />

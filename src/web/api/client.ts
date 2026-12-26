@@ -1,6 +1,5 @@
 import type { z } from 'zod';
-
-const fallback = 'Das hat nicht geklappt. Versuche es noch einmal.';
+import { currentLanguage, t } from '../i18n/language.ts';
 
 export class ApiError extends Error {
   override name = 'ApiError';
@@ -17,9 +16,14 @@ type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown };
 
 /** Files are sent as a form, everything else as JSON. */
 function contentOf(body: unknown): RequestInit {
-  if (body === undefined) return {};
-  if (body instanceof FormData) return { body };
-  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  // The server answers in this language.
+  const headers = { 'Accept-Language': currentLanguage() };
+  if (body === undefined) return { headers };
+  if (body instanceof FormData) return { headers, body };
+  return {
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
 }
 
 /** Calls the API and checks the answer. The message of an ApiError can be shown as it is. */
@@ -29,7 +33,7 @@ export async function api<T extends z.ZodType>(
   { method = 'GET', body }: Options = {},
 ): Promise<z.infer<T>> {
   const response = await fetch(`/api${path}`, { method, ...contentOf(body) }).catch(() => {
-    throw new ApiError(0, 'Keine Verbindung zum Server.');
+    throw new ApiError(0, t('errors.noServer'));
   });
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, messageOf(data, response.status));
@@ -37,12 +41,13 @@ export async function api<T extends z.ZodType>(
 }
 
 function messageOf(data: unknown, status: number): string {
-  if (status === 429) return 'Zu viele Versuche. Warte ein paar Minuten.';
+  if (status === 429) return t('errors.tooManyAttempts');
   // Our own endpoints use "error"; the sign-in library answers in English under "message".
   if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
     return data.error;
   }
-  return fallback;
+  return t('errors.fallback');
 }
 
-export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : fallback);
+export const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : t('errors.fallback');

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search, SearchX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Page } from '../layout/Page.tsx';
 import { EmptyState, ErrorMessage } from '../ui/Feedback.tsx';
 import { searchQuery } from './queries.ts';
@@ -25,14 +26,14 @@ export function SearchPage() {
   const results = words ? data : undefined;
 
   return (
-    <Page title="Suche">
+    <Page title={t('nav.search')}>
       <search className="mb-6 block">
         <div className="flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 field-ring">
           <Search aria-hidden size={20} className="shrink-0 text-secondary" />
           <input
             type="search"
-            aria-label="Suchen"
-            placeholder="Titel, Notizen, Ort oder Tag"
+            aria-label={t('views.searchField')}
+            placeholder={t('views.searchPlaceholder')}
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={200}
@@ -48,28 +49,27 @@ export function SearchPage() {
             onChange={(event) => setArchive(event.target.checked)}
             className="size-5 accent-primary outline-offset-2"
           />
-          Auch Erledigtes
+          {t('views.searchDone')}
         </label>
       </search>
       {error && words && (
         <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>
       )}
       <output className="sr-only">
-        {results && `${results.tasks.length}${results.hasMore ? ' oder mehr' : ''} Treffer`}
+        {results &&
+          (results.hasMore
+            ? t('views.searchCountMore', { number: results.tasks.length })
+            : t('views.searchCount', { count: results.tasks.length }))}
       </output>
       {results?.tasks.length === 0 && (
-        <EmptyState icon={SearchX} title="Nichts gefunden">
-          Versuche es mit einem Teil des Wortes{archive ? '' : ' oder nimm Erledigtes dazu'}.
+        <EmptyState icon={SearchX} title={t('views.searchEmpty')}>
+          {t(archive ? 'views.searchEmptyText' : 'views.searchEmptyTextOpen')}
         </EmptyState>
       )}
       {results && results.tasks.length > 0 && (
         <TaskList tasks={results.tasks} showList contains={archive ? 'all' : 'open'} />
       )}
-      {results?.hasMore && (
-        <p className="mt-3 text-sm text-secondary">
-          Es gibt noch mehr Treffer. Gib ein weiteres Wort ein.
-        </p>
-      )}
+      {results?.hasMore && <p className="mt-3 text-sm text-secondary">{t('views.searchMore')}</p>}
     </Page>
   );
 }

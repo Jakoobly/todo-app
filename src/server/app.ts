@@ -22,6 +22,7 @@ import { createViewRoutes } from './tasks/view-routes.ts';
 import { createTaskRoutes } from './tasks/routes.ts';
 import { createAdminRoutes } from './people/admin-routes.ts';
 import { createLinkRoutes } from './people/link-routes.ts';
+import { translate } from './i18n/translate.ts';
 
 type AppOptions = {
   /** Directory of the built web client. */
@@ -81,7 +82,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.route('/api', createArchiveRoutes({ db }));
   app.route('/api', createViewRoutes({ db }));
   if (pushProbe) app.route('/api/probe/push', pushProbe);
-  app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden' }, 404));
+  app.all('/api/*', (c) => c.json({ error: translate(c, 'notFound') }, 404));
 
   app.use(async (c, next) => {
     await next();
@@ -103,14 +104,14 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       if (error.status === 403) {
         logEvent('access.denied', { userId: c.get('user').id, path: c.req.path });
       }
-      return c.json({ error: error.message }, error.status);
+      return c.json({ error: translate(c, error.text, error.values) }, error.status);
     }
     if (error instanceof HTTPException && error.status < 500) {
-      return c.json({ error: 'Anfrage nicht möglich' }, error.status);
+      return c.json({ error: translate(c, 'requestRefused') }, error.status);
     }
     const errorId = randomUUID();
     logError(errorId, error);
-    return c.json({ error: 'Etwas ist schiefgelaufen', errorId }, 500);
+    return c.json({ error: translate(c, 'unexpected'), errorId }, 500);
   });
 
   return app;

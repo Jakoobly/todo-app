@@ -1,15 +1,16 @@
+import { t } from '../i18n/language.ts';
 import { FormSheet } from '../ui/FormSheet.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { addLink } from './queries.ts';
 
 export const LinkSheet = ({ taskId, onClose }: { taskId: string; onClose: () => void }) => (
   <FormSheet
-    title="Neuer Link"
+    title={t('attachments.newLink')}
     onClose={onClose}
     save={(text) => addLink(taskId, { url: text('url'), title: text('title') })}
   >
     <TextField
-      label="Adresse"
+      label={t('attachments.address')}
       name="url"
       inputMode="url"
       autoCapitalize="none"
@@ -20,6 +21,6 @@ export const LinkSheet = ({ taskId, onClose }: { taskId: string; onClose: () => 
       autoFocus
       required
     />
-    <TextField label="Titel (freiwillig)" name="title" maxLength={200} autoComplete="off" />
+    <TextField label={t('attachments.linkTitle')} name="title" maxLength={200} autoComplete="off" />
   </FormSheet>
 );

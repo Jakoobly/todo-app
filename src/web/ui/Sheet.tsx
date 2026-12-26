@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react';
+import { t } from '../i18n/language.ts';
 import { useModal } from './useModal.ts';
 import { useSheetDrag } from './useSheetDrag.ts';
 
@@ -51,7 +52,7 @@ export function Sheet({ open, title, onClose, children, reading, form }: SheetPr
         <header className="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-1 md:pt-2">
           {form && (
             <button type="button" onClick={onClose} className={`${action} justify-self-start`}>
-              Abbrechen
+              {t('common.cancel')}
             </button>
           )}
           <h2 id={titleId} className="col-start-2 truncate font-semibold">
@@ -64,7 +65,7 @@ export function Sheet({ open, title, onClose, children, reading, form }: SheetPr
               disabled={form.busy}
               className={`${action} justify-self-end font-semibold`}
             >
-              Sichern
+              {t('common.sheetSave')}
             </button>
           ) : (
             <button
@@ -72,7 +73,7 @@ export function Sheet({ open, title, onClose, children, reading, form }: SheetPr
               onClick={onClose}
               className={`${action} justify-self-end font-semibold`}
             >
-              Fertig
+              {t('common.close')}
             </button>
           )}
         </header>

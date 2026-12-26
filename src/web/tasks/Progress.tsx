@@ -1,8 +1,10 @@
 import type { Task } from '../../shared/tasks.ts';
+import { t } from '../i18n/language.ts';
 
 export const isGoal = ({ subtasks }: Task) => subtasks.total > 0;
 
-export const progressText = ({ done, total }: Task['subtasks']) => `${done} von ${total} erledigt`;
+export const progressText = ({ done, total }: Task['subtasks']) =>
+  t('task.progress', { done, total });
 
 /** Only a picture of the number that always stands next to it as text. */
 export const ProgressBar = ({ done, total }: Task['subtasks']) => (

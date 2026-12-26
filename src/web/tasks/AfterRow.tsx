@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { DetailRow } from '../ui/DetailRow.tsx';
 import { ErrorMessage, Loading } from '../ui/Feedback.tsx';
 import { candidatesQuery } from './queries.ts';
@@ -17,14 +18,14 @@ export function AfterRow({ task, value, onChange }: AfterRowProps) {
   const titles = options.filter(({ id }) => value.includes(id)).map(({ title }) => title);
 
   return (
-    <DetailRow icon={Lock} label="Erst nach" value={titles.join(', ')}>
+    <DetailRow icon={Lock} label={t('task.after')} value={titles.join(', ')}>
       {isPending && <Loading />}
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       {data && options.length === 0 && !isPending && (
-        <p className="text-sm text-secondary">In dieser Liste ist nichts anderes offen.</p>
+        <p className="text-sm text-secondary">{t('task.afterEmpty')}</p>
       )}
       <fieldset className="max-h-72 overflow-y-auto">
-        <legend className="sr-only">Erst nach</legend>
+        <legend className="sr-only">{t('task.after')}</legend>
         {options.map(({ id, title, goal }) => (
           <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
             <input

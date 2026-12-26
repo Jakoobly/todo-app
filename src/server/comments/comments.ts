@@ -46,7 +46,7 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
       .where(eq(comments.taskId, taskId))
       .get();
     if (existing && existing.total >= commentsPerTask) {
-      throw new Problem(409, `Mehr als ${commentsPerTask} Kommentare gehen nicht`);
+      throw new Problem(409, 'tooManyComments', { max: commentsPerTask });
     }
     touch(tx, taskId);
     tx.insert(comments).values({ taskId, authorId: userId, text }).run();
@@ -58,10 +58,10 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
 /** Only the author may touch a comment, and only while they can still edit the list. */
 function requireOwn(tx: Transaction, userId: string, commentId: string) {
   const comment = tx.select().from(comments).where(eq(comments.id, commentId)).get();
-  if (!comment) throw new Problem(404, 'Diesen Kommentar gibt es nicht mehr');
+  if (!comment) throw new Problem(404, 'commentGone');
   const task = requireTask(tx, userId, comment.taskId, 'edit');
   if (comment.authorId !== userId) {
-    throw new Problem(403, 'Du kannst nur eigene Kommentare ändern');
+    throw new Problem(403, 'ownCommentsOnly');
   }
   return { task, before: comment.text };
 }

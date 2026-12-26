@@ -3,6 +3,7 @@ import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Heading } from '../../shared/lists.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
@@ -10,16 +11,13 @@ import { ListNameSheet } from './ListNameSheet.tsx';
 
 type HeadingMenuProps = {
   heading: Heading;
-  /** "Gruppe" or "Abschnitt". */
-  kind: string;
-  /** Says that nothing inside is lost. */
-  hint: string;
+  kind: 'group' | 'section';
   rename: (name: string) => Promise<unknown>;
   remove: () => Promise<unknown>;
 };
 
 /** Renames or deletes a heading. What stands below it always stays. */
-export function HeadingMenu({ heading, kind, hint, rename, remove }: HeadingMenuProps) {
+export function HeadingMenu({ heading, kind, rename, remove }: HeadingMenuProps) {
   const [open, setOpen] = useState<'menu' | 'rename'>();
   const close = () => setOpen(undefined);
   const { mutate, error, isPending } = useMutation({ mutationFn: remove, onSuccess: close });
@@ -28,7 +26,7 @@ export function HeadingMenu({ heading, kind, hint, rename, remove }: HeadingMenu
     <>
       <Button
         variant="plain"
-        aria-label={`${kind} „${heading.name}“ bearbeiten`}
+        aria-label={t(`lists.${kind}.edit`, { name: heading.name })}
         aria-haspopup="dialog"
         onClick={() => setOpen('menu')}
       >
@@ -36,16 +34,21 @@ export function HeadingMenu({ heading, kind, hint, rename, remove }: HeadingMenu
       </Button>
       <Sheet open={open === 'menu'} title={heading.name} onClose={close}>
         <Button className="w-full" onClick={() => setOpen('rename')}>
-          <Pencil aria-hidden size={18} /> Umbenennen
+          <Pencil aria-hidden size={18} /> {t('common.rename')}
         </Button>
         <Button variant="danger" className="w-full" disabled={isPending} onClick={() => mutate()}>
-          <Trash2 aria-hidden size={18} /> {kind} löschen
+          <Trash2 aria-hidden size={18} /> {t(`lists.${kind}.delete`)}
         </Button>
-        <p className="px-1 text-center text-sm text-secondary">{hint}</p>
+        <p className="px-1 text-center text-sm text-secondary">{t(`lists.${kind}.hint`)}</p>
         {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       </Sheet>
       {open === 'rename' && (
-        <ListNameSheet title="Umbenennen" name={heading.name} save={rename} onClose={close} />
+        <ListNameSheet
+          title={t('common.rename')}
+          name={heading.name}
+          save={rename}
+          onClose={close}
+        />
       )}
     </>
   );

@@ -12,24 +12,21 @@ import {
 import { contactsSchema } from '../../shared/people.ts';
 import { api } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
+import { t } from '../i18n/language.ts';
 import { refreshAll } from './queries.ts';
 
-export const roleLabels: Record<ListRole, string> = {
-  owner: 'Besitz',
-  edit: 'Bearbeiten',
-  view: 'Nur ansehen',
-};
+export const roleLabel = (role: ListRole) => t(`role.${role}`);
 
 /** One short line for the overview. Empty for private lists. */
 export function sharedText({ role, members }: List): string {
   if (members.length < 2) return '';
   if (role === 'owner') {
-    return `Geteilt mit ${members
-      .slice(1)
-      .map(({ name }) => name)
-      .join(', ')}`;
+    const names = members.slice(1).map(({ name }) => name);
+    return t('sharing.with', { names: names.join(', ') });
   }
-  return `Von ${members[0]?.name}${role === 'view' ? ' · Nur ansehen' : ''}`;
+  return t(role === 'view' ? 'sharing.fromViewOnly' : 'sharing.from', {
+    name: members[0]?.name ?? '',
+  });
 }
 
 export const contactsQuery = queryOptions({

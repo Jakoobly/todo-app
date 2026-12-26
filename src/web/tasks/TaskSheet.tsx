@@ -17,6 +17,7 @@ import type { Member } from '../../shared/lists.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { localDate } from '../../shared/urgency.ts';
 import { errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { listsQuery } from '../lists/queries.ts';
 import { Button } from '../ui/Button.tsx';
 import { AfterRow } from './AfterRow.tsx';
@@ -30,7 +31,7 @@ import { TextField } from '../ui/TextField.tsx';
 import { TimeWheel } from '../ui/TimeWheel.tsx';
 import { changesOf, type Draft, draftOf } from './draft.ts';
 import { dateText, timeText } from './dueText.ts';
-import { optionsOf, priorityLabels, statusLabels } from './labels.ts';
+import { priorityLabel, priorityOptions, statusLabel, statusOptions } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
 import { RepeatRow } from './RepeatRow.tsx';
 import { TagsRow } from './TagsRow.tsx';
@@ -70,7 +71,7 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
 
   return (
     <FormSheet
-      title="Details"
+      title={t('task.details')}
       onClose={onClose}
       save={save}
       extras={
@@ -83,14 +84,14 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
             onClick={() => remove.mutate()}
           >
             <Trash2 aria-hidden size={18} />{' '}
-            {isGoal(current) ? 'Ziel mit Untertickets löschen' : 'Aufgabe löschen'}
+            {isGoal(current) ? t('task.deleteGoal') : t('task.delete')}
           </Button>
           {remove.error && <ErrorMessage>{errorText(remove.error)}</ErrorMessage>}
         </>
       }
     >
       <TextField
-        label="Titel"
+        label={t('task.title')}
         name="title"
         value={draft.title}
         onChange={(event) => change({ title: event.target.value })}
@@ -112,11 +113,11 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
       </DetailGroup>
       <DetailGroup>
         {members.length > 1 && <AssigneeRow draft={draft} change={change} members={members} />}
-        <DetailRow icon={CircleDashed} label="Status" value={statusLabels[draft.status]}>
+        <DetailRow icon={CircleDashed} label={t('task.status')} value={statusLabel(draft.status)}>
           <Segmented
-            legend="Status"
+            legend={t('task.status')}
             name="status"
-            options={optionsOf(statusLabels)}
+            options={statusOptions()}
             value={draft.status}
             onChange={(status) => change({ status })}
           />
@@ -127,13 +128,13 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
         )}
         <DetailRow
           icon={Flag}
-          label="Priorität"
-          value={draft.priority === 'none' ? '' : priorityLabels[draft.priority]}
+          label={t('task.priority')}
+          value={draft.priority === 'none' ? '' : priorityLabel(draft.priority)}
         >
           <Segmented
-            legend="Priorität"
+            legend={t('task.priority')}
             name="priority"
-            options={optionsOf(priorityLabels)}
+            options={priorityOptions()}
             value={draft.priority}
             onChange={(priority) => change({ priority })}
           />
@@ -141,16 +142,16 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
         {!task.parent && sections.length > 0 && (
           <DetailRow
             icon={Rows3}
-            label="Abschnitt"
+            label={t('task.section')}
             value={sections.find(({ id }) => id === draft.sectionId)?.name ?? ''}
           >
             <Select
-              label="Abschnitt"
+              label={t('task.section')}
               name="sectionId"
               value={draft.sectionId}
               onChange={(event) => change({ sectionId: event.target.value })}
             >
-              <option value="">Ohne Abschnitt</option>
+              <option value="">{t('task.noSection')}</option>
               {sections.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
@@ -161,15 +162,15 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
         )}
         {/* A subtask stays in the list of its goal. */}
         {!task.parent && (
-          <DetailRow icon={ListIcon} label="Liste" value={list?.name ?? ''}>
+          <DetailRow icon={ListIcon} label={t('task.list')} value={list?.name ?? ''}>
             <Select
-              label="Liste"
+              label={t('task.list')}
               name="listId"
               value={draft.listId}
               onChange={(event) => change({ listId: event.target.value, sectionId: '' })}
             >
               {/* Until the lists are loaded, the field needs an entry for its value. */}
-              {lists.length === 0 && <option value={draft.listId}>Wird geladen …</option>}
+              {lists.length === 0 && <option value={draft.listId}>{t('common.loading')}</option>}
               {targets.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
@@ -182,7 +183,7 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
       <DetailGroup>
         <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4">
           <Bookmark aria-hidden size={20} className="shrink-0 text-secondary" />
-          <span className="flex-1">Markiert</span>
+          <span className="flex-1">{t('nav.flagged')}</span>
           <input
             type="checkbox"
             name="flagged"
@@ -195,20 +196,20 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
         <TagsRow listId={draft.listId} tags={draft.tags} text={draft.tagText} onChange={change} />
       </DetailGroup>
       <DetailGroup>
-        <DetailRow icon={StickyNote} label="Notizen" value={draft.notes}>
+        <DetailRow icon={StickyNote} label={t('task.notes')} value={draft.notes}>
           <TextArea
-            label="Notizen"
+            label={t('task.notes')}
             name="notes"
             value={draft.notes}
             onChange={(event) => change({ notes: event.target.value })}
             maxLength={10_000}
           />
         </DetailRow>
-        <DetailRow icon={MapPin} label="Ort" value={draft.place}>
+        <DetailRow icon={MapPin} label={t('task.place')} value={draft.place}>
           <TextField
-            label="Ort"
+            label={t('task.place')}
             name="place"
-            hint="Nur zur Information"
+            hint={t('task.placeHint')}
             value={draft.place}
             onChange={(event) => change({ place: event.target.value })}
             maxLength={200}
@@ -225,15 +226,15 @@ type AssigneeRowProps = RowProps & { members: Member[] };
 function AssigneeRow({ draft, change, members }: AssigneeRowProps) {
   const person = members.find(({ id }) => id === draft.assigneeId);
   return (
-    <DetailRow icon={UserRound} label="Zuständig" value={person?.name ?? ''}>
+    <DetailRow icon={UserRound} label={t('task.assignee')} value={person?.name ?? ''}>
       <Select
-        label="Zuständig"
+        label={t('task.assignee')}
         name="assigneeId"
         // After choosing another list, the person may not take part there.
         value={person?.id ?? ''}
         onChange={(event) => change({ assigneeId: event.target.value })}
       >
-        <option value="">Niemand</option>
+        <option value="">{t('common.nobody')}</option>
         {members.map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
@@ -254,20 +255,24 @@ const dateIn = (days: number) => {
 
 function DateRow({ draft, change }: RowProps) {
   return (
-    <DetailRow icon={CalendarDays} label="Datum" value={draft.date && dateText(draft.date)}>
+    <DetailRow
+      icon={CalendarDays}
+      label={t('task.date')}
+      value={draft.date && dateText(draft.date)}
+    >
       <div className="space-y-3">
         <Calendar value={draft.date} today={dateIn(0)} onChange={(date) => change({ date })} />
         <TextField
-          label="Datum"
+          label={t('task.date')}
           name="date"
           type="date"
           value={draft.date}
           onChange={(event) => change({ date: event.target.value })}
         />
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => change({ date: dateIn(0) })}>Heute</Button>
-          <Button onClick={() => change({ date: dateIn(1) })}>Morgen</Button>
-          <Button onClick={() => change({ date: dateIn(7) })}>In einer Woche</Button>
+          <Button onClick={() => change({ date: dateIn(0) })}>{t('nav.today')}</Button>
+          <Button onClick={() => change({ date: dateIn(1) })}>{t('dates.tomorrow')}</Button>
+          <Button onClick={() => change({ date: dateIn(7) })}>{t('dates.inOneWeek')}</Button>
           {draft.date && (
             <Button
               variant="plain"
@@ -275,7 +280,7 @@ function DateRow({ draft, change }: RowProps) {
                 change({ date: '', time: '', endTime: '', repeat: repeatDraftOf(null) })
               }
             >
-              Entfernen
+              {t('common.remove')}
             </Button>
           )}
         </div>
@@ -291,19 +296,19 @@ function TimeRow({ draft, change }: RowProps) {
   const begin = (value: string) => change({ time: value, ...(date ? {} : { date: dateIn(0) }) });
 
   return (
-    <DetailRow icon={Clock} label="Uhrzeit" value={timeText({ date, time, end })}>
+    <DetailRow icon={Clock} label={t('task.time')} value={timeText({ date, time, end })}>
       <div className="space-y-3">
         <TimeWheel value={time} onChange={begin} />
         <div className="grid grid-cols-2 gap-3">
           <TextField
-            label="Beginn"
+            label={t('task.start')}
             name="time"
             type="time"
             value={time}
             onChange={(event) => begin(event.target.value)}
           />
           <TextField
-            label="Ende (optional)"
+            label={t('task.end')}
             name="endTime"
             type="time"
             value={endTime}
@@ -313,7 +318,7 @@ function TimeRow({ draft, change }: RowProps) {
         </div>
         {endTime && time && (
           <TextField
-            label="Endet am"
+            label={t('task.endDate')}
             name="endDate"
             type="date"
             min={date}
@@ -323,7 +328,7 @@ function TimeRow({ draft, change }: RowProps) {
         )}
         {time && (
           <Button variant="plain" onClick={() => change({ time: '', endTime: '', endDate: '' })}>
-            Uhrzeit entfernen
+            {t('task.removeTime')}
           </Button>
         )}
       </div>

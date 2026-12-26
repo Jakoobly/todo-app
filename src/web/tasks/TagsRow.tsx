@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Hash, X } from 'lucide-react';
+import { t } from '../i18n/language.ts';
 import { DetailRow } from '../ui/DetailRow.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { tagsQuery } from './queries.ts';
@@ -22,15 +23,15 @@ export function TagsRow({ listId, tags, text, onChange }: TagsRowProps) {
   const add = (added: string) => onChange({ tags: addTags(tags, added), tagText: '' });
 
   return (
-    <DetailRow icon={Hash} label="Tags" value={tags.map((tag) => `#${tag}`).join(' ')}>
+    <DetailRow icon={Hash} label={t('task.tags')} value={tags.map((tag) => `#${tag}`).join(' ')}>
       <input type="hidden" name="tags" value={tags.join()} />
       {tags.length > 0 && (
-        <ul aria-label="Ausgewählte Tags" className="mb-3 flex flex-wrap gap-1.5">
+        <ul aria-label={t('task.chosenTags')} className="mb-3 flex flex-wrap gap-1.5">
           {tags.map((tag) => (
             <li key={tag} className="max-w-full">
               <button
                 type="button"
-                aria-label={`Tag ${tag} entfernen`}
+                aria-label={t('task.removeTag', { tag })}
                 onClick={() =>
                   onChange({ tags: tags.filter((other) => other !== tag), tagText: text })
                 }
@@ -44,7 +45,7 @@ export function TagsRow({ listId, tags, text, onChange }: TagsRowProps) {
         </ul>
       )}
       <TextField
-        label="Neuer Tag"
+        label={t('task.newTag')}
         name="tagText"
         value={text}
         maxLength={60}
@@ -62,7 +63,7 @@ export function TagsRow({ listId, tags, text, onChange }: TagsRowProps) {
         }}
       />
       {suggestions.length > 0 && (
-        <ul aria-label="Vorschläge" className="mt-2 flex flex-wrap gap-1.5">
+        <ul aria-label={t('task.suggestedTags')} className="mt-2 flex flex-wrap gap-1.5">
           {suggestions.map((tag) => (
             <li key={tag} className="max-w-full">
               <button type="button" onClick={() => add(tag)} className={`${chip} bg-subtle`}>

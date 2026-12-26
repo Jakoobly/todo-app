@@ -1,21 +1,15 @@
 import { Repeat as RepeatIcon } from 'lucide-react';
+import { weekdayNames } from '../i18n/dates.ts';
+import { t } from '../i18n/language.ts';
 import { DetailRow } from '../ui/DetailRow.tsx';
 import { Select } from '../ui/fields.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { TextField } from '../ui/TextField.tsx';
-import { type RepeatDraft, repeatOf, repeatText, weekdayNames } from './repeatDraft.ts';
+import { type RepeatDraft, repeatOf, repeatText } from './repeatDraft.ts';
 
 type RepeatRowProps = { draft: RepeatDraft; change: (draft: RepeatDraft) => void };
 
-const units = [
-  { value: '', label: 'Nie' },
-  { value: 'day', label: 'Täglich' },
-  { value: 'week', label: 'Wöchentlich' },
-  { value: 'month', label: 'Monatlich' },
-  { value: 'year', label: 'Jährlich' },
-] as const;
-
-const plurals = { day: 'Tage', week: 'Wochen', month: 'Monate', year: 'Jahre' };
+const units = ['', 'day', 'week', 'month', 'year'] as const;
 
 export function RepeatRow({ draft, change }: RepeatRowProps) {
   const { unit } = draft;
@@ -23,27 +17,27 @@ export function RepeatRow({ draft, change }: RepeatRowProps) {
   const set = (values: Partial<RepeatDraft>) => change({ ...draft, ...values });
 
   return (
-    <DetailRow icon={RepeatIcon} label="Wiederholung" value={repeat ? repeatText(repeat) : ''}>
+    <DetailRow icon={RepeatIcon} label={t('repeat.title')} value={repeat ? repeatText(repeat) : ''}>
       <div className="space-y-4">
         <Select
-          label="Wie oft?"
+          label={t('repeat.howOften')}
           name="unit"
           value={unit}
           onChange={(event) => {
-            const next = units.find(({ value }) => value === event.target.value);
-            if (next) set({ unit: next.value });
+            const next = units.find((value) => value === event.target.value);
+            if (next !== undefined) set({ unit: next });
           }}
         >
-          {units.map(({ value, label }) => (
+          {units.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {value ? t(`repeat.always.${value}`) : t('repeat.never')}
             </option>
           ))}
         </Select>
         {unit && (
           <>
             <TextField
-              label={`Alle wie viele ${plurals[unit]}?`}
+              label={t(`repeat.howMany.${unit}`)}
               name="every"
               type="number"
               inputMode="numeric"
@@ -55,11 +49,11 @@ export function RepeatRow({ draft, change }: RepeatRowProps) {
             />
             {unit === 'week' && <Weekdays draft={draft} set={set} />}
             <Segmented
-              legend="Nächster Termin zählt ab"
+              legend={t('repeat.nextFrom')}
               name="from"
               options={[
-                { value: 'due', label: 'festem Termin' },
-                { value: 'completion', label: 'Abhaken' },
+                { value: 'due', label: t('repeat.fromDue') },
+                { value: 'completion', label: t('repeat.fromCompletion') },
               ]}
               value={draft.from}
               onChange={(from) => set({ from })}
@@ -77,11 +71,9 @@ type PartProps = { draft: RepeatDraft; set: (values: Partial<RepeatDraft>) => vo
 function Weekdays({ draft: { weekdays }, set }: PartProps) {
   return (
     <fieldset>
-      <legend className="mb-2 text-sm text-secondary">
-        An diesen Tagen (ohne Auswahl: Wochentag des Datums)
-      </legend>
+      <legend className="mb-2 text-sm text-secondary">{t('repeat.onWeekdays')}</legend>
       <div className="grid grid-cols-7 gap-1">
-        {weekdayNames.map((name, index) => {
+        {weekdayNames().map((name, index) => {
           const day = index + 1;
           return (
             <label
@@ -115,19 +107,19 @@ function Ending({ draft: { ends, until, times }, set }: PartProps) {
   return (
     <div className="space-y-3">
       <Segmented
-        legend="Endet"
+        legend={t('repeat.ends')}
         name="ends"
         options={[
-          { value: 'never', label: 'Nie' },
-          { value: 'until', label: 'Am Datum' },
-          { value: 'times', label: 'Nach Anzahl' },
+          { value: 'never', label: t('repeat.never') },
+          { value: 'until', label: t('repeat.endsUntil') },
+          { value: 'times', label: t('repeat.endsTimes') },
         ]}
         value={ends}
         onChange={(value) => set({ ends: value })}
       />
       {ends === 'until' && (
         <TextField
-          label="Letztes mögliches Datum"
+          label={t('repeat.lastDate')}
           name="until"
           type="date"
           required
@@ -137,7 +129,7 @@ function Ending({ draft: { ends, until, times }, set }: PartProps) {
       )}
       {ends === 'times' && (
         <TextField
-          label="Wie oft noch, dieses Mal eingeschlossen?"
+          label={t('repeat.timesLeft')}
           name="times"
           type="number"
           inputMode="numeric"

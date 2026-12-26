@@ -75,9 +75,9 @@ export function setDependencies(
   const known = new Set(visible.all().map(({ id }) => id));
   const waiting = waitingFor(tx, listId, taskId);
   for (const afterId of new Set(after)) {
-    if (!known.has(afterId)) throw new Problem(400, 'Diese Aufgabe gibt es in der Liste nicht');
+    if (!known.has(afterId)) throw new Problem(400, 'notInList');
     if (waiting.has(afterId)) {
-      throw new Problem(400, `Das geht im Kreis: „${titleOf(tx, afterId)}“ wartet schon hierauf`);
+      throw new Problem(400, 'circle', { title: titleOf(tx, afterId) ?? '' });
     }
     tx.insert(taskDependencies).values({ taskId, afterId }).run();
   }
@@ -106,6 +106,8 @@ export function requireFree(tx: Transaction, completing: { id: string }[]) {
     )
     .get();
   if (!blocker) return;
-  const blocked = titleOf(tx, blocker.taskId);
-  throw new Problem(409, `„${blocked}“ geht erst nach „${blocker.title}“`);
+  throw new Problem(409, 'blocked', {
+    task: titleOf(tx, blocker.taskId) ?? '',
+    after: blocker.title,
+  });
 }

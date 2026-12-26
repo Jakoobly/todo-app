@@ -1,4 +1,5 @@
 import { localDate } from '../../shared/urgency.ts';
+import { formatDate } from '../i18n/dates.ts';
 
 /** Noon keeps the calendar date the same in every time zone of the device. */
 const atNoon = (date: string) => new Date(`${date}T12:00:00`);
@@ -29,10 +30,8 @@ export function daysOf(month: string): { lead: number; days: string[] } {
   };
 }
 
-const format = (options: Intl.DateTimeFormatOptions) => {
-  const formatter = new Intl.DateTimeFormat('de-DE', options);
-  return (date: string) => formatter.format(atNoon(date));
-};
+const format = (options: Intl.DateTimeFormatOptions) => (date: string) =>
+  formatDate(atNoon(date), options);
 export const longDate = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 export const dayAndMonth = format({ weekday: 'long', day: 'numeric', month: 'long' });
 const monthAndYear = format({ month: 'long', year: 'numeric' });

@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import type { Task } from '../../shared/tasks.ts';
+import { t } from '../i18n/language.ts';
 import { CheckMark } from '../ui/CheckMark.tsx';
 import { foldAway, tick } from '../ui/motion.ts';
 import { blockedText, toggleDone } from './queries.ts';
@@ -22,12 +23,12 @@ export function CheckButton({ task, leaves = false }: CheckButtonProps) {
   // Shows the result at once; a failure is reported and turns it back.
   const checked = isPending ? variables.checked : done;
   const reason = blockedText(task);
-  const label = reason ? `${task.title}: ${reason}` : `${task.title} abhaken`;
+  const label = reason ? `${task.title}: ${reason}` : t('task.check', { title: task.title });
 
   return (
     <button
       type="button"
-      aria-label={done ? `${task.title} wieder öffnen` : label}
+      aria-label={done ? t('task.reopen', { title: task.title }) : label}
       disabled={!canCheck || isPending}
       onClick={(event) => {
         if (!done && !reason) tick(10);

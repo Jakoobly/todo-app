@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { createdLinkSchema } from '../../shared/people.ts';
 import { api, errorText } from '../api/client.ts';
+import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
 import { ErrorMessage } from '../ui/Feedback.tsx';
 import { formText } from '../ui/form.ts';
@@ -14,7 +15,7 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> }) {
     onSuccess: onCreated,
   });
 
-  if (data) return <OneTimeLink link={data} purpose="Einladung zur To-do-App" />;
+  if (data) return <OneTimeLink link={data} purpose={t('people.invitationPurpose')} />;
   return (
     <form
       className="space-y-4"
@@ -24,15 +25,15 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> }) {
       }}
     >
       <TextField
-        label="Für wen? (optional)"
+        label={t('people.forWhom')}
         name="label"
         maxLength={80}
         autoComplete="off"
-        hint="Nur eine Notiz für dich, damit du offene Einladungen zuordnen kannst."
+        hint={t('people.forWhomHint')}
       />
       {error && <ErrorMessage>{errorText(error)}</ErrorMessage>}
       <Button type="submit" variant="primary" disabled={isPending} className="w-full">
-        Link erstellen
+        {t('links.create')}
       </Button>
     </form>
   );

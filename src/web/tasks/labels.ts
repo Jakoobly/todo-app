@@ -1,18 +1,10 @@
-import type { Priority, Status } from '../../shared/tasks.ts';
+import { type Priority, prioritySchema, type Status, statusSchema } from '../../shared/tasks.ts';
+import { t } from '../i18n/language.ts';
 
-export const statusLabels: Record<Status, string> = {
-  open: 'Offen',
-  in_progress: 'In Arbeit',
-  waiting: 'Wartet',
-  done: 'Erledigt',
-};
+export const statusLabel = (status: Status) => t(`status.${status}`);
+export const priorityLabel = (priority: Priority) => t(`priority.${priority}`);
 
-export const priorityLabels: Record<Priority, string> = {
-  none: 'Keine',
-  low: 'Niedrig',
-  medium: 'Mittel',
-  high: 'Hoch',
-};
-
-export const optionsOf = <T extends string>(labels: Record<T, string>) =>
-  (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
+export const statusOptions = () =>
+  statusSchema.options.map((value) => ({ value, label: statusLabel(value) }));
+export const priorityOptions = () =>
+  prioritySchema.options.map((value) => ({ value, label: priorityLabel(value) }));
