@@ -6,9 +6,10 @@ import { add, expectNoViolations, openNewList, row } from './helpers.ts';
 test('symbol, tags and mark make a task easy to find', async ({ page }, { project }) => {
   // The search covers the lists of all tests.
   const tag = `Haus-${project.name}`;
+  const cake = `Torte ${project.name}`;
   await openNewList(page);
-  await add(page, 'Torte', 'Kerzen');
-  await row(page, 'Torte').click();
+  await add(page, cake, 'Kerzen');
+  await row(page, cake).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('checkbox', { name: 'Markiert' }).check();
   await sheet.getByRole('button', { name: 'Symbol', exact: true }).click();
@@ -24,21 +25,24 @@ test('symbol, tags and mark make a task easy to find', async ({ page }, { projec
   // What is typed but not confirmed counts as well.
   await sheet.getByLabel('Neuer Tag').fill('Fest');
   await sheet.getByRole('button', { name: 'Sichern' }).click();
-  await expect(row(page, 'Torte')).toContainText(`#Fest #${tag}`);
+  await expect(row(page, cake).locator('svg')).toBeVisible();
+  await row(page, cake).click();
+  await expect(sheet.getByRole('button', { name: /^Tags/ })).toContainText(`#Fest #${tag}`);
+  await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 
   await row(page, 'Kerzen').click();
   await sheet.getByRole('button', { name: 'Tags' }).click();
   await sheet.getByLabel('Neuer Tag').fill('haus');
   await sheet.getByRole('list', { name: 'Vorschläge' }).getByRole('button').click();
   await sheet.getByRole('button', { name: 'Sichern' }).click();
-  await expect(row(page, 'Kerzen')).toContainText(`#${tag}`);
+  await expect(sheet).toBeHidden();
 
   await page.goto('/markiert');
-  await expect(row(page, `#${tag}`)).toContainText('Torte');
+  await expect(row(page, cake)).toBeVisible();
   await expectNoViolations(page);
   await page.goto('/suche');
   await page.getByLabel('Suchen').fill(`#${tag}`);
-  await expect(page.getByRole('listitem').filter({ hasText: `#${tag}` })).toHaveCount(2);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2);
 });
 
 test('the download only contains the symbols that are used', async () => {

@@ -37,7 +37,7 @@ export function ArchivePage() {
         {Object.entries(Object.groupBy(tasks, dayOf)).map(([day, group = []]) => (
           <section key={day} data-folds>
             <h2 className="mb-2 px-1 text-[0.9375rem] font-semibold">{dateText(day)}</h2>
-            <TaskList tasks={group} showList contains="done" />
+            <TaskList tasks={group} contains="done" />
           </section>
         ))}
         {hasNextPage && (

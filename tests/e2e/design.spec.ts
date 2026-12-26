@@ -203,7 +203,7 @@ for (const [colorScheme, soft, strong] of [
     // Here the visible box is not the input itself.
     for (const [path, label] of [
       ['/suche', 'Suchen'],
-      ['/heute', 'Neue Aufgabe für heute'],
+      ['/heute', 'Neue Aufgabe'],
     ] as const) {
       await page.goto(path);
       const input = page.getByLabel(label);

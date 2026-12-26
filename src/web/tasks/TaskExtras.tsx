@@ -1,4 +1,4 @@
-import { History, ListTree, MessageCircle, Paperclip } from 'lucide-react';
+import { Goal, History, ListTree, MessageCircle, Paperclip } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { maxLevel, type Task } from '../../shared/tasks.ts';
@@ -19,12 +19,22 @@ export function TaskExtras({ task }: { task: Task }) {
   const { pathname } = useLocation();
   const { list, canEdit } = useRights(task);
   const close = () => setOpen(undefined);
+  const parentPath = task.parent && `/aufgaben/${task.parent.id}`;
   const goalPath = `/aufgaben/${task.id}`;
   const canBecomeGoal = canEdit && !task.repeat && task.level < maxLevel;
 
   return (
     <>
       <DetailGroup>
+        {parentPath && pathname !== parentPath && (
+          <ActionRow
+            icon={Goal}
+            label={t('goal.goal')}
+            value={task.parent?.title ?? ''}
+            opens="page"
+            onClick={() => leave(() => void navigate(parentPath))}
+          />
+        )}
         {pathname !== goalPath && (isGoal(task) || canBecomeGoal) && (
           <ActionRow
             icon={ListTree}

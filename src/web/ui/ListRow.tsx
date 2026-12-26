@@ -15,8 +15,6 @@ type ListRowProps = {
   status?: Status | undefined;
   /** Control or symbol before the text. */
   leading?: ReactNode;
-  /** Short mark at the end, for example a person. */
-  trailing?: ReactNode;
   /** How far it is set in below the row it hangs on. */
   depth?: number;
   /** Stands below the text over its whole width, for example a progress bar. */
@@ -51,7 +49,6 @@ export function ListRow(props: ListRowProps) {
     detail,
     status,
     leading,
-    trailing,
     below,
     to,
     onOpen,
@@ -68,7 +65,7 @@ export function ListRow(props: ListRowProps) {
       </span>
       {(detail || status) && (
         <span className="flex flex-wrap items-center gap-x-2 text-sm text-secondary">
-          {status && <StatusDot status={status} />}
+          {status && <StatusDot status={status} short={Boolean(detail)} />}
           {detail && <span className="wrap-anywhere">{detail}</span>}
         </span>
       )}
@@ -104,7 +101,6 @@ export function ListRow(props: ListRowProps) {
       {!to && !onOpen && (
         <div className="flex min-h-15 min-w-0 flex-1 flex-col justify-center py-2">{text}</div>
       )}
-      {trailing}
     </li>
   );
 }

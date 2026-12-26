@@ -4,9 +4,11 @@ const homes: Record<string, string[]> = {
   zugewiesen: ['/zugewiesen', '/listen'],
   markiert: ['/markiert', '/listen'],
   papierkorb: ['/listen'],
+  suche: ['/suche', '/listen'],
   teilen: ['/listen'],
-  erledigt: ['/erledigt', '/einstellungen'],
-  personen: ['/einstellungen'],
+  erledigt: ['/erledigt', '/listen'],
+  einstellungen: ['/einstellungen', '/listen'],
+  personen: ['/einstellungen', '/listen'],
 };
 
 const partsOf = (path: string) => path.split('/').filter(Boolean);
@@ -21,12 +23,12 @@ export function activeIndex(entries: readonly { to: string }[], path: string): n
   return -1;
 }
 
-const deeper = new Set(['zugewiesen', 'markiert', 'papierkorb', 'erledigt', 'personen']);
+const deeper = new Set(['zugewiesen', 'markiert', 'papierkorb', 'erledigt', 'einstellungen']);
 
 /** How far a page is away from the main ones. */
 export function depthOf(path: string): number {
   const [first = '', second] = partsOf(path);
-  if (first === 'aufgaben') return 2;
+  if (first === 'aufgaben' || first === 'personen') return 2;
   return second !== undefined || deeper.has(first) ? 1 : 0;
 }
 

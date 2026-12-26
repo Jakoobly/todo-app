@@ -8,12 +8,17 @@ const colors = {
 
 export type Status = keyof typeof colors;
 
-/** The text is always visible, so the color never carries the meaning alone. */
-export function StatusDot({ status }: { status: Status }) {
+type StatusDotProps = {
+  status: Status;
+  /** Only where a visible text next to it already says the same, so that color is never alone. */
+  short?: boolean;
+};
+
+export function StatusDot({ status, short = false }: StatusDotProps) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
       <span aria-hidden className={`size-2 rounded-full ${colors[status]}`} />
-      {t(`urgency.${status}`)}
+      <span className={short ? 'sr-only' : undefined}>{t(`urgency.${status}`)}</span>
     </span>
   );
 }

@@ -105,7 +105,9 @@ test('assigns a task that the other person finds and completes', async ({
   await sheet.getByLabel('Zuständig').selectOption(partner.name);
   await expectNoViolations(page);
   await sheet.getByRole('button', { name: 'Sichern' }).click();
-  await expect(page.getByText(`Zuständig: ${partner.name}`)).toBeAttached();
+  await row(page, title).click();
+  await expect(sheet.getByRole('button', { name: 'Zuständig' })).toContainText(partner.name);
+  await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 
   const other = await openPartner(browser, baseURL);
   await other.goto('/listen');
@@ -115,7 +117,9 @@ test('assigns a task that the other person finds and completes', async ({
   await expect(other.getByRole('radio', { name: 'In Arbeit' })).toBeChecked();
   await expectNoViolations(other);
   await other.getByRole('button', { name: 'Fertig' }).click();
-  await expect(row(other, title)).toContainText('In Arbeit');
+  await row(other, title).click();
+  await expect(other.getByRole('radio', { name: 'In Arbeit' })).toBeChecked();
+  await other.getByRole('button', { name: 'Fertig' }).click();
   await other.getByRole('button', { name: `${title} abhaken` }).click();
   await expect(other.getByText(title)).toHaveCount(0);
   await page.reload();
@@ -148,8 +152,8 @@ test('keeps a conversation at the task and never runs what someone writes', asyn
   const other = await openPartner(browser, baseURL);
   await other.goto('/listen');
   await other.getByRole('link', { name }).click();
-  await expect(row(other, 'Kuchen')).toContainText('1 Kommentar');
   await row(other, 'Kuchen').click();
+  await expect(other.getByRole('button', { name: 'Kommentare' })).toContainText('1');
   await other.getByRole('button', { name: 'Kommentare' }).click();
   await expect(other.getByRole('button', { name: 'Bearbeiten', exact: true })).toHaveCount(0);
   await other.getByLabel('Neuer Kommentar').fill('Klingt gutt');

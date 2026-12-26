@@ -24,11 +24,15 @@ test('adds a task with one tap and edits the details in a sheet', async ({ page 
   await sheet.getByLabel('Ende (optional)').fill('23:59');
   await sheet.getByRole('button', { name: 'Sichern' }).click();
   await expect(sheet).toBeHidden();
-  await expect(row(page, 'Paket abholen')).toContainText('Heute, 10:00–23:59 · Priorität hoch');
+  // The row only tells when it is due. The rest waits in the details.
+  await expect(row(page, 'Paket abholen')).toHaveText(
+    /^Paket abholen(Bald fällig|Überfällig)Heute, 10:00–23:59$/,
+  );
 
   await page.reload();
   await row(page, 'Paket abholen').click();
   await expect(sheet.getByRole('button', { name: /^Notizen/ })).toContainText('Ausweis mitnehmen');
+  await expect(sheet.getByRole('button', { name: /^Priorität/ })).toContainText('Hoch');
 });
 
 test('asks before it throws away changes and gives the focus back', async ({ page }) => {
@@ -130,7 +134,10 @@ test('repeats a task every second Tuesday', async ({ page }) => {
   await expect(sheet.getByLabel('Alle wie viele Wochen?')).toBeFocused();
   await sheet.getByLabel('Alle wie viele Wochen?').fill('2');
   await sheet.getByRole('button', { name: 'Sichern' }).click();
-  await expect(row(page, 'Müll')).toContainText('2. Jan. 2035 · Alle 2 Wochen (Di)');
+  await expect(row(page, 'Müll')).toContainText('2. Jan. 2035');
+  await row(page, 'Müll').click();
+  await expect(toggle).toContainText('Alle 2 Wochen (Di)');
+  await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 
   const check = page.getByRole('button', { name: 'Müll abhaken' });
   await check.click();
@@ -188,13 +195,13 @@ test('shows changes from another device within 30 seconds', async ({ page, conte
   await expect(row(page, 'Am PC geändert')).toBeVisible();
 });
 
-test('shows tasks of all lists by day and finds them', async ({ page }) => {
+test('shows tasks of all lists by day and finds them', async ({ page, isMobile }) => {
   const mark = crypto.randomUUID().slice(0, 8);
   await page.goto('/heute');
-  const field = page.getByLabel('Neue Aufgabe für heute');
+  const field = page.getByLabel('Neue Aufgabe');
   await field.fill(`Müll ${mark}`);
   await field.press('Enter');
-  await expect(row(page, `Müll ${mark}`)).toContainText('Heute · Aufgaben');
+  await expect(row(page, `Müll ${mark}`)).toContainText('Heute');
 
   // Yesterday makes it overdue, and it moves to the top section.
   await row(page, `Müll ${mark}`).click();
@@ -210,7 +217,8 @@ test('shows tasks of all lists by day and finds them', async ({ page }) => {
   await expect(overdue.getByText(`Müll ${mark}`)).toBeVisible();
   await expectNoViolations(page);
 
-  await page.getByRole('link', { name: 'Suche' }).click();
+  // Phones have the search on top of the lists, larger screens in the navigation.
+  await page.getByRole('link', { name: isMobile ? 'Listen' : 'Suche', exact: true }).click();
   await page.getByLabel('Suchen').fill(`mull ${mark}`);
   await expect(row(page, `Müll ${mark}`)).toBeVisible();
   await expectNoViolations(page);
@@ -286,12 +294,14 @@ test('a task waits for another one and says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Sichern' }).click();
 
   const waiting = page.getByRole('listitem').filter({ hasText: 'Einladungen' });
-  await expect(waiting).toContainText('Erst danach');
-  await waiting.getByRole('button').first().click();
+  const lock = page.getByRole('button', {
+    name: 'Einladungen verschicken: Erst nach „Ort buchen“',
+  });
+  await lock.click();
   await expect(page.getByRole('status').getByText('Erst nach „Ort buchen“')).toBeVisible();
 
   await page.getByRole('button', { name: 'Ort buchen abhaken' }).click();
-  await expect(waiting).not.toContainText('Erst danach');
+  await expect(lock).toHaveCount(0);
   await page.getByRole('button', { name: 'Einladungen verschicken abhaken' }).click();
   await expect(waiting).toBeHidden();
 });
@@ -305,7 +315,9 @@ test('a waiting task hangs below the other one until that is done', async ({ pag
   await page.getByRole('button', { name: 'Erst nach' }).click();
   await page.getByRole('checkbox', { name: 'Ort buchen' }).check();
   await page.getByRole('button', { name: 'Sichern' }).click();
-  await expect(rows).toHaveText([/Ort buchen/, /Einladungen verschicken.*Erst danach/, /Kuchen/]);
+  await expect(rows).toHaveText(['Ort buchen', 'Einladungen verschicken', 'Kuchen backen']);
+  const left = async (title: string) => (await rows.getByText(title).boundingBox())?.x ?? 0;
+  expect(await left('Einladungen verschicken')).toBeGreaterThan((await left('Ort buchen')) + 12);
   await expectNoViolations(page);
 
   // Both change their place together.
@@ -338,5 +350,5 @@ test('today shows high priority first', async ({ page }) => {
   await page.getByRole('button', { name: 'Priorität', exact: true }).click();
   await page.getByRole('dialog').getByText('Hoch', { exact: true }).click();
   await page.getByRole('button', { name: 'Sichern' }).click();
-  await expect(rows).toHaveText([/Wichtig.*Priorität hoch/, /Normal/]);
+  await expect(rows).toHaveText([/Wichtig/, /Normal/]);
 });

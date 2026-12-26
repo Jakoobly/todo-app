@@ -25,10 +25,10 @@ describe('the language', () => {
   });
 
   it('chooses the plural form', () => {
-    expect(t('task.comments', { count: 1 })).toBe('1 Kommentar');
+    expect(t('views.searchCount', { count: 1 })).toBe('1 Treffer');
     setLanguage('en');
-    expect(t('task.comments', { count: 1 })).toBe('1 comment');
-    expect(t('task.comments', { count: 0 })).toBe('0 comments');
+    expect(t('views.searchCount', { count: 1 })).toBe('1 result');
+    expect(t('views.searchCount', { count: 0 })).toBe('0 results');
   });
 
   it('also changes dates, repetitions and weekdays', () => {

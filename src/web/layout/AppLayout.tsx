@@ -2,7 +2,6 @@ import {
   Bookmark,
   CalendarDays,
   CircleCheck,
-  Ellipsis,
   List,
   type LucideIcon,
   Search,
@@ -19,6 +18,7 @@ import { useLanguage, t } from '../i18n/language.ts';
 import type { WebText } from '../i18n/texts.ts';
 import { Notices } from '../pwa/Notices.tsx';
 import { DockContext, useDock } from './dock.ts';
+import { useRetreat } from './retreat.ts';
 import { activeIndex, type Direction, directionOf } from './navigation.ts';
 import { useStillReturn } from './useStillReturn.ts';
 
@@ -43,15 +43,8 @@ const sidebarItems: NavigationItem[] = [
   search,
   settings,
 ];
-// Five targets fit next to each other at 360px. "Listen" also leads to "Mir zugewiesen"
-// and "Markiert", "Mehr" to "Erledigt".
-const tabItems: NavigationItem[] = [
-  today,
-  planned,
-  lists,
-  search,
-  { ...settings, label: 'nav.more', Icon: Ellipsis },
-];
+// "Lists" also leads to everything else, see ListsPage.
+const tabItems: NavigationItem[] = [today, planned, lists];
 
 /** Which way the pages move. Remembers the page before the current one. */
 function useDirection(path: string): Direction {
@@ -101,15 +94,16 @@ function Sidebar({ items, path }: NavigationProps) {
   );
 }
 
+/** Only symbols. Their names are there for screen readers. */
 function TabBar({ items, path }: NavigationProps) {
   const active = activeIndex(items, path);
   return (
-    <ul className="glass pointer-events-auto relative isolate mx-auto flex max-w-100 rounded-full p-1.25 shadow-float">
+    <ul className="glass pointer-events-auto relative isolate mx-auto flex w-54 rounded-full p-1.25 shadow-float">
       {active >= 0 && (
         <li
           aria-hidden
           role="presentation"
-          className="glide absolute inset-y-1.25 left-1.25 -z-10 w-[calc((100%-0.625rem)/5)] rounded-full bg-subtle"
+          className="glide absolute inset-y-1.25 left-1.25 -z-10 w-[calc((100%-0.625rem)/3)] rounded-full bg-subtle"
           style={{ translate: `${active * 100}% 0` }}
         />
       )}
@@ -117,11 +111,11 @@ function TabBar({ items, path }: NavigationProps) {
         <li key={to} className="min-w-0 flex-1">
           <Link
             to={to}
+            aria-label={t(label)}
             aria-current={currentOf(index === active, path === to)}
-            className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium text-secondary transition-colors duration-300 aria-[current]:text-primary"
+            className="flex min-h-12 items-center justify-center rounded-full text-secondary transition-colors duration-300 aria-[current]:text-primary"
           >
-            <Icon aria-hidden size={22} strokeWidth={1.75} />
-            {t(label)}
+            <Icon aria-hidden size={24} strokeWidth={1.75} />
           </Link>
         </li>
       ))}
@@ -136,6 +130,7 @@ export function AppLayout() {
   const direction = useDirection(pathname);
   const [dock, setDock] = useState<HTMLElement | null>(null);
   useDock(dock);
+  useRetreat(dock);
   useStillReturn();
   return (
     <>
@@ -173,7 +168,7 @@ export function AppLayout() {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] md:hidden">
         <div ref={setDock} className="dock" />
-        <nav aria-label={t('nav.main')}>
+        <nav aria-label={t('nav.main')} className="tab-bar">
           <TabBar items={tabItems} path={pathname} />
         </nav>
       </div>

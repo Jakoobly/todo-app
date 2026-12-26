@@ -6,8 +6,6 @@ export type Place = {
   task: Task;
   /** How many tasks it hangs below. 0 means that it stands on its own. */
   depth: number;
-  /** The row right above is the only thing it still waits for. */
-  followsDirectly: boolean;
 };
 
 const openBefore = ({ after }: Task) => after.filter(({ done }) => !done);
@@ -45,16 +43,7 @@ export function arrange(tasks: Task[]): Place[] {
   return tasks
     .map((task) => ({ task, path: pathOf(task) }))
     .toSorted((a, b) => comparePaths(a.path, b.path))
-    .map(({ task, path }, index, all) => {
-      const [only, ...others] = openBefore(task);
-      const above = all[index - 1]?.task.id;
-      return {
-        task,
-        depth: path.length - 1,
-        followsDirectly:
-          path.length > 1 && others.length === 0 && only !== undefined && only.id === above,
-      };
-    });
+    .map(({ task, path }) => ({ task, depth: path.length - 1 }));
 }
 
 /** The tasks as they will be once the server knows this order. New ones follow at the end. */

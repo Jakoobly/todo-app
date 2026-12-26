@@ -83,8 +83,8 @@ test.describe('on a phone', () => {
     await expect(bar).toHaveCSS('opacity', '1');
     const position = await page.evaluate(() => scrollY);
 
-    await page.getByRole('link', { name: 'Suche' }).click();
-    await expect(page.getByRole('heading', { name: 'Suche', level: 1 })).toBeVisible();
+    await page.getByRole('link', { name: 'Geplant' }).click();
+    await expect(page.getByRole('heading', { name: 'Geplant', level: 1 })).toBeVisible();
     await page.waitForTimeout(700);
     expectStill(await framesAfterBack(page), path);
     await expect(bar).toHaveCSS('opacity', '1');

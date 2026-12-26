@@ -24,6 +24,8 @@ export async function openNewList(page: Page) {
   await page.getByRole('button', { name: 'Sichern' }).click();
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
+  // The bar may still be on its way back, because the page before was scrolled to the link.
+  await settled(page);
   return name;
 }
 

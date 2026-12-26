@@ -367,8 +367,29 @@
     --dock: calc(4rem + var(--dock-extra));
   }
 
+  /* The bar and the gap above it, see retreat.ts. Whatever stands above the bar moves down by it. */
+  @media (width < 48rem) {
+    :root[data-bar-away] {
+      --bar-shift: 4.125rem;
+    }
+  }
+
   .dock {
-    transition: translate 0.25s var(--ease-glide);
+    translate: 0 calc(var(--bar-shift, 0px) - var(--dock-lift, 0px));
+    transition: translate 0.35s var(--ease-glide);
+  }
+
+  .toasts {
+    translate: 0 var(--bar-shift, 0px);
+    transition: translate 0.35s var(--ease-glide);
+  }
+
+  .tab-bar {
+    transition: translate 0.35s var(--ease-glide);
+
+    :root[data-bar-away] & {
+      translate: 0 calc(100% + 2rem + env(safe-area-inset-bottom));
+    }
   }
 
   /* What gets the focus or was just added must not end up behind the dock and the navigation. */

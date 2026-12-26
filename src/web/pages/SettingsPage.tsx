@@ -1,4 +1,4 @@
-import { ChevronRight, CircleCheck, Users } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { AccountSettings } from '../auth/AccountSettings.tsx';
 import { useMe } from '../auth/me.ts';
@@ -15,14 +15,6 @@ export function SettingsPage() {
   const me = useMe();
   return (
     <Page title={t('nav.settings')}>
-      <Link
-        to="/erledigt"
-        className="mb-8 flex min-h-14 items-center gap-3 rounded-card bg-surface shadow-card px-4 md:hidden"
-      >
-        <CircleCheck aria-hidden size={20} />
-        <span className="flex-1">{t('nav.done')}</span>
-        <ChevronRight aria-hidden size={18} className="text-secondary" />
-      </Link>
       <div className="space-y-8">
         {me.role === 'admin' && (
           <section className="space-y-3">

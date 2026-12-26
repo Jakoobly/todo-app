@@ -219,7 +219,7 @@ test('a waiting task is pulled along', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Sichern' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await pull(page, { title: 'Ort buchen', onto: 'Kuchen', isMobile });
-  await expect(rows(page)).toHaveText(['Kuchen', 'Ort buchen', /Einladen.*Erst danach/]);
+  await expect(rows(page)).toHaveText(['Kuchen', 'Ort buchen', 'Einladen']);
 });
 
 test('subtasks can be pulled too', async ({ page, isMobile }) => {

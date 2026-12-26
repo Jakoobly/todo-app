@@ -31,7 +31,7 @@ export function Toast() {
   }, [message]);
 
   return (
-    <output className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom)+var(--dock))] z-20 flex justify-center px-4 md:bottom-6">
+    <output className="toasts pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom)+var(--dock))] z-20 flex justify-center px-4 md:bottom-6">
       {message && <Bubble key={keyOf(message)} {...message} />}
     </output>
   );

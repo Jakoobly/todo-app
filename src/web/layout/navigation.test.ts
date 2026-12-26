@@ -4,7 +4,7 @@ import { activeIndex, directionOf } from './navigation.ts';
 const sidebar = ['/heute', '/zugewiesen', '/listen', '/erledigt', '/einstellungen'].map((to) => ({
   to,
 }));
-const tabs = ['/heute', '/listen', '/einstellungen'].map((to) => ({ to }));
+const tabs = ['/heute', '/geplant', '/listen'].map((to) => ({ to }));
 
 describe('the navigation', () => {
   it('marks the entry a page belongs to', () => {
@@ -15,8 +15,9 @@ describe('the navigation', () => {
   });
 
   it('falls back to the more general entry on phones', () => {
-    expect(activeIndex(tabs, '/zugewiesen')).toBe(1);
-    expect(activeIndex(tabs, '/erledigt')).toBe(2);
+    for (const path of ['/zugewiesen', '/erledigt', '/suche', '/einstellungen', '/personen']) {
+      expect(activeIndex(tabs, path), path).toBe(2);
+    }
     expect(activeIndex(tabs, '/gibt-es-nicht')).toBe(-1);
     expect(activeIndex(tabs, '/')).toBe(-1);
   });
@@ -24,6 +25,8 @@ describe('the navigation', () => {
   it('moves forward into the depth and back out of it', () => {
     expect(directionOf('/listen', '/listen/abc')).toBe('forward');
     expect(directionOf('/listen/abc', '/aufgaben/def')).toBe('forward');
+    expect(directionOf('/listen', '/einstellungen')).toBe('forward');
+    expect(directionOf('/einstellungen', '/personen')).toBe('forward');
     expect(directionOf('/aufgaben/def', '/heute')).toBe('back');
     expect(directionOf('/heute', '/suche')).toBe('across');
   });

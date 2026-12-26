@@ -18,7 +18,7 @@ export function AssignedPage() {
           {t('views.assignedEmptyText')}
         </EmptyState>
       )}
-      {tasks && tasks.length > 0 && <TaskList tasks={tasks} showList />}
+      {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
     </Page>
   );
 }

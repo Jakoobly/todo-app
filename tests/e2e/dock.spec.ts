@@ -64,8 +64,8 @@ test.describe('on phones', () => {
     await addSubtasks(page, 'Ort');
     expect(await boxAround(page.getByLabel('Neues Unterticket'))).toEqual(place);
     await page.getByRole('link', { name: 'Heute' }).click();
-    await expect(page.getByLabel('Neue Aufgabe für heute')).toBeVisible();
-    expect(await boxAround(page.getByLabel('Neue Aufgabe für heute'))).toEqual(place);
+    await expect(page.getByLabel('Neue Aufgabe')).toBeVisible();
+    expect(await boxAround(page.getByLabel('Neue Aufgabe'))).toEqual(place);
 
     // Other pages get the space back.
     await page.getByRole('link', { name: 'Geplant' }).click();
@@ -79,10 +79,10 @@ test.describe('on phones', () => {
 
   test('the field moves above the keyboard and back', async ({ page }) => {
     await openNewList(page);
-    await add(page, ...titles(14));
     const field = page.getByLabel('Neue Aufgabe');
-    await field.blur();
     const place = await boxAround(field);
+    await add(page, ...titles(14));
+    await field.blur();
     const height = page.viewportSize()?.height ?? 0;
 
     await field.click();
@@ -143,6 +143,119 @@ test.describe('on phones', () => {
     await page.setViewportSize({ width: 412, height: 839 });
     await expect(page.getByRole('main').getByLabel('Neue Aufgabe')).toHaveCount(0);
     await expect(field).toHaveValue('Halb getippt');
+  });
+
+  test('the bar leaves on the way down, and the field takes its place', async ({ page }) => {
+    await openNewList(page);
+    await add(page, ...titles(20));
+    const path = new URL(page.url()).pathname;
+    await page.reload();
+    await expect(row(page, 'Aufgabe 29')).toBeVisible();
+    await settled(page);
+    const field = page.getByLabel('Neue Aufgabe');
+    const height = page.viewportSize()?.height ?? 0;
+    const place = await boxAround(field);
+    const bar = await boxOf(tabBar(page));
+    const scroll = (by: number) => page.evaluate((top) => scrollBy(0, top), by);
+    const expectAway = async () => {
+      await expect.poll(async () => (await boxOf(tabBar(page))).y).toBeGreaterThanOrEqual(height);
+      await expect.poll(async () => (await boxAround(field)).bottom).toBeCloseTo(bar.bottom, 0);
+    };
+    const expectBack = async () => {
+      await expect.poll(() => boxOf(tabBar(page))).toEqual(bar);
+      await expect.poll(() => boxAround(field)).toEqual(place);
+    };
+
+    await scroll(200);
+    await expectAway();
+    await expectNoViolations(page);
+    await scroll(-40);
+    await expectBack();
+
+    // The keyboard of a computer reaches the bar, which then shows itself.
+    await scroll(200);
+    await expectAway();
+    await page.getByRole('link', { name: 'Geplant' }).focus();
+    await expectBack();
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+
+    // Typing brings everything to its usual place above the keyboard.
+    await scroll(100);
+    await expectAway();
+    await field.click();
+    await setKeyboard(page, 300);
+    await expect.poll(async () => height - 300 - (await boxAround(field)).bottom).toBeCloseTo(8, 0);
+    await setKeyboard(page, 0);
+    await field.blur();
+    await expectBack();
+
+    // Every page begins with the bar, also one from the history that is scrolled already.
+    await scroll(60);
+    await expectAway();
+    const position = await page.evaluate(() => scrollY);
+    // As a screen reader does it, which also reaches what is outside of the screen.
+    const lists = tabBar(page).getByRole('link', { name: 'Listen' });
+    await lists.dispatchEvent('click');
+    await expect(page.getByRole('heading', { name: 'Listen', level: 1 })).toBeVisible();
+    await expect.poll(() => boxOf(tabBar(page))).toEqual(bar);
+    await page.goBack();
+    await expect(page).toHaveURL(path);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
+    await page.waitForTimeout(300);
+    await expectBack();
+  });
+
+  test('messages move down together with the field', async ({ page }) => {
+    await openNewList(page);
+    await add(page, ...titles(20));
+    await page.reload();
+    await page.getByRole('button', { name: 'Aufgabe 10 abhaken' }).click();
+    const toast = page.getByRole('button', { name: 'Rückgängig' });
+    await expect(toast).toBeVisible();
+    await settled(page);
+    const before = await boxOf(toast);
+    await page.evaluate(() => scrollBy(0, 200));
+    // The completed row above folds away meanwhile. That moves the page, but is no scrolling up.
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(19);
+    await settled(page);
+    await expect.poll(async () => (await boxOf(toast)).y).toBeCloseTo(before.y + 66, 0);
+    const field = await boxAround(page.getByLabel('Neue Aufgabe'));
+    expect((await boxOf(toast)).bottom).toBeLessThan(field.y);
+  });
+
+  test('the bar has three symbols, and the lists lead to everything else', async ({ page }) => {
+    await page.goto('/listen');
+    const links = tabBar(page).getByRole('link');
+    await expect(links).toHaveCount(3);
+    for (const [index, name] of ['Heute', 'Geplant', 'Listen'].entries()) {
+      await expect(links.nth(index)).toHaveAccessibleName(name);
+      await expect(links.nth(index)).toHaveText('');
+    }
+    for (const name of ['Mir zugewiesen', 'Markiert', 'Erledigt', 'Papierkorb', 'Einstellungen']) {
+      await page.getByRole('main').getByRole('link', { name }).click();
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+      await expect(links.nth(2)).toHaveAttribute('aria-current', 'true');
+      await links.nth(2).click();
+      await expect(page.getByRole('heading', { name: 'Listen', level: 1 })).toBeVisible();
+    }
+  });
+
+  test('searching takes the place of the lists until the field is empty', async ({ page }) => {
+    const list = await openNewList(page);
+    const title = `Lampe ${list}`;
+    await add(page, title);
+    await page.goto('/listen');
+    const link = page.getByRole('main').getByRole('link', { name: list });
+    await expect(link).toBeVisible();
+    await expect(page.getByLabel('Auch Erledigtes')).toHaveCount(0);
+    await page.getByLabel('Suchen').fill(title);
+    await expect(row(page, title)).toBeVisible();
+    await expect(link).toHaveCount(0);
+    await expect(page.getByLabel('Auch Erledigtes')).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByLabel('Suchen').fill('');
+    await expect(link).toBeVisible();
+    await expect(row(page, title)).toHaveCount(0);
   });
 });
 

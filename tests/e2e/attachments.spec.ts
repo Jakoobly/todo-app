@@ -18,7 +18,9 @@ test('links hang on a task and are seen by its members', async ({ page, browser,
   await expectNoViolations(page);
   await sheet.getByRole('button', { name: 'Fertig' }).click();
   await page.getByRole('button', { name: 'Abbrechen' }).click();
-  await expect(row(page, 'Hotel')).toContainText('1 Link');
+  await row(page, 'Hotel').click();
+  await expect(page.getByRole('button', { name: /^Links/ })).toContainText('1');
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
 
   await shareWith(page, 'Dana Beispiel', 'Nur ansehen');
   const partner = await openPartner(browser, baseURL);

@@ -19,7 +19,8 @@ type TaskInfoSheetProps = { current: Task; onClose: () => void };
 export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
   const me = useMe();
   const { data: lists = [] } = useQuery(listsQuery);
-  const members = lists.find(({ id }) => id === task.listId)?.members ?? [];
+  const list = lists.find(({ id }) => id === task.listId);
+  const members = list?.members ?? [];
   const isMine = task.assigneeId === me.id;
   const facts = [
     [t('task.assignee'), members.find(({ id }) => id === task.assigneeId)?.name],
@@ -30,6 +31,7 @@ export function TaskInfoSheet({ current: task, onClose }: TaskInfoSheetProps) {
     [t('task.priority'), task.priority !== 'none' && priorityLabel(task.priority)],
     [t('task.tags'), task.tags.map((tag) => `#${tag}`).join(' ')],
     [t('nav.flagged'), task.flagged && t('common.yes')],
+    [t('task.list'), list?.name],
     [t('task.notes'), task.notes],
     [t('task.place'), task.place],
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));

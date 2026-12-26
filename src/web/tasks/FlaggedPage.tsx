@@ -18,7 +18,7 @@ export function FlaggedPage() {
           {t('views.flaggedEmptyText')}
         </EmptyState>
       )}
-      {tasks && tasks.length > 0 && <TaskList tasks={tasks} showList />}
+      {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
     </Page>
   );
 }

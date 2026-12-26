@@ -10,7 +10,7 @@ export function TaskSections({ sections }: { sections: Section[] }) {
     .map(({ title, tasks }) => (
       <section key={title} data-folds>
         <h2 className="mb-2 px-1 text-[0.9375rem] font-semibold">{title}</h2>
-        <TaskList tasks={tasks} showList />
+        <TaskList tasks={tasks} />
       </section>
     ));
 }

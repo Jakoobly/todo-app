@@ -38,7 +38,7 @@ function keepInSight(dock: HTMLElement): () => void {
     const frameHeight = dock.parentElement?.offsetHeight ?? 0;
     const belowDock = frameHeight - dock.offsetTop - dock.offsetHeight;
     const lift = Math.max(0, Math.round(covered() - belowDock));
-    dock.style.translate = `0 ${-lift}px`;
+    root.style.setProperty('--dock-lift', `${lift}px`);
     const extra = Math.max(0, dock.offsetHeight + lift - usualHeight);
     root.style.setProperty('--dock-extra', `${extra}px`);
   };
@@ -56,6 +56,7 @@ function keepInSight(dock: HTMLElement): () => void {
     listening.abort();
     observer.disconnect();
     root.style.removeProperty('--dock-extra');
+    root.style.removeProperty('--dock-lift');
   };
 }
 
