@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/database.ts';
 import { tasks } from '../db/schema.ts';
 import { Problem } from '../problem.ts';
@@ -19,13 +19,11 @@ export function descendantsOf(tx: Transaction, ...ids: string[]): StoredRow[] {
   return [...children, ...descendantsOf(tx, ...children.map(({ id }) => id))];
 }
 
-const setAll = (
-  tx: Transaction,
-  rows: StoredRow[],
-  values: Partial<Pick<StoredRow, 'deletedAt' | 'status' | 'completedAt'>>,
-) =>
-  tx
-    .update(tasks)
+type Values = Parameters<ReturnType<typeof updateTasks>['set']>[0];
+const updateTasks = (tx: Transaction) => tx.update(tasks);
+
+const setAll = (tx: Transaction, rows: StoredRow[], values: Values) =>
+  updateTasks(tx)
     .set(values)
     .where(
       inArray(
@@ -44,10 +42,16 @@ export function markDeleted(tx: Transaction, rows: StoredRow[], deletedAt: Date 
   );
 }
 
-/** A goal is only done as long as everything below it is. */
+/**
+ * A goal is only done as long as everything below it is. What was completed together with a goal
+ * goes back to what it was before, everything else is open.
+ */
 export function reopen(tx: Transaction, rows: StoredRow[]): boolean {
   const done = rows.filter(({ status }) => status === 'done');
-  if (done.length > 0) setAll(tx, done, { status: 'open', completedAt: null });
+  if (done.length > 0) {
+    const status = sql`coalesce(${tasks.statusBefore}, 'open')`;
+    setAll(tx, done, { status, statusBefore: null, completedAt: null });
+  }
   return done.length > 0;
 }
 
@@ -63,7 +67,9 @@ export function finishDescendants(tx: Transaction, goal: StoredRow, agreed: bool
     throw new Problem(409, 'goalStillOpen');
   }
   requireFree(tx, [goal, ...open]);
-  setAll(tx, open, { status: 'done', completedAt: goal.completedAt });
+  // SQLite reads the old status here, whatever else the statement sets.
+  const statusBefore = sql`${tasks.status}`;
+  setAll(tx, open, { status: 'done', statusBefore, completedAt: goal.completedAt });
 }
 
 /**

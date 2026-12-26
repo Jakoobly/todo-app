@@ -99,6 +99,33 @@ describe('a goal', () => {
     ]);
   });
 
+  it('gives its subtasks their earlier status back when it opens again', async () => {
+    const { alex, goal, place, drinks, sub } = await setup();
+    const music = await sub('Musik');
+    await alex.change(place.id, { status: 'waiting' });
+    await alex.change(drinks.id, { status: 'in_progress' });
+    const statuses = async () => (await read(alex, goal)).subtasks.map(({ status }) => status);
+
+    for (const round of [1, 2]) {
+      // oxlint-disable-next-line no-await-in-loop -- the order matters here
+      await alex.change(goal.id, { status: 'done', completeSubtasks: true });
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await statuses(), `round ${round}`).toEqual(['done', 'done', 'done']);
+      // oxlint-disable-next-line no-await-in-loop
+      await alex.change(goal.id, { status: 'open' });
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await statuses(), `round ${round}`).toEqual(['waiting', 'in_progress', 'open']);
+    }
+
+    // Completed on its own, it has no earlier status to return to.
+    await alex.change(place.id, { status: 'open' });
+    await complete(alex, place);
+    await alex.change(goal.id, { status: 'done', completeSubtasks: true });
+    await alex.change(goal.id, { status: 'open' });
+    expect(await statuses()).toEqual(['done', 'in_progress', 'open']);
+    expect(music.status).toBe('open');
+  });
+
   it('opens again with a new or reopened subtask', async () => {
     const { alex, goal, place, drinks, sub } = await setup();
     await complete(alex, place);

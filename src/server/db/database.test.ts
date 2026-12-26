@@ -159,12 +159,19 @@ describe('openDatabase', () => {
   it('deletes pictures from before and keeps their task and its links', () => {
     const path = temporaryDatabasePath();
     const old = openDatabase(path, migrationsUntil('0015_attachments'));
-    const { task } = addUserWithTask(old);
+    // Written out, because the schema in the code already knows later columns.
+    old.$client.exec(`
+      insert into users (id, name, email, created_at, updated_at)
+        values ('u', 'Alex Beispiel', 'alex@example.org', 0, 0);
+      insert into lists (id, owner_id, name, created_at, updated_at)
+        values ('a', 'u', 'Aufgaben', 0, 0);
+      insert into tasks (id, list_id, title, notes, created_at, updated_at)
+        values ('t', 'a', 'Blumen gießen', 'Morgens', 0, 0);`);
     const insert = old.$client.prepare(
       'insert into attachments (id, task_id, kind, type, url, title, created_at) values (?, ?, ?, ?, ?, ?, 0)',
     );
-    insert.run('p', task.id, 'image', 'image/png', null, 'Beet.png');
-    insert.run('l', task.id, 'link', null, 'https://example.org/', 'Anleitung');
+    insert.run('p', 't', 'image', 'image/png', null, 'Beet.png');
+    insert.run('l', 't', 'link', null, 'https://example.org/', 'Anleitung');
     old.$client.close();
 
     const db = openDatabase(path);
@@ -172,7 +179,9 @@ describe('openDatabase', () => {
       db.$client.close();
     });
     expect(db.select().from(attachments).all()).toMatchObject([{ id: 'l', title: 'Anleitung' }]);
-    expect(db.select().from(tasks).all()).toEqual([task]);
+    expect(db.select().from(tasks).all()).toMatchObject([
+      { id: 't', listId: 'a', title: 'Blumen gießen', notes: 'Morgens', statusBefore: null },
+    ]);
   });
 
   it('uses WAL and enforces foreign keys', () => {

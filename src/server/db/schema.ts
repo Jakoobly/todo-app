@@ -248,6 +248,8 @@ export const tasks = sqliteTable(
     status: text({ enum: ['open', 'in_progress', 'waiting', 'done'] })
       .notNull()
       .default('open'),
+    /** What it was before it was completed together with its goal, for when that opens again. */
+    statusBefore: text({ enum: ['open', 'in_progress', 'waiting'] }),
     /** At most one person, always someone who takes part in the list. */
     assigneeId: text().references(() => users.id, { onDelete: 'set null' }),
     /** Set exactly while the status is "done". */
