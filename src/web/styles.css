@@ -411,8 +411,8 @@
     & path {
       stroke: var(--surface);
       stroke-width: 2.1;
-      stroke-dasharray: 15;
-      stroke-dashoffset: 15;
+      stroke-dasharray: 15 20;
+      stroke-dashoffset: 17;
       transition: stroke-dashoffset 0.15s;
     }
 
@@ -436,7 +436,8 @@
 
     & circle {
       stroke-width: 1.4;
-      stroke-dasharray: 66;
+      stroke-dasharray: 66 70;
+      --hidden: 68;
       rotate: -90deg;
       transform-origin: center;
       animation: draw 0.9s var(--ease-glide) backwards;
@@ -444,14 +445,19 @@
 
     & path {
       stroke-width: 1.7;
-      stroke-dasharray: 15;
+      stroke-dasharray: 15 20;
+      --hidden: 17;
       animation: draw 0.45s var(--ease-glide) 0.5s backwards;
     }
   }
 
+  /*
+   * The dash pattern repeats, so each line starts from its own offset inside the gap. The gap is a
+   * little longer than the line, or its round end would show as a dot before the drawing begins.
+   */
   @keyframes draw {
     from {
-      stroke-dashoffset: 66;
+      stroke-dashoffset: var(--hidden);
     }
   }
 

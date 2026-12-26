@@ -247,3 +247,38 @@ test('works without motion', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Eins abhaken' })).toHaveCount(0);
   await expectCleanPage(page);
 });
+
+test('the check of a reached goal is drawn in one stroke', async ({ page }) => {
+  await openNewList(page);
+  await add(page, 'Umzug');
+  await row(page, 'Umzug').click();
+  await page.getByRole('button', { name: 'Untertickets' }).click();
+  await addSubtasks(page, 'Kisten packen');
+  await page.getByRole('button', { name: 'Kisten packen abhaken' }).click();
+  await page.getByRole('button', { name: 'Ziel abschließen' }).click();
+  await expect(page.locator('.check-drawn')).toBeVisible();
+
+  // How much of each line is visible, from the start to the end of its animation.
+  const strokes = await page.locator('.check-drawn > *').evaluateAll((lines) =>
+    lines.map((line) => {
+      const [animation] = line.getAnimations();
+      const length = (line as SVGGeometryElement).getTotalLength();
+      animation?.pause();
+      return Array.from({ length: 21 }, (_, step) => {
+        const { delay = 0, duration = 0 } = animation?.effect?.getTiming() ?? {};
+        if (animation) animation.currentTime = (delay + Number(duration)) * (step / 20);
+        const style = getComputedStyle(line);
+        const [dash = 0, gap = dash] = style.strokeDasharray.split(',').map(Number.parseFloat);
+        const offset = Number.parseFloat(style.strokeDashoffset);
+        const points = Array.from({ length: 200 }, (__, index) => (index / 199) * length);
+        return points.filter((point) => (point + offset) % (dash + gap) < dash).length / 200;
+      });
+    }),
+  );
+  expect(strokes).toHaveLength(2);
+  for (const visible of strokes) {
+    expect(visible[0]).toBe(0);
+    expect(visible.at(-1)).toBe(1);
+    expect(visible).toEqual(visible.toSorted((a, b) => a - b));
+  }
+});
