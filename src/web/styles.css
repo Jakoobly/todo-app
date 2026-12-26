@@ -517,6 +517,11 @@
     animation: appear 0.45s var(--ease-glide);
   }
 
+  /* A page that comes from the side must not make the screen wider, or phones zoom out for it. */
+  .stage {
+    overflow-x: clip;
+  }
+
   .page-forward {
     --from: 1.75rem 0;
   }

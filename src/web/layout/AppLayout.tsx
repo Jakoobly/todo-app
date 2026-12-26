@@ -19,6 +19,7 @@ import { useLanguage, t } from '../i18n/language.ts';
 import type { WebText } from '../i18n/texts.ts';
 import { Notices } from '../pwa/Notices.tsx';
 import { activeIndex, type Direction, directionOf } from './navigation.ts';
+import { useStillReturn } from './useStillReturn.ts';
 
 type NavigationItem = { to: string; label: WebText; Icon: LucideIcon };
 
@@ -132,8 +133,11 @@ export function AppLayout() {
   useLanguage();
   const { pathname } = useLocation();
   const direction = useDirection(pathname);
+  useStillReturn();
   return (
     <>
+      {/* Comes first, so that a page already knows its place when it looks where its title is. */}
+      <ScrollRestoration />
       <a
         href="#inhalt"
         className="fixed top-2 left-2 z-20 -translate-y-20 rounded-control bg-primary px-4 py-2.5 text-canvas focus:translate-y-0"
@@ -171,7 +175,6 @@ export function AppLayout() {
       <Toast />
       <Celebration />
       <QuestionDialog />
-      <ScrollRestoration />
     </>
   );
 }

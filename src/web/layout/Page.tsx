@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 type PageProps = {
@@ -16,8 +16,10 @@ type PageProps = {
 /** True while an element is scrolled away over the upper edge of the screen. */
 function useIsAbove(ref: RefObject<HTMLElement | null>): boolean {
   const [above, setAbove] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ref.current) return undefined;
+    // The observer answers a moment too late for a page that opens already scrolled.
+    setAbove(ref.current.getBoundingClientRect().bottom < 0);
     const observer = new IntersectionObserver(([entry]) => {
       setAbove(entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top < 0);
     });
