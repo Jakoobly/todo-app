@@ -128,3 +128,30 @@ describe('tasks', () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe('a task that is sent again', () => {
+  const id = '3f0c9d3e-6d0f-4a52-9b7e-0d5a1c2b3e4f';
+
+  it('is created only once', async () => {
+    const { alex } = await setup();
+    const task = await alex.add({ id, title: 'Milch' });
+    expect(task.id).toBe(id);
+    expect(await alex.add({ id, title: 'Milch' })).toEqual(task);
+    expect(await alex.tasks()).toEqual([task]);
+  });
+
+  it('neither shows nor changes a task of strangers', async () => {
+    const { alex, bea } = await setup();
+    const task = await alex.add({ id, title: 'Geheim' });
+    const response = await bea.send('POST', '/tasks', { listId: bea.listId, id, title: 'Meins' });
+    expect(response.status).toBe(404);
+    expect(await alex.tasks()).toEqual([task]);
+    expect(await bea.tasks()).toEqual([]);
+  });
+
+  it('needs a proper id', async () => {
+    const { alex } = await setup();
+    const body = { listId: alex.listId, id: '../x', title: 'Milch' };
+    expect((await alex.send('POST', '/tasks', body)).status).toBe(400);
+  });
+});

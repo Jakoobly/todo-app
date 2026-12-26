@@ -5,4 +5,5 @@
 - **Session:** The renewed cookie now reaches the browser, so that only 30 days without use sign somebody out. A 401 leads to the sign-in and clears what was loaded.
 - **Tasks:** Postponing a period moves its end along. Undo works for a reopened goal. Sorting no longer counts as an edit of the next task in a series.
 - **Backup:** Leftovers of interrupted backups are deleted before the next one.
-- **Note:** After a timeout the server may still have saved the change, so sending it again can create a second task.
+- **Sending again:** After a timeout the server may already have the task. The device chooses its id, so the second attempt finds it. Comments and links do not have this yet.
+- **Earlier status:** `status_before` keeps what a subtask was before it was completed with its goal. Opening the goal again brings that back.

@@ -33,6 +33,27 @@ test('gives up on a server that never answers and keeps the text', async ({ page
   await expect(field).toBeEditable();
 });
 
+test('does not add a task twice when only the answer got lost', async ({ page }) => {
+  await openNewList(page);
+  await page.route('**/api/tasks', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const field = page.getByLabel('Neue Aufgabe');
+  await field.fill('Milch');
+  await field.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Keine Verbindung');
+  await page.unroute('**/api/tasks');
+  await field.press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Milch abhaken' })).toHaveCount(1);
+
+  // Wanting the same thing twice is still possible.
+  await field.fill('Milch');
+  await field.press('Enter');
+  await expect(page.getByRole('button', { name: 'Milch abhaken' })).toHaveCount(2);
+});
+
 test('leads to the sign-in when the session has ended', async ({ page }) => {
   await page.goto('/listen');
   await expect(page.getByRole('heading', { name: 'Listen', level: 1 })).toBeVisible();

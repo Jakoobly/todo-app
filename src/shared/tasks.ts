@@ -48,6 +48,8 @@ const fields = {
 /** A new task needs nothing but a title. */
 export const createTaskSchema = z.object({
   ...fields,
+  /** Chosen by the device, so that sending the same task again does not create a second one. */
+  id: z.uuid().optional(),
   listId: z.string().max(64),
   notes: fields.notes.default(''),
   priority: fields.priority.default('none'),

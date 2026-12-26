@@ -219,6 +219,10 @@ export function createTask(
   if (values.repeat && !due) throw new Problem(400, 'repeatNeedsDate');
   return db.transaction((tx) => {
     requireRole(tx, userId, listId, 'edit');
+    // Sent again, because the first answer never arrived. A task of strangers looks like none.
+    if (values.id && tx.select().from(tasks).where(eq(tasks.id, values.id)).get()) {
+      return toTask(findRow(tx, userId, values.id));
+    }
     requireParticipant(tx, listId, values.assigneeId);
     // Subtasks appear with their goal, whatever section that is in.
     if (values.parentId) values.sectionId = null;
@@ -260,6 +264,7 @@ function prepareGoal(tx: Transaction, userId: string, goalId: string, listId: st
 const statusColumns = (row: StoredRow, status: Status) => ({
   status,
   completedAt: status === 'done' ? (row.completedAt ?? new Date()) : null,
+  ...(status === 'done' ? {} : { statusBefore: null }),
 });
 
 /** A new date or unit starts a new rhythm. Any other change keeps the old one. */
