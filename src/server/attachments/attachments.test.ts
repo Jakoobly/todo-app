@@ -139,8 +139,10 @@ describe('pictures', () => {
     db.insert(attachments).values(rows).run();
     expect((await upload()).status).toBe(409);
     expect(stored()).toEqual([]);
-    const answers = await Promise.all(Array.from({ length: 100 }, () => upload()));
-    expect(answers.at(-1)?.status).toBe(429);
+    // Parallel requests finish in any order, so the one over the limit follows alone.
+    const answers = await Promise.all(Array.from({ length: 99 }, () => upload()));
+    expect(answers.every(({ status }) => status === 409)).toBe(true);
+    expect((await upload()).status).toBe(429);
   });
 
   it('leave no files behind', async () => {
