@@ -1,5 +1,6 @@
 import type { Due } from '../../shared/due.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
+import { shiftDate } from '../ui/calendar.ts';
 import { deviceTimeZone } from './dueText.ts';
 import { addTags } from './tagDraft.ts';
 import { repeatDraftOf, repeatOf } from './repeatDraft.ts';
@@ -44,6 +45,20 @@ export const draftOf = ({
   after: after.map(({ id }) => id),
 });
 export type Draft = ReturnType<typeof draftOf>;
+
+const noonOf = (date: string) => Date.parse(`${date}T12:00:00Z`);
+
+/** Another day for the beginning. The end keeps its distance, or postponing would be refused. */
+export function moveDate(
+  { date: before, endDate }: Pick<Draft, 'date' | 'endDate'>,
+  date: string,
+): Pick<Draft, 'date' | 'endDate'> {
+  if (!date || !endDate) return { date, endDate };
+  // Without a day before there is no distance. An end that no longer fits goes back to the same day.
+  if (!before) return { date, endDate: endDate < date ? '' : endDate };
+  const days = Math.round((noonOf(date) - noonOf(before)) / (24 * 60 * 60_000));
+  return { date, endDate: shiftDate(endDate, days) };
+}
 
 function dueOf({ date, time, endDate, endTime }: Draft, timeZone: string): Due | null {
   if (!date) return null;

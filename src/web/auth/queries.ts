@@ -1,16 +1,34 @@
-import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient, queryOptions, useMutation } from '@tanstack/react-query';
 import { z } from 'zod';
 import { type Me, meSchema } from '../../shared/account.ts';
 import { api, ApiError } from '../api/client.ts';
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => {
+      // The session ended, for example on another device. Asking again leads to the sign-in.
+      if (error instanceof ApiError && error.status === 401) {
+        void queryClient.invalidateQueries(meQuery);
+      }
+    },
+  }),
   defaultOptions: {
+    mutations: {
+      // Otherwise a change without a connection waits unseen, looks saved, and is lost on closing.
+      networkMode: 'always',
+    },
     queries: {
       // An answer from the server is final, only a lost connection is worth another try.
       retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status > 0),
     },
   },
 });
+
+/** Nothing of a person may stay in memory for the next one. Links belong to nobody. */
+const forgetPerson = () =>
+  queryClient.removeQueries({
+    predicate: ({ queryKey: [name] }) => name !== 'me' && name !== 'link',
+  });
 
 /** The signed-in person, or null when nobody is signed in. */
 export const meQuery = queryOptions({
@@ -19,7 +37,10 @@ export const meQuery = queryOptions({
     try {
       return await api('/me', meSchema);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return null;
+      if (error instanceof ApiError && error.status === 401) {
+        forgetPerson();
+        return null;
+      }
       throw error;
     }
   },
@@ -44,13 +65,11 @@ export const enableTwoFactor = (password: string) =>
   api('/auth/two-factor/enable', enrolmentSchema, { method: 'POST', body: { password } });
 
 export function useSignOut() {
-  const client = useQueryClient();
   return useMutation({
     mutationFn: () => api('/auth/sign-out', z.unknown(), { method: 'POST', body: {} }),
     onSuccess: () => {
-      // Nothing of this person may stay in memory for the next one.
-      client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'me' });
-      client.setQueryData(meQuery.queryKey, null);
+      forgetPerson();
+      queryClient.setQueryData(meQuery.queryKey, null);
     },
   });
 }

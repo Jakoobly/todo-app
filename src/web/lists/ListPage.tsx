@@ -48,6 +48,8 @@ export function ListPage() {
   return <NotFoundPage />;
 }
 
+const report = (error: unknown) => showToast({ text: errorText(error) });
+
 type Open = 'menu' | 'share' | 'history' | 'rename' | 'section' | 'order' | 'sections' | 'delete';
 
 function ListContent({ list }: { list: List }) {
@@ -127,7 +129,7 @@ function ListMenu({ list, tasks, open, setOpen, close }: ListMenuProps) {
       await refreshAll();
       showToast({
         text: t('lists.deleted'),
-        action: { label: t('common.undo'), run: () => void restoreList(list.id) },
+        action: { label: t('common.undo'), run: () => void restoreList(list.id).catch(report) },
       });
     },
   });

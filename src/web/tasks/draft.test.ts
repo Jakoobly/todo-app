@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Task } from '../../shared/tasks.ts';
-import { changesOf, draftOf } from './draft.ts';
+import { changesOf, draftOf, moveDate } from './draft.ts';
 
 const task: Task = {
   id: '1',
@@ -70,4 +70,20 @@ it('builds a repetition and drops it together with the date', () => {
 it('drops the time together with the date, and the end together with the time', () => {
   expect(change({ date: '' })).toEqual({ due: null });
   expect(change({ time: '', endTime: '19:00' })).toMatchObject({ due: { time: null, end: null } });
+});
+
+it('moves the end of a period along with its date', () => {
+  const period = { date: '2027-02-27', endDate: '2027-03-01' };
+  expect(moveDate(period, '2027-03-30')).toEqual({ date: '2027-03-30', endDate: '2027-04-01' });
+  expect(moveDate(period, '2027-02-20')).toEqual({ date: '2027-02-20', endDate: '2027-02-22' });
+  // The field is empty for a moment while somebody types.
+  expect(moveDate(period, '')).toEqual({ date: '', endDate: '2027-03-01' });
+  expect(moveDate({ date: '', endDate: '2027-03-01' }, '2027-03-05')).toEqual({
+    date: '2027-03-05',
+    endDate: '',
+  });
+  expect(moveDate({ date: '', endDate: '' }, '2027-03-05')).toEqual({
+    date: '2027-03-05',
+    endDate: '',
+  });
 });

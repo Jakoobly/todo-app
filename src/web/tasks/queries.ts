@@ -6,7 +6,6 @@ import {
   tagsSchema,
   taskPageSchema,
   type NewTask,
-  type Status,
   type Task,
   type TaskChange,
   taskSchema,
@@ -129,7 +128,7 @@ async function askIfReady({ id, title, status }: NonNullable<Task['parent']>) {
     no: t('goal.readyNo'),
   });
   if (!ready) return;
-  const saved = await setStatus(id, { status: 'done' }, t('goal.done'), status);
+  const saved = await setStatus(id, { status: 'done' }, t('goal.done'), { status });
   if (saved) celebrate(title);
 }
 
@@ -187,10 +186,10 @@ async function setStatus(
   id: string,
   change: TaskChange,
   text: string,
-  before: Status,
+  before: TaskChange,
   leave?: RowExit,
 ): Promise<boolean> {
-  const undo = () => void updateTask(id, { status: before }).catch(report);
+  const undo = () => void updateTask(id, before).catch(report);
   try {
     await updateTask(id, change, async () => {
       showToast({ text, action: { label: t('common.undo'), run: undo } });
@@ -208,11 +207,14 @@ export async function toggleDone(task: Task, canEdit: boolean, leave?: RowExit) 
   const reason = blockedText(task);
   if (reason) return showToast({ text: reason });
   if (task.status === 'done') {
-    return setStatus(task.id, { status: 'open' }, t('task.reopened'), 'done', leave);
+    // Opening a goal also opens what was completed with it, so the way back completes that again.
+    const isGoal = canEdit && task.subtasks.total > 0;
+    const before: TaskChange = { status: 'done', ...(isGoal ? { completeSubtasks: true } : {}) };
+    return setStatus(task.id, { status: 'open' }, t('task.reopened'), before, leave);
   }
   // Without the right to edit, the server refuses and says why.
   const asks = canEdit && hasOpenSubtasks(task);
   if (asks && !(await askForSubtasks(task))) return undefined;
   const change: TaskChange = { status: 'done', ...(asks ? { completeSubtasks: true } : {}) };
-  return setStatus(task.id, change, t('status.done'), task.status, leave);
+  return setStatus(task.id, change, t('status.done'), { status: task.status }, leave);
 }

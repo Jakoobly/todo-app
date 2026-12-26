@@ -43,7 +43,8 @@ export function BackupStatusRow() {
 
 function BackupSheet({ status, onClose }: { status: BackupStatus; onClose: () => void }) {
   const { mutate, error, isPending } = useMutation({
-    mutationFn: () => api('/admin/backup', backupStatusSchema, { method: 'POST' }),
+    mutationFn: () =>
+      api('/admin/backup', backupStatusSchema, { method: 'POST', timeoutMs: 10 * 60_000 }),
     onSuccess: (result) => queryClient.setQueryData(queryKey, result),
   });
   const { state, lastBackupAt } = status;

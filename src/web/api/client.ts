@@ -12,7 +12,15 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown };
+type Options = {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  /** For the few requests that may take longer. */
+  timeoutMs?: number;
+};
+
+/** A phone between two networks can wait for minutes. Until then, forms would stay locked. */
+const usualTimeout = 20_000;
 
 /** Files are sent as a form, everything else as JSON. */
 function contentOf(body: unknown): RequestInit {
@@ -30,12 +38,18 @@ function contentOf(body: unknown): RequestInit {
 export async function api<T extends z.ZodType>(
   path: string,
   schema: T,
-  { method = 'GET', body }: Options = {},
+  { method = 'GET', body, timeoutMs = usualTimeout }: Options = {},
 ): Promise<z.infer<T>> {
-  const response = await fetch(`/api${path}`, { method, ...contentOf(body) }).catch(() => {
-    throw new ApiError(0, t('errors.noServer'));
+  const signal = AbortSignal.timeout(timeoutMs);
+  const noServer = () => new ApiError(0, t('errors.noServer'));
+  const response = await fetch(`/api${path}`, { method, signal, ...contentOf(body) }).catch(() => {
+    throw noServer();
   });
-  const data: unknown = await response.json().catch(() => null);
+  const data: unknown = await response.json().catch(() => {
+    // The connection can also break in the middle of the answer.
+    if (signal.aborted) throw noServer();
+    return null;
+  });
   if (!response.ok) throw new ApiError(response.status, messageOf(data, response.status));
   return schema.parse(data);
 }

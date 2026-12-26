@@ -29,7 +29,7 @@ import { Calendar } from '../ui/Calendar.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { TimeWheel } from '../ui/TimeWheel.tsx';
-import { changesOf, type Draft, draftOf } from './draft.ts';
+import { changesOf, type Draft, draftOf, moveDate } from './draft.ts';
 import { dateText, timeText } from './dueText.ts';
 import { priorityLabel, priorityOptions, statusLabel, statusOptions } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
@@ -254,6 +254,7 @@ const dateIn = (days: number) => {
 };
 
 function DateRow({ draft, change }: RowProps) {
+  const choose = (date: string) => change(moveDate(draft, date));
   return (
     <DetailRow
       icon={CalendarDays}
@@ -261,23 +262,29 @@ function DateRow({ draft, change }: RowProps) {
       value={draft.date && dateText(draft.date)}
     >
       <div className="space-y-3">
-        <Calendar value={draft.date} today={dateIn(0)} onChange={(date) => change({ date })} />
+        <Calendar value={draft.date} today={dateIn(0)} onChange={choose} />
         <TextField
           label={t('task.date')}
           name="date"
           type="date"
           value={draft.date}
-          onChange={(event) => change({ date: event.target.value })}
+          onChange={(event) => choose(event.target.value)}
         />
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => change({ date: dateIn(0) })}>{t('nav.today')}</Button>
-          <Button onClick={() => change({ date: dateIn(1) })}>{t('dates.tomorrow')}</Button>
-          <Button onClick={() => change({ date: dateIn(7) })}>{t('dates.inOneWeek')}</Button>
+          <Button onClick={() => choose(dateIn(0))}>{t('nav.today')}</Button>
+          <Button onClick={() => choose(dateIn(1))}>{t('dates.tomorrow')}</Button>
+          <Button onClick={() => choose(dateIn(7))}>{t('dates.inOneWeek')}</Button>
           {draft.date && (
             <Button
               variant="plain"
               onClick={() =>
-                change({ date: '', time: '', endTime: '', repeat: repeatDraftOf(null) })
+                change({
+                  date: '',
+                  time: '',
+                  endDate: '',
+                  endTime: '',
+                  repeat: repeatDraftOf(null),
+                })
               }
             >
               {t('common.remove')}
