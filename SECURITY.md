@@ -1,5 +1,5 @@
-# Sicherheitslücken melden
+# Reporting vulnerabilities
 
-Bitte melde Sicherheitslücken nicht als öffentliches Issue, sondern vertraulich über [„Report a vulnerability“](https://github.com/Jakoobly/todo-app/security/advisories/new).
+Please do not report vulnerabilities as a public issue. Report them confidentially through [“Report a vulnerability”](https://github.com/Jakoobly/todo-app/security/advisories/new).
 
-Hilfreich sind eine kurze Beschreibung, die Schritte zum Nachstellen und die betroffene Version. Es gibt keine zugesagte Antwortzeit, das Projekt wird in der Freizeit betreut.
+A short description, the steps to reproduce the problem and the affected version are helpful. There is no guaranteed response time; the project is maintained in spare time.

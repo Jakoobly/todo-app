@@ -144,7 +144,7 @@ export const en: WebTexts = {
     ok: 'Active',
     unknown: 'Unknown',
     offText:
-      'There is no backup yet. If the device breaks, all tasks are lost. The steps for setting it up are in the guide under “Sicherung”.',
+      'There is no backup yet. If the device breaks, all tasks are lost. The steps for setting it up are in the guide under “Backup”.',
     failedText:
       'The last backup failed. Check that the target folder can be reached and has free space. The reason is in the log of the server.',
     last: 'Last backup: {{date}}',

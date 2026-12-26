@@ -144,7 +144,7 @@ export const de = {
     ok: 'Aktiv',
     unknown: 'Unbekannt',
     offText:
-      'Es gibt noch keine Sicherung. Geht das Gerät kaputt, sind alle Aufgaben weg. Die Schritte zum Einrichten stehen in der Anleitung unter „Sicherung“.',
+      'Es gibt noch keine Sicherung. Geht das Gerät kaputt, sind alle Aufgaben weg. Die Schritte zum Einrichten stehen in der Anleitung unter „Backup“.',
     failedText:
       'Die letzte Sicherung ist fehlgeschlagen. Prüfe, ob der Zielordner erreichbar und noch Platz frei ist. Der Grund steht im Protokoll des Servers.',
     last: 'Letzte Sicherung: {{date}}',

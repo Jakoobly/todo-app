@@ -22,7 +22,7 @@ const changesSchema = z.object({
 
 const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
 if (!clientId || !clientSecret) {
-  throw new Error('GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET fehlen in .env, siehe docs/proben.md');
+  throw new Error('GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET fehlen in .env, siehe docs/probes.md');
 }
 
 const print = (text: string) => process.stdout.write(`${text}\n`);

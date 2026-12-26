@@ -1,80 +1,80 @@
-# To-do-App
+# To-do app
 
-Selbst gehostete, installierbare To-do-App für einen kleinen Personenkreis.
+Self-hosted, installable to-do app for a small group of people.
 
-## Voraussetzungen
+## Requirements
 
-- Node.js 26.15 oder neuer (`.nvmrc`)
+- Node.js 26.15 or newer (`.nvmrc`)
 - Git
 
-## Starten
+## Getting started
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Dann http://localhost:5173 öffnen. Eine `.env` ist nicht nötig, solange die Standardwerte passen. Alle Variablen stehen in `.env.example`.
+Then open http://localhost:5173. You do not need a `.env` as long as the defaults suit you. All variables are listed in `.env.example`.
 
-Beim ersten Mal in einem zweiten Terminal das Verwalterkonto anlegen:
+The first time, create the administrator account in a second terminal:
 
 ```sh
 npm run admin:create
 ```
 
-Danach in der App anmelden und den zweiten Faktor mit einer Authenticator-App einrichten. Es gibt genau ein Verwalterkonto, eine freie Registrierung gibt es nicht.
+Then sign in to the app and set up the second factor with an authenticator app. There is exactly one administrator account and no open registration. The commands in the terminal currently answer in German.
 
-Fertige Fassung mit Oberfläche und API über einen Port (http://localhost:3000):
+Production version with interface and API on one port (http://localhost:3000):
 
 ```sh
 npm run build
 npm start
 ```
 
-Mit Docker, Sicherung und Tests am Handy: [docs/betrieb.md](docs/betrieb.md). Checklisten zum Ausprobieren: [Sprint 1](docs/abnahme-sprint-1.md), [Sprint 2](docs/abnahme-sprint-2.md)
+For Docker, backups and testing on a phone, see [docs/operations.md](docs/operations.md). Checklists for trying things out: [Sprint 1](docs/acceptance-sprint-1.md), [Sprint 2](docs/acceptance-sprint-2.md)
 
-## Prüfen
+## Checks
 
-| Zweck                   | Befehl                   |
-| ----------------------- | ------------------------ |
-| Lint und Format         | `npm run lint`           |
-| Typen                   | `npm run typecheck`      |
-| Tests                   | `npm test`               |
-| Browser-Tests           | `npm run test:e2e`       |
-| Docker-Image `todo-app` | `npm run test:docker`    |
-| Lizenzen der Pakete     | `npm run check:licenses` |
-| Lücken in Paketen       | `npm run check:deps`     |
+| Purpose                     | Command                  |
+| --------------------------- | ------------------------ |
+| Lint and format             | `npm run lint`           |
+| Types                       | `npm run typecheck`      |
+| Tests                       | `npm test`               |
+| Browser tests               | `npm run test:e2e`       |
+| Docker image `todo-app`     | `npm run test:docker`    |
+| Package licenses            | `npm run check:licenses` |
+| Vulnerabilities in packages | `npm run check:deps`     |
 
-Vor dem ersten Browser-Test einmal `npx playwright install chromium` ausführen. Alternativ zeigt `PLAYWRIGHT_CHROMIUM_PATH` auf ein vorhandenes Chromium.
+Run `npx playwright install chromium` once before the first browser test. Alternatively, point `PLAYWRIGHT_CHROMIUM_PATH` to an existing Chromium.
 
-## Datenbank
+## Database
 
-Eine SQLite-Datei unter `DATABASE_PATH`. Beim Start laufen ausstehende Migrationen automatisch. Schlägt eine fehl, startet der Server nicht und die Datenbank bleibt unverändert.
+One SQLite file at `DATABASE_PATH`. Pending migrations run automatically at startup. If one fails, the server does not start and the database stays unchanged.
 
-Schema ändern: `src/server/db/schema.ts` bearbeiten, `npm run db:generate -- --name <kurzer-name>` ausführen und die neue Datei in `drizzle/` prüfen. Ausgerollte Migrationen bleiben unverändert.
+To change the schema, edit `src/server/db/schema.ts`, run `npm run db:generate -- --name <short-name>` and check the new file in `drizzle/`. Migrations that have been rolled out stay unchanged.
 
-**Zeitregel:** Zeitpunkte wie "erstellt am" stehen in UTC. Fälligkeiten bestehen aus Datum, optionaler Uhrzeit und Zeitzone, damit "18 Uhr" auch nach der Zeitumstellung 18 Uhr bleibt (`src/shared/due.ts`).
+**Time rule:** Points in time such as “created at” are in UTC. Due dates consist of a date, an optional time and a time zone, so that “6 pm” is still 6 pm after the clocks change (`src/shared/due.ts`).
 
-## Aufbau
+## Structure
 
-- `src/web`: Oberfläche (React, Vite)
-- `src/server`: Server und API (Hono). Node führt das TypeScript direkt aus, deshalb gibt es keinen Build-Schritt für den Server.
-- `src/shared`: gemeinsame Zod-Schemas und Typen
-- `tests/e2e`: Browser-Tests (Playwright)
-- `docs`: Entscheidungen und Datenschutz
+- `src/web`: interface (React, Vite)
+- `src/server`: server and API (Hono). Node runs the TypeScript directly, so the server has no build step.
+- `src/shared`: shared Zod schemas and types
+- `tests/e2e`: browser tests (Playwright)
+- `docs`: operations, decisions and privacy
 
-## Sprachen
+## Languages
 
-Die App gibt es auf Deutsch und Englisch. Sie startet in der Sprache des Browsers, sonst auf Deutsch, und lässt sich unter „Einstellungen“ umstellen. Eine weitere Sprache braucht:
+The app is available in German and English. It starts in the browser's language, otherwise in German, and can be switched under “Settings”. Another language needs:
 
-1. einen Eintrag in `src/shared/i18n.ts` und `public/language.js`
-2. je eine Datei neben `src/web/i18n/de.ts` und `src/server/i18n/de.ts`
-3. ihren Namen in `src/web/i18n/LanguagePicker.tsx`, ihr Datumsformat in `src/web/i18n/language.ts` und ihren Text in `public/offline.html` und `public/offline.css`
+1. an entry in `src/shared/i18n.ts` and `public/language.js`
+2. one file each next to `src/web/i18n/de.ts` and `src/server/i18n/de.ts`
+3. its name in `src/web/i18n/LanguagePicker.tsx`, its date format in `src/web/i18n/language.ts` and its text in `public/offline.html` and `public/offline.css`
 
-Fehlt danach ein Text, meldet ihn `npm run typecheck`.
+If a text is still missing after that, `npm run typecheck` reports it.
 
-## Lizenz
+## License
 
-[MIT](LICENSE). Verwendete Pakete behalten ihre eigenen Lizenzen. Die Lizenztexte der Pakete, die im Browser laufen, erzeugt `npm run build` und liefert die App unter `/licenses.txt` aus. Die Symbole stammen von [Lucide](https://lucide.dev/license) (ISC), die Schrift ist [Inter](https://github.com/rsms/inter) (SIL Open Font License 1.1). Beides liefert die App selbst aus.
+[MIT](LICENSE). The packages used keep their own licenses. `npm run build` generates the license texts of the packages that run in the browser, and the app serves them at `/licenses.txt`. The icons come from [Lucide](https://lucide.dev/license) (ISC), the font is [Inter](https://github.com/rsms/inter) (SIL Open Font License 1.1). The app serves both itself.
 
-Sicherheitslücken bitte [vertraulich melden](SECURITY.md).
+Please report vulnerabilities [confidentially](SECURITY.md).
