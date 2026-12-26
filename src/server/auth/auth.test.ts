@@ -84,6 +84,26 @@ describe('sign-in', () => {
     expect(cookie).toContain('Max-Age=2592000');
   });
 
+  it('renews the cookie of somebody who keeps using the app', async () => {
+    const { db, member, request } = createTestApp();
+    const { cookie } = await member('Alex');
+    expect((await request('/api/me', { cookie })).headers.getSetCookie()).toEqual([]);
+
+    const twoDays = 2 * 24 * 60 * 60_000;
+    const [session] = db.select().from(sessions).all();
+    const expiresAt = new Date((session?.expiresAt.getTime() ?? 0) - twoDays);
+    db.update(sessions).set({ expiresAt }).run();
+    const signOut = { method: 'POST', cookie, body: {} };
+    const [renewed = ''] = (await request('/api/me', { cookie })).headers.getSetCookie();
+    expect(renewed).toContain('Max-Age=2592000');
+    expect(renewed.split(';')[0]).toBe(cookie);
+
+    // Signing out must win, even if the session was due for renewal.
+    db.update(sessions).set({ expiresAt }).run();
+    const cookies = (await request('/api/auth/sign-out', signOut)).headers.getSetCookie();
+    expect(cookies.some((value) => value.includes('Max-Age=2592000'))).toBe(false);
+  });
+
   it('stores neither the network address nor the browser', async () => {
     const { db, member } = createTestApp();
     await member('Alex');

@@ -42,7 +42,10 @@ export function requireUser(auth: Auth, logEvent: LogEvent): MiddlewareHandler<A
     const { path } = c.req;
     if (isPublic(path)) return next();
 
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    const { headers, response: session } = await auth.api.getSession({
+      headers: c.req.raw.headers,
+      returnHeaders: true,
+    });
     if (!session) return c.json({ error: translate(c, 'signInFirst') }, 401);
 
     const { user } = session;
@@ -51,7 +54,13 @@ export function requireUser(auth: Auth, logEvent: LogEvent): MiddlewareHandler<A
       return c.json({ error: translate(c, 'secondFactorFirst'), code: secondFactorRequired }, 403);
     }
     c.set('user', user);
-    return next();
+    await next();
+    // Once a day the session is extended. The browser has to learn that as well, or it would forget
+    // the cookie 30 days after the sign-in. Cookies of the answer itself count more, such as those
+    // of signing out.
+    if (c.res.headers.getSetCookie().length > 0) return undefined;
+    for (const cookie of headers.getSetCookie()) c.header('Set-Cookie', cookie, { append: true });
+    return undefined;
   };
 }
 
