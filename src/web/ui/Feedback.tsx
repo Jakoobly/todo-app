@@ -8,9 +8,11 @@ type EmptyStateProps = { icon: LucideIcon; title: string; children: ReactNode };
 export function EmptyState({ icon: Icon, title, children }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <Icon aria-hidden size={36} strokeWidth={1.5} className="text-secondary" />
-      <p className="mt-4 font-medium">{title}</p>
-      <p className="mt-1 max-w-xs text-secondary">{children}</p>
+      <span className="empty-icon grid size-18 place-items-center rounded-full bg-surface text-secondary shadow-card">
+        <Icon aria-hidden size={30} strokeWidth={1.25} />
+      </span>
+      <p className="mt-5 text-lg font-semibold tracking-tight">{title}</p>
+      <p className="mt-1 max-w-xs text-balance text-secondary">{children}</p>
     </div>
   );
 }

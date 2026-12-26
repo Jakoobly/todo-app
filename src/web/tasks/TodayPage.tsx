@@ -28,9 +28,10 @@ export function TodayPage() {
       title={t('nav.today')}
       overline={dayAndMonth(localDate(now))}
       action={
+        // Without open tasks the page says so in words, a full ring would only repeat it.
         tasks &&
-        finished &&
-        tasks.length + finished.count > 0 && (
+        tasks.length > 0 &&
+        finished && (
           <Ring
             done={finished.count}
             total={finished.count + tasks.length}
@@ -46,7 +47,9 @@ export function TodayPage() {
       {error && <ErrorMessage onRetry={() => void refetch()}>{errorText(error)}</ErrorMessage>}
       {tasks?.length === 0 && (
         <EmptyState icon={Sun} title={t('views.todayEmpty')}>
-          {t('views.todayEmptyText')}
+          {finished && finished.count > 0
+            ? t('views.todayFinished', { count: finished.count })
+            : t('views.todayEmptyText')}
         </EmptyState>
       )}
       {tasks && (

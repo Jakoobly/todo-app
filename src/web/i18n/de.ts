@@ -310,6 +310,8 @@ export const de = {
     todayProgress: '{{done}} von {{total}} für heute erledigt',
     todayEmpty: 'Für heute ist nichts offen',
     todayEmptyText: 'Aufgaben mit Datum erscheinen hier, sobald sie dran sind.',
+    todayFinished_one: 'Du hast heute eine Aufgabe geschafft.',
+    todayFinished_other: 'Du hast heute {{count}} Aufgaben geschafft.',
     plannedEmpty: 'Nichts geplant',
     plannedEmptyText: 'Gib einer Aufgabe ein Datum, dann steht sie hier.',
     assignedEmpty: 'Dir ist nichts zugewiesen',

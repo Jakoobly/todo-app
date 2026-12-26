@@ -309,6 +309,8 @@ export const en: WebTexts = {
     todayProgress: '{{done}} of {{total}} done for today',
     todayEmpty: 'Nothing left for today',
     todayEmptyText: 'Tasks with a date appear here once it is their day.',
+    todayFinished_one: 'You got one task done today.',
+    todayFinished_other: 'You got {{count}} tasks done today.',
     plannedEmpty: 'Nothing planned',
     plannedEmptyText: 'Give a task a date and it will show up here.',
     assignedEmpty: 'Nothing is assigned to you',

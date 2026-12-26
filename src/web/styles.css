@@ -492,7 +492,8 @@
     animation: rise 0.4s var(--ease-glide);
   }
 
-  .celebration {
+  .celebration,
+  .empty-icon {
     animation: appear 0.45s var(--ease-glide);
   }
 

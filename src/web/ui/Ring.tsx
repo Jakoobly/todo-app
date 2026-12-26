@@ -1,5 +1,3 @@
-import { Check } from 'lucide-react';
-
 const radius = 25;
 const length = 2 * Math.PI * radius;
 
@@ -12,12 +10,12 @@ export function Ring({ done, total, label }: RingProps) {
     <span className="relative grid size-14 shrink-0 place-items-center text-lg font-semibold tabular-nums">
       <span className="sr-only">{label}</span>
       <svg aria-hidden viewBox="0 0 58 58" className="absolute inset-0 -rotate-90 fill-none">
-        <circle cx="29" cy="29" r={radius} strokeWidth="4" className="stroke-subtle" />
+        <circle cx="29" cy="29" r={radius} strokeWidth="3" className="stroke-subtle" />
         <circle
           cx="29"
           cy="29"
           r={radius}
-          strokeWidth="4"
+          strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={length}
           strokeDashoffset={length * (1 - done / total)}
@@ -26,7 +24,7 @@ export function Ring({ done, total, label }: RingProps) {
         />
       </svg>
       <span key={open} aria-hidden className="ring-number">
-        {open === 0 ? <Check size={24} strokeWidth={2.25} /> : open}
+        {open}
       </span>
     </span>
   );

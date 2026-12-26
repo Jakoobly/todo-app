@@ -209,15 +209,30 @@ test('a failed check turns back', async ({ page }) => {
 test('the ring counts the day', async ({ page }) => {
   let count = 2;
   await page.route('**/api/today/done*', (route) => route.fulfill({ json: { count } }));
-  await page.route('**/api/today?*', (route) => route.fulfill({ json: [] }));
+  await openNewList(page);
+  await add(page, 'Fenster putzen');
+  const task = await page.evaluate(async () => {
+    const id = location.pathname.split('/').at(-1);
+    const tasks = await (await fetch(`/api/lists/${id}/tasks`)).json();
+    return tasks[0];
+  });
+  let open = [task];
+  await page.route('**/api/today?*', (route) => route.fulfill({ json: open }));
   await page.goto('/heute');
-  await expect(page.getByText('2 von 2 für heute erledigt')).toBeAttached();
+  await expect(page.getByText('2 von 3 für heute erledigt')).toBeAttached();
+  await expectNoViolations(page);
+
+  // With nothing left the words are enough, a full ring would only repeat them.
+  open = [];
+  await page.reload();
+  await expect(page.getByText('Für heute ist nichts offen')).toBeVisible();
+  await expect(page.getByText('Du hast heute 2 Aufgaben geschafft.')).toBeVisible();
+  await expect(page.getByText('für heute erledigt')).toHaveCount(0);
   await expectNoViolations(page);
 
   count = 0;
   await page.reload();
-  await expect(page.getByText('Für heute ist nichts offen')).toBeVisible();
-  await expect(page.getByText('für heute erledigt')).toHaveCount(0);
+  await expect(page.getByText('Aufgaben mit Datum erscheinen hier')).toBeVisible();
 });
 
 test('a reached goal is celebrated without standing in the way', async ({ page }) => {
