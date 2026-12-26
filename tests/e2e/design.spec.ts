@@ -160,50 +160,54 @@ test('places the sheet at the bottom of a phone and closes it from outside', asy
 
 const ring = (element: Locator) =>
   element.evaluate((node) => {
-    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(node);
-    return `${outlineStyle} ${outlineWidth} ${outlineOffset}`;
+    const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(node);
+    return `${outlineStyle} ${outlineWidth} ${outlineOffset} ${outlineColor}`;
   });
 
-test('marks a clicked field with a thin edge and shows the ring only after Tab', async ({
-  page,
-}) => {
-  const thinEdge = 'solid 1px -1px';
-  const keyboardRing = 'solid 2px -2px';
-  const tabBackTo = async () => {
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-  };
+// Every ring lies exactly on the edge. The color fades in, so it is polled.
+const expectRing = (element: Locator, color: string) =>
+  expect.poll(() => ring(element)).toBe(`solid 2px -2px ${color}`);
 
-  await page.goto('/intern/bausteine');
-  const field = page.getByLabel('Titel', { exact: true }).first();
-  await field.click();
-  expect(await ring(field)).toBe(thinEdge);
-  await tabBackTo();
-  await expect(field).toBeFocused();
-  expect(await ring(field)).toBe(keyboardRing);
-  await field.click();
-  expect(await ring(field)).toBe(thinEdge);
+for (const [colorScheme, soft, strong] of [
+  ['light', 'rgb(84, 144, 210)', 'rgb(0, 102, 204)'],
+  ['dark', 'rgb(81, 133, 192)', 'rgb(100, 172, 255)'],
+] as const) {
+  test(`marks a clicked field in soft blue and in strong blue after Tab (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const tabBackTo = async (element: Locator) => {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(element).toBeFocused();
+    };
 
-  const button = page.getByRole('button', { name: 'Dialog öffnen' });
-  await button.focus();
-  await tabBackTo();
-  await expect(button).toBeFocused();
-  expect(await ring(button)).toBe(keyboardRing);
+    await page.goto('/intern/bausteine');
+    const field = page.getByLabel('Titel', { exact: true }).first();
+    await field.click();
+    await expectRing(field, soft);
+    await tabBackTo(field);
+    await expectRing(field, strong);
+    await field.click();
+    await expectRing(field, soft);
 
-  // Here the visible box is not the input itself.
-  for (const [path, label] of [
-    ['/suche', 'Suchen'],
-    ['/heute', 'Neue Aufgabe für heute'],
-  ] as const) {
-    await page.goto(path);
-    const input = page.getByLabel(label);
-    const box = input.locator('..');
-    const edge = () => box.evaluate((node) => getComputedStyle(node).outlineColor);
-    await input.click();
-    expect(await ring(box)).toBe(thinEdge);
-    await expect.poll(edge).toBe('rgb(133, 133, 138)');
-    await tabBackTo();
-    await expect(input).toBeFocused();
-    expect(await ring(box)).toBe(keyboardRing);
-  }
-});
+    const button = page.getByRole('button', { name: 'Dialog öffnen' });
+    await button.focus();
+    await tabBackTo(button);
+    await expectRing(button, strong);
+
+    // Here the visible box is not the input itself.
+    for (const [path, label] of [
+      ['/suche', 'Suchen'],
+      ['/heute', 'Neue Aufgabe für heute'],
+    ] as const) {
+      await page.goto(path);
+      const input = page.getByLabel(label);
+      const box = input.locator('..');
+      await input.click();
+      await expectRing(box, soft);
+      await tabBackTo(input);
+      await expectRing(box, strong);
+    }
+  });
+}

@@ -67,6 +67,12 @@
   initial-value: #0066cc;
 }
 
+@property --focus-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5490d2;
+}
+
 @property --danger {
   syntax: '<color>';
   inherits: true;
@@ -105,6 +111,7 @@
   --line: #d8d8dc;
   --control: #85858a;
   --focus: #0066cc;
+  --focus-soft: #5490d2;
   --danger: #c30010;
   --status-red: #d70015;
   --status-yellow: #e0a100;
@@ -121,6 +128,7 @@
     --line 0.35s ease,
     --control 0.35s ease,
     --focus 0.35s ease,
+    --focus-soft 0.35s ease,
     --danger 0.35s ease,
     --status-red 0.35s ease,
     --status-yellow 0.35s ease,
@@ -141,6 +149,7 @@
     --line: #38383a;
     --control: #7f7f84;
     --focus: #64acff;
+    --focus-soft: #5185c0;
     --danger: #ff8078;
     --status-red: #ff6961;
     --status-yellow: #ffd426;
@@ -161,6 +170,7 @@
   --line: #38383a;
   --control: #7f7f84;
   --focus: #64acff;
+  --focus-soft: #5185c0;
   --danger: #ff8078;
   --status-red: #ff6961;
   --status-yellow: #ffd426;
@@ -201,17 +211,16 @@
   }
 }
 
-/* The same for a box around a text field: a thin gray edge after a click, the ring after Tab. */
+/* The same for a box around a text field: a soft blue edge after a click, the ring after Tab. */
 @utility field-ring {
-  outline: 1px solid transparent;
-  outline-offset: -1px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
   transition: outline-color 0.3s;
   &:has(:focus-visible) {
-    outline-color: var(--control);
+    outline-color: var(--focus-soft);
   }
   :root[data-tab-focus] &:has(:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+    outline-color: var(--focus);
   }
 }
 
@@ -274,17 +283,17 @@
   }
 
   /*
-   * Browsers match :focus-visible on text fields even after a click. The blue ring is only for the
-   * keyboard, see watchTabKey. After a click the gray edge of the field just turns dark.
+   * Browsers match :focus-visible on text fields even after a click. The strong ring is only for
+   * the keyboard, see watchTabKey. After a click the same edge appears in a softer blue.
    */
   :root:not([data-tab-focus])
     :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea) {
-    outline: 1px solid transparent;
-    outline-offset: -1px;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
     transition: outline-color 0.3s;
 
     &:focus-visible {
-      outline-color: var(--primary);
+      outline-color: var(--focus-soft);
     }
   }
 
