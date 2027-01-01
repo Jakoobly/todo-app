@@ -21,33 +21,51 @@ type TaskListProps = {
 
 /** Rows show the title and when it is due. Everything else opens on tap. */
 export function TaskList({ tasks, contains = 'open', linked = false }: TaskListProps) {
-  const now = useNow();
-  const [open, setOpen] = useState<Task>();
-  const places = linked ? arrange(tasks) : tasks.map((task) => ({ task, depth: 0 }));
-
+  const { setOpen, details } = useTaskDetails(tasks);
   return (
     <>
-      {tasks.length > 0 && (
-        <List>
-          {places.map(({ task, depth }) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              depth={depth}
-              now={now}
-              leaves={contains !== 'all'}
-              onOpen={() => setOpen(task)}
-            />
-          ))}
-        </List>
-      )}
-      {open && (
-        <TaskDetails
-          task={tasks.find(({ id }) => id === open.id) ?? open}
-          onClose={() => setOpen(undefined)}
-        />
-      )}
+      <TaskRows tasks={tasks} contains={contains} linked={linked} onOpen={setOpen} />
+      {details}
     </>
+  );
+}
+
+/**
+ * The details of the task that was tapped. They belong to whatever stays on the page, because the
+ * task can leave its place meanwhile, and what was typed would be lost.
+ */
+export function useTaskDetails(tasks: Task[]) {
+  const [open, setOpen] = useState<Task>();
+  const details = open && (
+    <TaskDetails
+      task={tasks.find(({ id }) => id === open.id) ?? open}
+      onClose={() => setOpen(undefined)}
+    />
+  );
+  return { setOpen, details };
+}
+
+type TaskRowsProps = TaskListProps & { onOpen: (task: Task) => void };
+
+/** Only the rows, for views that show the details themselves. */
+export function TaskRows({ tasks, contains = 'open', linked = false, onOpen }: TaskRowsProps) {
+  const now = useNow();
+  const places = linked ? arrange(tasks) : tasks.map((task) => ({ task, depth: 0 }));
+
+  if (tasks.length === 0) return null;
+  return (
+    <List>
+      {places.map(({ task, depth }) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          depth={depth}
+          now={now}
+          leaves={contains !== 'all'}
+          onOpen={() => onOpen(task)}
+        />
+      ))}
+    </List>
   );
 }
 

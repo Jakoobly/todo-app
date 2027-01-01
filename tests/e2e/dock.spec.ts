@@ -288,6 +288,11 @@ test.describe('on phones', () => {
     await swipe(0, 1);
     await touch('touchEnd');
     await expect(page).toHaveURL('/geplant');
+    // The selection follows a tap back to the page where the swipe began.
+    await expect.poll(async () => Math.abs((await middle()) - at(1))).toBeLessThan(4);
+    await tabBar(page).getByRole('link', { name: 'Heute' }).tap();
+    await expect(page).toHaveURL('/heute');
+    await expect.poll(async () => Math.abs((await middle()) - at(0))).toBeLessThan(4);
     await tabBar(page).getByRole('link', { name: 'Listen' }).press('Enter');
     await expect(page).toHaveURL('/listen');
   });

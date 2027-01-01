@@ -6,9 +6,11 @@ const day = 24 * 60 * 60_000;
 
 /** The local calendar date as "YYYY-MM-DD". */
 export const localDate = (date: Date): string =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-');
+  [
+    // While someone types a year, there are also dates such as 0002-01-05.
+    String(date.getFullYear()).padStart(4, '0'),
+    ...[date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')),
+  ].join('-');
 
 /** Which colored mark a task gets. Undefined means none. */
 export function urgencyOf(

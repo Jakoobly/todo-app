@@ -70,9 +70,7 @@ export function TaskSearch({ children }: { children?: ReactNode }) {
           {t(archive ? 'views.searchEmptyText' : 'views.searchEmptyTextOpen')}
         </EmptyState>
       )}
-      {results && results.tasks.length > 0 && (
-        <TaskList tasks={results.tasks} contains={archive ? 'all' : 'open'} />
-      )}
+      {results && <TaskList tasks={results.tasks} contains={archive ? 'all' : 'open'} />}
       {results?.hasMore && <p className="mt-3 text-sm text-secondary">{t('views.searchMore')}</p>}
       {!isSearching && children}
     </>

@@ -12,7 +12,7 @@ import {
   StickyNote,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Member } from '../../shared/lists.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { localDate } from '../../shared/urgency.ts';
@@ -29,7 +29,7 @@ import { Calendar } from '../ui/Calendar.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { TimeWheel } from '../ui/TimeWheel.tsx';
-import { changesOf, type Draft, draftOf, moveDate } from './draft.ts';
+import { changesOf, type Draft, draftOf, moveDate, moveList } from './draft.ts';
 import { dateText, timeText } from './dueText.ts';
 import { priorityLabel, priorityOptions, statusLabel, statusOptions } from './labels.ts';
 import { repeatDraftOf } from './repeatDraft.ts';
@@ -167,7 +167,10 @@ export function TaskSheet({ task, current, onClose, onDeleted }: TaskSheetProps)
               label={t('task.list')}
               name="listId"
               value={draft.listId}
-              onChange={(event) => change({ listId: event.target.value, sectionId: '' })}
+              onChange={(event) => {
+                const next = lists.find(({ id }) => id === event.target.value);
+                change(moveList(task, draft, members, next));
+              }}
             >
               {/* Until the lists are loaded, the field needs an entry for its value. */}
               {lists.length === 0 && <option value={draft.listId}>{t('common.loading')}</option>}
@@ -254,7 +257,12 @@ const dateIn = (days: number) => {
 };
 
 function DateRow({ draft, change }: RowProps) {
-  const choose = (date: string) => change(moveDate(draft, date));
+  // While somebody types, the field is empty for a moment. The end still keeps its distance then.
+  const lastDate = useRef(draft.date);
+  const choose = (date: string) => {
+    change(moveDate({ date: draft.date || lastDate.current, endDate: draft.endDate }, date));
+    if (date) lastDate.current = date;
+  };
   return (
     <DetailRow
       icon={CalendarDays}

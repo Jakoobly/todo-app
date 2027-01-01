@@ -198,3 +198,49 @@ test('shows in the history who changed the date', async ({ page, browser, baseUR
   await expect(latest).toContainText('Termin: keine Angabe → Fr., 1. Juni 2035');
   await expectNoViolations(page);
 });
+
+test('a link that ended with a right is no longer offered', async ({ page }) => {
+  await openNewList(page);
+  await shareWith(page, partner.name, 'Bearbeiten');
+  await page.getByRole('button', { name: 'Liste bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Teilen' }).click();
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.getByRole('button', { name: 'Link erstellen' }).click();
+  await expect(page.getByRole('textbox', { name: 'Link' })).toBeVisible();
+  await page.getByLabel(`Rechte von ${partner.name}`).selectOption('Nur ansehen');
+  await expect(page.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Link' })).toHaveCount(0);
+});
+
+test('moving a task to another list says who takes care of it there', async ({ page }) => {
+  const shared = await openNewList(page);
+  await shareWith(page, partner.name, 'Bearbeiten');
+  const own = await openNewList(page);
+  await add(page, 'Kuchen');
+  const sheet = page.getByRole('dialog', { name: 'Details' });
+  const list = sheet.getByRole('button', { name: /^Liste/ });
+  const assignee = sheet.getByRole('button', { name: /^Zuständig/ });
+  const save = sheet.getByRole('button', { name: 'Sichern' });
+
+  await row(page, 'Kuchen').click();
+  await list.click();
+  await sheet.getByLabel('Liste', { exact: true }).selectOption(shared);
+  await assignee.click();
+  const person = sheet.getByLabel('Zuständig', { exact: true });
+  await expect(person).toHaveValue('');
+  await person.selectOption('Alex Beispiel');
+  await save.click();
+  await expect(sheet).toBeHidden();
+
+  await page.goto('/listen');
+  await page.getByRole('link', { name: shared }).click();
+  await row(page, 'Kuchen').click();
+  await expect(assignee).toContainText('Alex Beispiel');
+  // Somebody who is not in the other list cannot come along.
+  await assignee.click();
+  await person.selectOption(partner.name);
+  await list.click();
+  await sheet.getByLabel('Liste', { exact: true }).selectOption(own);
+  await save.click();
+  await expect(sheet).toBeHidden();
+});

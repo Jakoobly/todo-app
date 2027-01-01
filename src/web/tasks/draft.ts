@@ -1,4 +1,5 @@
 import type { Due } from '../../shared/due.ts';
+import type { List, Member } from '../../shared/lists.ts';
 import type { Task, TaskChange } from '../../shared/tasks.ts';
 import { shiftDate } from '../ui/calendar.ts';
 import { deviceTimeZone } from './dueText.ts';
@@ -46,6 +47,21 @@ export const draftOf = ({
 });
 export type Draft = ReturnType<typeof draftOf>;
 
+/**
+ * Another list. Whoever takes care of the task comes along if they take part there too. In private
+ * lists that is always the owner, which says nothing about a shared one.
+ */
+export function moveList(task: Task, draft: Draft, from: Member[], to: List | undefined) {
+  const listId = to?.id ?? task.listId;
+  if (listId === task.listId) {
+    return { listId, sectionId: task.sectionId ?? '', assigneeId: task.assigneeId ?? '' };
+  }
+  const members = to?.members ?? [];
+  const stays =
+    from.length > 1 && members.length > 1 && members.some(({ id }) => id === draft.assigneeId);
+  return { listId, sectionId: '', assigneeId: stays ? draft.assigneeId : '' };
+}
+
 const noonOf = (date: string) => Date.parse(`${date}T12:00:00Z`);
 
 /** Another day for the beginning. The end keeps its distance, or postponing would be refused. */
@@ -90,6 +106,8 @@ export function changesOf(task: Task, draft: Draft): TaskChange {
   const changes: TaskChange = Object.fromEntries(
     Object.entries(next).filter(([key, value]) => !same(value, task[key as keyof typeof next])),
   );
+  // In private lists the server does not know an assignee, so what is shown here has to be sent.
+  if (listId !== task.listId) changes.assigneeId = next.assigneeId;
   // A task that moves only leaves its predecessors behind.
   const afterBefore = task.after.map(({ id }) => id);
   if (listId === task.listId && !same(draft.after.toSorted(), afterBefore.toSorted())) {

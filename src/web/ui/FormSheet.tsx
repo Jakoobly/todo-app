@@ -26,8 +26,11 @@ const LeaveContext = createContext((go: () => void) => go());
 /** For links to other pages inside a sheet. A form asks first if something was changed. */
 export const useLeave = () => use(LeaveContext);
 
+/** Sorted, because a choice can get another order once it is loaded. That is no change. */
 const contentOf = (form: HTMLFormElement | null) =>
-  form ? JSON.stringify([...new FormData(form).entries()]) : '';
+  form
+    ? JSON.stringify([...new FormData(form)].map((entry) => JSON.stringify(entry)).toSorted())
+    : '';
 
 /**
  * A sheet with "Abbrechen" and "Sichern". Input stays in place when saving fails, and closing asks

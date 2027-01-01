@@ -16,6 +16,8 @@ function useSwipe({ items, path }: NavigationProps) {
   const hasSwiped = useRef(false);
   /** Only counts on the page where it began, so that the new page takes over without a jump. */
   const [swipe, setSwipe] = useState<{ path: string; position: number }>();
+  // Otherwise it would count again when the person comes back to that page.
+  if (swipe && swipe.path !== path) setSwipe(undefined);
 
   const positionOf = ({ clientX, currentTarget }: PointerEvent<HTMLElement>) =>
     entryUnder(clientX, currentTarget.getBoundingClientRect(), items.length);

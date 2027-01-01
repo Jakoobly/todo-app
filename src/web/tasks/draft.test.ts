@@ -35,7 +35,7 @@ it('sends only what was changed', () => {
   expect(change({ tagText: 'post' })).toEqual({});
   expect(change({ tagText: '#Eilig' })).toEqual({ tags: ['Post', 'Eilig'] });
   expect(change({ after: ['2', '3'] })).toEqual({ after: ['2', '3'] });
-  expect(change({ after: [], listId: 'b' })).toEqual({ listId: 'b' });
+  expect(change({ after: [], listId: 'b' })).toEqual({ listId: 'b', assigneeId: null });
   expect(change({ priority: 'high' })).toEqual({ priority: 'high' });
 });
 
@@ -82,6 +82,10 @@ it('moves the end of a period along with its date', () => {
     date: '2027-03-05',
     endDate: '',
   });
+  // So are the first digits of a year.
+  const typing = moveDate(period, '0002-02-27');
+  expect(typing).toEqual({ date: '0002-02-27', endDate: '0002-03-01' });
+  expect(moveDate(typing, '2028-02-27')).toEqual({ date: '2028-02-27', endDate: '2028-02-29' });
   expect(moveDate({ date: '', endDate: '' }, '2027-03-05')).toEqual({
     date: '2027-03-05',
     endDate: '',

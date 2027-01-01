@@ -16,6 +16,8 @@ export function TextField({ label, hint, error, className = '', ...props }: Text
         {label}
       </label>
       <input
+        // Without an end, browsers accept years with six digits, which are no dates for the app.
+        {...(props.type === 'date' ? { max: '9998-12-31' } : {})}
         {...props}
         id={id}
         aria-invalid={error ? true : undefined}

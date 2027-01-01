@@ -183,7 +183,8 @@ function LinkRow({ listId }: { listId: string }) {
       value={link ? t(`sharing.linkActive.${link.role}`) : ''}
     >
       <div className="space-y-4">
-        {create.data ? (
+        {/* Changing the members can end the link. */}
+        {create.data && link !== null ? (
           <ShareLink
             url={create.data.url}
             purpose={t('sharing.sharedList')}
