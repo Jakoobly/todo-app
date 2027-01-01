@@ -18,8 +18,8 @@ export const completeUrl = (text: string) => {
   return /^[a-z][a-z\d+.-]*:/i.test(url) && !/^[^/]+:\d/.test(url) ? url : `https://${url}`;
 };
 
-export async function addLink(taskId: string, { url, title }: NewLink) {
-  const body = { url: completeUrl(url), title };
+export async function addLink(taskId: string, { id, url, title }: NewLink) {
+  const body = { id, url: completeUrl(url), title };
   await api(`/tasks/${taskId}/links`, z.unknown(), { method: 'POST', body });
   await refreshTasks();
 }

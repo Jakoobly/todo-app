@@ -54,11 +54,18 @@ export function addLink(
   db: Database,
   userId: string,
   taskId: string,
-  { url, title }: z.output<typeof newLinkSchema>,
+  { id, url, title }: z.output<typeof newLinkSchema>,
 ) {
   db.transaction((tx) => {
+    requireTask(tx, userId, taskId, 'edit');
+    const earlier = id && tx.select().from(attachments).where(eq(attachments.id, id)).get();
+    if (earlier) {
+      // Sent again, because the first answer never arrived. Anything else of this id is unknown.
+      if (earlier.taskId === taskId) return;
+      throw new Problem(404, 'attachmentGone');
+    }
     const task = requireSpace(tx, userId, taskId);
-    tx.insert(attachments).values({ taskId, kind: 'link', url, title }).run();
+    tx.insert(attachments).values({ id, taskId, kind: 'link', url, title }).run();
     touch(tx, taskId);
     record(tx, {
       kind: 'url.added',

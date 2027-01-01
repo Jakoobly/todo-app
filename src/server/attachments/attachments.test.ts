@@ -36,6 +36,18 @@ describe('links', () => {
     },
   );
 
+  it('are added only once when they are sent again', async () => {
+    const { alex, cleo, taskId } = await setup();
+    const path = `/tasks/${taskId}/links`;
+    const link = { id: '3f0c9d3e-6d0f-4a52-9b7e-0d5a1c2b3e4f', url: 'https://example.org' };
+    expect((await alex.send('POST', path, link)).status).toBe(201);
+    expect((await alex.send('POST', path, link)).status).toBe(201);
+    expect((await read(alex, taskId)).links).toHaveLength(1);
+    const other = await cleo.add({ title: 'Meins' });
+    expect((await cleo.send('POST', `/tasks/${other.id}/links`, link)).status).toBe(404);
+    expect((await cleo.send('POST', path, link)).status).toBe(404);
+  });
+
   it('only take small requests, like everything else', async () => {
     const { alex, taskId } = await setup();
     const link = { url: 'https://example.org', title: 'x'.repeat(70 * 1024) };

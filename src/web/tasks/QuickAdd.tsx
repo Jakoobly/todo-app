@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Due } from '../../shared/due.ts';
 import { errorText } from '../api/client.ts';
+import { useAttemptId } from '../api/useAttemptId.ts';
 import { t } from '../i18n/language.ts';
 import { DockContext, useIsPhone } from '../layout/dock.ts';
 import { ErrorMessage } from '../ui/Feedback.tsx';
@@ -32,19 +33,12 @@ export function QuickAdd({
   const dock = useContext(DockContext);
   const isPhone = useIsPhone();
   const isDocked = docked && isPhone;
-  // The server may have saved a task although its answer got lost. The same title then keeps its id.
-  const attempt = useRef<{ title: string; id: string }>(undefined);
-  const idFor = (title: string) => {
-    if (attempt.current?.title !== title) {
-      attempt.current = { title, id: crypto.randomUUID() };
-    }
-    return attempt.current.id;
-  };
+  const { idFor, succeed } = useAttemptId();
   const { mutate, error, isPending } = useMutation({
     mutationFn: (title: string) => createTask({ ...task, title, id: idFor(title) }),
     // The text only disappears once the server has it.
     onSuccess: () => {
-      attempt.current = undefined;
+      succeed();
       setText('');
     },
   });

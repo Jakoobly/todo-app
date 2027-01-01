@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 export const saveCommentSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
+export const newCommentSchema = saveCommentSchema.extend({
+  /** Chosen by the device, so that sending the same comment again does not create a second one. */
+  id: z.uuid().optional(),
+});
+export type NewComment = z.input<typeof newCommentSchema>;
+
 export const commentSchema = z.object({
   id: z.string(),
   text: z.string(),

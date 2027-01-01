@@ -4,6 +4,7 @@ import { dateAndTime } from '../i18n/dates.ts';
 import type { Comment } from '../../shared/comments.ts';
 import type { Task } from '../../shared/tasks.ts';
 import { errorText } from '../api/client.ts';
+import { useAttemptId } from '../api/useAttemptId.ts';
 import { useMe } from '../auth/me.ts';
 import { t } from '../i18n/language.ts';
 import { Button } from '../ui/Button.tsx';
@@ -44,13 +45,17 @@ export function CommentsSheet({ task, canWrite, onClose }: CommentsSheetProps) {
 function CommentForm({ taskId }: { taskId: string }) {
   const key = `${useMe().id} ${taskId}`;
   const [text, setText] = useState(() => unsent.get(key) ?? '');
+  const { idFor, succeed } = useAttemptId();
   const change = (value: string) => {
     unsent.set(key, value);
     setText(value);
   };
   const { mutate, error, isPending } = useMutation({
-    mutationFn: () => addComment(taskId, text),
-    onSuccess: () => change(''),
+    mutationFn: () => addComment(taskId, { id: idFor(text), text }),
+    onSuccess: () => {
+      succeed();
+      change('');
+    },
   });
 
   return (

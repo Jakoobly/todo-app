@@ -1,5 +1,6 @@
 import { asc, count, eq } from 'drizzle-orm';
-import type { Comment } from '../../shared/comments.ts';
+import type { z } from 'zod';
+import type { Comment, newCommentSchema } from '../../shared/comments.ts';
 import type { Database, Transaction } from '../db/database.ts';
 import { comments, users } from '../db/schema.ts';
 import { record } from '../history/history.ts';
@@ -37,9 +38,22 @@ export function listComments(db: Connection, userId: string, taskId: string): Co
     .map(toComment);
 }
 
-export function addComment(db: Database, userId: string, taskId: string, text: string): Comment[] {
+export function addComment(
+  db: Database,
+  userId: string,
+  taskId: string,
+  { id, text }: z.output<typeof newCommentSchema>,
+): Comment[] {
   return db.transaction((tx) => {
     const task = requireTask(tx, userId, taskId, 'edit');
+    const earlier = id && tx.select().from(comments).where(eq(comments.id, id)).get();
+    if (earlier) {
+      // Sent again, because the first answer never arrived. Anything else of this id is unknown.
+      if (earlier.taskId === taskId && earlier.authorId === userId) {
+        return listComments(tx, userId, taskId);
+      }
+      throw new Problem(404, 'commentGone');
+    }
     const existing = tx
       .select({ total: count() })
       .from(comments)
@@ -49,7 +63,7 @@ export function addComment(db: Database, userId: string, taskId: string, text: s
       throw new Problem(409, 'tooManyComments', { max: commentsPerTask });
     }
     touch(tx, taskId);
-    tx.insert(comments).values({ taskId, authorId: userId, text }).run();
+    tx.insert(comments).values({ id, taskId, authorId: userId, text }).run();
     record(tx, { kind: 'comment.added', listId: task.listId, actorId: userId, task });
     return listComments(tx, userId, taskId);
   });

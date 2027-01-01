@@ -35,6 +35,19 @@ describe('comments', () => {
     expect(await alex.tasks()).toMatchObject([{ commentCount: 2 }]);
   });
 
+  it('are added only once when they are sent again', async () => {
+    const { alex, bea, path, read } = await setup();
+    const comment = { id: '3f0c9d3e-6d0f-4a52-9b7e-0d5a1c2b3e4f', text: 'Schoko' };
+    expect((await alex.send('POST', path, comment)).status).toBe(201);
+    expect((await alex.send('POST', path, comment)).status).toBe(201);
+    expect(await read(alex)).toHaveLength(1);
+    // An id of somebody else or of another task is unknown.
+    expect((await bea.send('POST', path, comment)).status).toBe(404);
+    const other = await alex.add({ title: 'Kaffee' });
+    expect((await alex.send('POST', `/tasks/${other.id}/comments`, comment)).status).toBe(404);
+    expect((await alex.send('POST', path, { ...comment, id: '../x' })).status).toBe(400);
+  });
+
   it('can be edited and deleted by their author only', async () => {
     const { alex, bea, write, read } = await setup();
     const id = await write(alex, 'Schokko');

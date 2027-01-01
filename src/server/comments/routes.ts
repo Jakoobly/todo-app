@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { saveCommentSchema } from '../../shared/comments.ts';
+import { newCommentSchema, saveCommentSchema } from '../../shared/comments.ts';
 import type { AppEnv } from '../auth/routes.ts';
 import type { Database } from '../db/database.ts';
 import { readBody } from '../problem.ts';
@@ -14,8 +14,8 @@ export function createCommentRoutes({ db }: { db: Database }) {
   );
 
   app.post('/tasks/:id/comments', async (c) => {
-    const { text } = await readBody(c, saveCommentSchema, 'commentInvalid');
-    return c.json(addComment(db, c.get('user').id, c.req.param('id'), text), 201);
+    const comment = await readBody(c, newCommentSchema, 'commentInvalid');
+    return c.json(addComment(db, c.get('user').id, c.req.param('id'), comment), 201);
   });
 
   app.patch('/comments/:id', async (c) => {

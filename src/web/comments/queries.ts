@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { type Comment, commentsSchema } from '../../shared/comments.ts';
+import { type Comment, commentsSchema, type NewComment } from '../../shared/comments.ts';
 import { api } from '../api/client.ts';
 import { queryClient } from '../auth/queries.ts';
 import { refreshInterval } from '../lists/queries.ts';
@@ -18,11 +18,8 @@ async function show(taskId: string, answer: Promise<Comment[]>) {
   await refreshTasks();
 }
 
-export const addComment = (taskId: string, text: string) =>
-  show(
-    taskId,
-    api(`/tasks/${taskId}/comments`, commentsSchema, { method: 'POST', body: { text } }),
-  );
+export const addComment = (taskId: string, body: NewComment) =>
+  show(taskId, api(`/tasks/${taskId}/comments`, commentsSchema, { method: 'POST', body }));
 
 export const editComment = (taskId: string, id: string, text: string) =>
   show(taskId, api(`/comments/${id}`, commentsSchema, { method: 'PATCH', body: { text } }));
